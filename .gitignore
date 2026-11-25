@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.expo/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+.local/
+apps/web/public/voice-assets/

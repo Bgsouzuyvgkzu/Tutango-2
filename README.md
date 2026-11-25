@@ -58,7 +58,7 @@ kind of test establishes educational efficacy or production security.
 
 - A continuous live whiteboard inside the main app: short spoken/written beats, terminal turn
   handoffs, pen/eraser/undo, zoom/fit, semantic selections, linked notebook notes and live captions.
-- Arbitrary school topics for Classes 6-12 through OmniRoute, alongside three original mathematics
+- Arbitrary school topics for Classes 6–12 through OmniRoute, alongside three original mathematics
   lessons with checked derivations. General model explanations are not a reviewed textbook catalogue.
 - Local Kokoro English/Hindi voices, sentence prefetch, speech interruption and delivered-prefix
   history. Browser speech recognition may use its vendor's service; local Whisper is also available.

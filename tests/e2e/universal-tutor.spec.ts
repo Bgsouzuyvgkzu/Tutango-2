@@ -1,0 +1,121 @@
+import {test,expect,type Page} from '@playwright/test';
+
+async function openBoard(page:Page){
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
+ await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000001',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
+ await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
+ await page.goto('/');await page.getByRole('button',{name:'Learn with Kiro',exact:true}).first().click();
+ await expect(page.frameLocator('iframe').locator('#board')).toBeVisible();
+ const frame=page.frames().find(f=>f.url().includes('/whiteboard-v17/'))!;
+ await frame.waitForFunction(()=>Boolean((window as any).AIWhiteboard?.addPlan));
+ await frame.evaluate(()=>{(document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;});
+ return frame;
+}
+const picture={response:'',blocks:[{type:'diagram',title:'A connected explanation',preferredWidth:440,preferredHeight:200,commands:[{kind:'rect',x:0,y:.1,w:1,h:.7,color:'blue'},{kind:'line',x:.5,y:.1,x2:.5,y2:.8,color:'blue'},{kind:'text',x:.03,y:.24,w:.4,text:'Starting condition',style:'label'},{kind:'text',x:.56,y:.24,w:.4,text:'Result',style:'label'}]}]};
+
+test('teaching uses four fifths of the visible board on desktop and mobile without changing saved ink',async({page})=>{
+ const frame=await openBoard(page);
+ await frame.evaluate(plan=>(window as any).AIWhiteboard.addPlan(plan),picture);
+ const measure=()=>frame.evaluate(()=>{
+  const group=(window as any).AIWhiteboard.getScene().at(-1),canvas=document.getElementById('board') as HTMLCanvasElement;
+  const wrap=canvas.closest('.canvas-wrap') as HTMLElement,scale=canvas.getBoundingClientRect().width/canvas.width;
+  return{ratio:group.bbox.w*scale/wrap.clientWidth,x:group.bbox.x*scale-wrap.scrollLeft,right:(group.bbox.x+group.bbox.w)*scale-wrap.scrollLeft,width:wrap.clientWidth};
+ });
+ await expect.poll(async()=>(await measure()).ratio).toBeGreaterThan(.77);
+ expect((await measure()).ratio).toBeLessThan(.83);
+ await page.screenshot({path:'outputs/tutor-universal-20261022-board-desktop.png'});
+ const original=await frame.evaluate(()=>(window as any).AIWhiteboard.getScene());
+ await page.setViewportSize({width:390,height:844});
+ await expect.poll(()=>frame.evaluate(()=>document.documentElement.clientWidth)).toBeLessThan(400);
+ await frame.evaluate(plan=>(window as any).AIWhiteboard.addPlan(plan),picture);
+ await expect.poll(async()=>(await measure()).ratio).toBeGreaterThan(.77);
+ const mobile=await measure();expect(mobile.ratio).toBeLessThan(.83);expect(mobile.x).toBeGreaterThanOrEqual(0);expect(mobile.right).toBeLessThanOrEqual(mobile.width+1);
+ expect(await frame.evaluate(()=>(window as any).AIWhiteboard.getScene().slice(0,1))).toEqual(original);
+ await frame.evaluate(()=>{const c=document.getElementById('board') as HTMLCanvasElement,w=c.closest('.canvas-wrap') as HTMLElement,g=(window as any).AIWhiteboard.getScene().at(-1);w.scrollTop=Math.max(0,g.bbox.y*c.getBoundingClientRect().width/c.width-20);});
+ await page.screenshot({path:'outputs/tutor-universal-20261022-board-mobile.png'});
+});
+
+test('short notes share a row instead of wasting its right half',async({page})=>{
+ const frame=await openBoard(page);
+ for(const text of ['MEANING','WHY IT WORKS'])await frame.evaluate(text=>(window as any).AIWhiteboard.addPlan({blocks:[{type:'text',style:'subheading',text}]}),text);
+ const groups=await frame.evaluate(()=>(window as any).AIWhiteboard.getScene());
+ expect(groups).toHaveLength(2);expect(Math.abs(groups[1].bbox.y-groups[0].bbox.y)).toBeLessThan(8);
+ expect(groups[1].bbox.x).toBeGreaterThan(groups[0].bbox.x+groups[0].bbox.w);
+});
+
+test('padding in a model diagram does not shrink its actual ink back to half the board',async({page})=>{
+ const frame=await openBoard(page);
+ await frame.evaluate(()=>(window as any).AIWhiteboard.addPlan({blocks:[{type:'diagram',preferredWidth:440,preferredHeight:200,commands:[{kind:'rect',x:.1,y:.2,w:.8,h:.6,color:'blue'},{kind:'text',x:.3,y:.4,w:.3,text:'Meaning',style:'label'}]}]}));
+ const ratio=await frame.evaluate(()=>{const g=(window as any).AIWhiteboard.getScene().at(-1),c=document.getElementById('board') as HTMLCanvasElement,w=c.closest('.canvas-wrap') as HTMLElement;return g.bbox.w*c.getBoundingClientRect().width/c.width/w.clientWidth;});
+ expect(ratio).toBeGreaterThan(.77);expect(ratio).toBeLessThan(.83);
+});
+
+test('wrapped mobile captions stay clear of the diagram outline',async({page})=>{
+ const frame=await openBoard(page);await page.setViewportSize({width:390,height:844});await frame.waitForFunction(()=>document.documentElement.clientWidth<400);
+ await frame.evaluate(()=>(window as any).AIWhiteboard.addPlan({blocks:[{type:'diagram',preferredWidth:440,preferredHeight:200,commands:[{kind:'rect',x:.1,y:.1,w:.8,h:.8,color:'blue'},{kind:'text',x:.3,y:.05,w:.35,text:'Container with a closed boundary',style:'label'}]}]}));
+ const measured=await frame.evaluate(()=>{const group=(window as any).AIWhiteboard.getScene().at(-1),regions=group.semantic.textRegions.filter((region:any)=>region.diagramLabel===0),points=group.strokes[0].points;return{label:{left:Math.min(...regions.map((r:any)=>r.bbox.x)),right:Math.max(...regions.map((r:any)=>r.bbox.x+r.bbox.w)),top:Math.min(...regions.map((r:any)=>r.bbox.y)),bottom:Math.max(...regions.map((r:any)=>r.bbox.y+r.bbox.h))},outline:{left:Math.min(...points.map((p:any)=>p.x)),right:Math.max(...points.map((p:any)=>p.x)),top:Math.min(...points.map((p:any)=>p.y)),bottom:Math.max(...points.map((p:any)=>p.y))}};});
+ const {label,outline}=measured;
+ const outside=label.bottom<outline.top||label.top>outline.bottom||label.right<outline.left||label.left>outline.right;
+ const inside=label.left>outline.left&&label.right<outline.right&&label.top>outline.top&&label.bottom<outline.bottom;
+ expect(outside||inside).toBe(true); // A caption may sit inside a box, but no border may cut its words.
+});
+
+test('an interrupted segment stays unfinished and Resume requests the missing connection',async({page})=>{
+ const requests:any[]=[];
+ await page.route('**/api/tutor/stream',route=>{
+  requests.push(route.request().postDataJSON());
+  const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action:{id:'start',kind:'say',speech:'We need the same starting condition before comparing the results.',terms:[]}})+event('yield',{handoff:'continue',reason:'provider-stop',segmentComplete:false,contract:{allowContinue:true}})});
+ });
+ const frame=await openBoard(page),board=page.frameLocator('iframe');
+ await frame.evaluate(()=>(window as any).AIWhiteboard.explain('Explain the comparison without a quiz.'));
+ await expect(board.locator('#nextTopic')).toHaveText('Resume explanation →');
+ const lesson=await frame.evaluate(()=>(window as any).AIWhiteboard.getLessonState());
+ expect(lesson.topicFinished).toBe(false);expect(lesson.pendingExplanation).toBe(true);
+ await board.locator('#nextTopic').click();
+ await expect.poll(()=>requests.length).toBe(2);
+ expect(requests[1].instruction).toContain('last complete thought');expect(requests[1].instruction).not.toContain('different concrete example');
+});
+
+test('a service failure leaves an enabled Retry button and retains the original question',async({page})=>{
+ const requests:any[]=[];
+ await page.route('**/api/tutor/stream',route=>{
+  requests.push(route.request().postDataJSON());
+  const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  const body=requests.length===1?event('failure',{message:'The tutor service is temporarily busy.'}):event('action',{index:0,action:{id:'retry',kind:'say',speech:'Keep the system boundary fixed when comparing the two measurements.',terms:[]}})+event('yield',{handoff:'continue',reason:'continue',segmentComplete:true,contract:{allowContinue:true}});
+  return route.fulfill({contentType:'text/event-stream',body});
+ });
+ const frame=await openBoard(page),board=page.frameLocator('iframe');
+ await frame.evaluate(()=>(window as any).AIWhiteboard.explain('Explain the closed-bottle example, including why the boundary matters.'));
+ await expect(board.locator('#nextTopic')).toHaveText('Retry explanation →');await expect(board.locator('#nextTopic')).toBeEnabled();
+ await board.locator('#nextTopic').click();await expect.poll(()=>requests.length).toBe(2);
+ expect(requests[1].instruction).toBe(requests[0].instruction);
+ await expect.poll(()=>frame.evaluate(()=>(window as any).AIWhiteboard.getLessonState().pendingExplanation)).toBe(false);
+});
+
+test('a stream ending without its final event does not invent a quiz',async({page})=>{
+ const requests:any[]=[];
+ await page.route('**/api/tutor/stream',route=>{requests.push(route.request().postDataJSON());return route.fulfill({contentType:'text/event-stream',body:'event: action\ndata: '+JSON.stringify({index:0,action:{id:'heard',kind:'say',speech:'The comparison needs the same reference point.',terms:[]}})+'\n\n'});});
+ const frame=await openBoard(page),board=page.frameLocator('iframe');
+ await frame.evaluate(()=>(window as any).AIWhiteboard.explain('Explain the comparison. No quiz.'));
+ await expect(board.locator('#nextTopic')).toHaveText('Resume explanation →');
+ await board.locator('#nextTopic').click();await expect.poll(()=>requests.length).toBe(2);
+ const tutor=requests[1].lessonContext.conversation.filter((message:any)=>message.speaker==='tutor');
+ expect(tutor.map((message:any)=>message.text)).toEqual(['The comparison needs the same reference point.']);
+});
+
+test('partial playback cannot commit a plan claiming the remaining lesson is covered',async({page})=>{
+ let calls=0;
+ await page.route('**/api/tutor/stream',route=>{
+  calls++;const request=route.request().postDataJSON(),partial=calls>1;
+  const plan={topicId:request.target.id,createdTurn:1,revision:calls,beats:[{id:1,idea:'Meaning',status:partial?'done':'current'},{id:2,idea:'Example and conditions',status:partial?'done':'todo'}]};
+  const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action:{id:'part',kind:'say',speech:'The two cases use the same reference point.',terms:[]}})+event('yield',{handoff:'continue',reason:partial?'provider-stop':'continue',segmentComplete:!partial,contract:{allowContinue:true},lessonPlan:plan})});
+ });
+ const frame=await openBoard(page),board=page.frameLocator('iframe');
+ await frame.evaluate(()=>(window as any).AIWhiteboard.explain('Explain the meaning and conditions. No quiz.'));
+ await expect(board.locator('#nextTopic')).toHaveText('Continue learning →');
+ await board.locator('#nextTopic').click();await expect(board.locator('#nextTopic')).toHaveText('Resume explanation →');
+ expect((await frame.evaluate(()=>(window as any).AIWhiteboard.getLessonState())).remainingGoals).toEqual(['Meaning','Example and conditions']);
+});

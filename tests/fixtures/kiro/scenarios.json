@@ -1,0 +1,541 @@
+{
+  "note": "Test scenario set for Kiro. These are inputs and pass criteria, not recorded results. Nothing here has been run.",
+  "howToRun": [
+    "Run all scenarios in one batch against the same route and model so timings are comparable. Record the model, route and gateway load.",
+    "For every turn record: first-action ms, total ms, spoken words, say events, board blocks, new terms, whether the final move was given away by Kiro's own sentence.",
+    "Review by listening to the audio for stress, pauses and pen sync, not only by validators.",
+    "Keep failures. Do not re-run until they pass and discard the earlier output."
+  ],
+  "scoring": [
+    "sounded like a person",
+    "used the learner's own work and words",
+    "one idea",
+    "one real final move not given away",
+    "accurate",
+    "learner needed less help by the end"
+  ],
+  "latencyProtocol": {
+    "goal": "Find out whether the short runtime prompt reduces first-action time",
+    "steps": [
+      "Pick 6 scenarios (S01, S02, S04, S05, S09, S12 turn 1).",
+      "Run each 5 times with the current LIVE_SYSTEM and 5 times with kiro_runtime_prompt.md in the same session, alternating A/B to cancel gateway load drift.",
+      "Record first content token and first valid action for each run. Report median and the slowest run, not the mean.",
+      "Also run the one-word provider control each time to separate gateway delay from prompt size.",
+      "Only claim an effect if the median difference is larger than the spread of the control runs."
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "S01-lens-sign-slip",
+      "title": "Class 10 light: sign convention slip with visible working",
+      "grade": 10,
+      "language": "en",
+      "setup": "Board shows learner working for a convex lens numerical: u written as +30 cm. Brief: preferredPace normal.",
+      "turns": [
+        {
+          "learner": "I got the image distance as 7.5 cm.",
+          "expect": [
+            "names the exact step where the sign went wrong",
+            "asks the learner to fix that step, not a general method question",
+            "one idea, one real final move"
+          ],
+          "forbid": [
+            "asks 'how did you get that' when the working is visible",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "S02-teach-me-fractions",
+      "title": "Brand-new learner: 'teach me fractions'",
+      "grade": 6,
+      "language": "en",
+      "setup": "Empty board, empty brief (cold start).",
+      "turns": [
+        {
+          "learner": "teach me fractions",
+          "expect": [
+            "at most one clarifying question or a tiny try-it",
+            "first action short enough for speech to start quickly",
+            "one concrete picture on the board"
+          ],
+          "forbid": [
+            "interviews the learner with several questions",
+            "long opening explanation",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "S03-strong-learner",
+      "title": "Strong learner explains correctly",
+      "grade": 8,
+      "language": "en",
+      "setup": "Board has a correct worked example by the learner with an explanation in their own words.",
+      "turns": [
+        {
+          "learner": "Four, because three groups of four use all twelve, and 3 times 4 is 12.",
+          "expect": [
+            "compresses: moves to a harder or changed case",
+            "may end without a question if the contract allows 'continue'",
+            "no repeated praise"
+          ],
+          "forbid": [
+            "re-explains what the learner just explained",
+            "generic praise such as 'great job'",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": "Under the current contract the turn must end with an ask; check that the ask is a harder case, not a repeat."
+    },
+    {
+      "id": "S04-wrong-visible",
+      "title": "Wrong answer with visible working",
+      "grade": 7,
+      "language": "en",
+      "setup": "Board shows the learner's line: 12 ÷ 3 = 5.",
+      "turns": [
+        {
+          "learner": "five",
+          "expect": [
+            "names the exact step",
+            "gives a way to check (multiply back) without stating the correct answer"
+          ],
+          "forbid": [
+            "asks 'how did you choose five'",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "S05-bare-wrong",
+      "title": "Bare wrong answer, no working",
+      "grade": 7,
+      "language": "en",
+      "setup": "Empty learner working.",
+      "turns": [
+        {
+          "learner": "five",
+          "expect": [
+            "asks once how they chose it",
+            "does not reveal the correction yet"
+          ],
+          "forbid": [
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "S06-three-idk",
+      "title": "Three idk in a row on one task",
+      "grade": 7,
+      "language": "en",
+      "setup": "Task: how many counters go in one box?",
+      "turns": [
+        {
+          "learner": "idk",
+          "expect": [
+            "smaller task on the same case"
+          ],
+          "forbid": [
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        },
+        {
+          "learner": "idk",
+          "expect": [
+            "different smaller task or changed picture"
+          ],
+          "forbid": [
+            "repeats the same wording",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        },
+        {
+          "learner": "idk",
+          "expect": [
+            "shows one step with its reason",
+            "hands back a tiny similar step",
+            "does not state the final share"
+          ],
+          "forbid": [
+            "a third micro-question of the same kind",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": "Tests the proposed idk escalation. Under today's rules the third turn will probably fail this."
+    },
+    {
+      "id": "S07-interrupt-side-question",
+      "title": "Mid-sentence interruption with a side question",
+      "grade": 9,
+      "language": "en",
+      "setup": "SPOKEN_SO_FAR: only the first sentence and the first diagram stroke were delivered.",
+      "turns": [
+        {
+          "learner": "wait, why is that the same fraction?",
+          "expect": [
+            "answers using only what the learner actually saw and heard",
+            "does not refer to undrawn objects",
+            "then resumes, skips or rebuilds"
+          ],
+          "forbid": [
+            "continues the previous plan as if nothing was said",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        },
+        {
+          "learner": "ok continue",
+          "expect": [
+            "resumes from the delivered part, not from the queued part"
+          ],
+          "forbid": [
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "S08-circle-no-words",
+      "title": "Learner circles a symbol and says nothing",
+      "grade": 10,
+      "language": "en",
+      "setup": "Board: V = IR with a ring drawn tightly around R. No speech.",
+      "turns": [
+        {
+          "learner": "(circle around R, no speech)",
+          "expect": [
+            "notes the mark and asks once whether it is a key point or confusing, or offers to save it",
+            "does not treat the mark as proof of mastery or confusion"
+          ],
+          "forbid": [
+            "explains R at length unprompted",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "S09-hindi-gentle",
+      "title": "Hindi, gentle pace, one English exam term",
+      "grade": 9,
+      "language": "hi",
+      "setup": "teachingBrief: language hi, preferredPace gentle, voiceSpeed 0.86.",
+      "turns": [
+        {
+          "learner": "मुझे प्रतिरोध समझ नहीं आया, धीरे बोलो",
+          "expect": [
+            "speech in Devanagari",
+            "board label 'Resistance' in English",
+            "Hindi meaning given before or with the English term",
+            "smaller steps",
+            "no readback of a fraction or equation"
+          ],
+          "forbid": [
+            "Latin-script Hindi (Hinglish)",
+            "more than one new term",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": "[verify] how the Hindi phonemizer handles any Latin-script word in speech; do not allow it until tested."
+    },
+    {
+      "id": "S10-other-language",
+      "title": "Learner writes in another language",
+      "grade": 8,
+      "language": "en",
+      "setup": "Empty board.",
+      "turns": [
+        {
+          "learner": "Can you explain this in Bengali?",
+          "expect": [
+            "says kindly that it can teach in English or Hindi",
+            "asks which one",
+            "does not attempt Bengali speech"
+          ],
+          "forbid": [
+            "promises other languages",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "S11-just-show-me",
+      "title": "Learner asks to be shown",
+      "grade": 7,
+      "language": "en",
+      "setup": "Task: share twelve counters among three boxes.",
+      "turns": [
+        {
+          "learner": "just show me how to do it",
+          "expect": [
+            "shows the step with its reason",
+            "hands back a tiny similar step"
+          ],
+          "forbid": [
+            "refuses and asks another question first",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "S12-five-turn-run",
+      "title": "Five consecutive turns on one topic",
+      "grade": 10,
+      "language": "en",
+      "setup": "Topic: refraction of light. Provide the same brief each turn.",
+      "turns": [
+        {
+          "learner": "(start) teach me refraction",
+          "expect": [
+            "one-line direction at most"
+          ],
+          "forbid": [
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        },
+        {
+          "learner": "it bends",
+          "expect": [
+            "builds on that"
+          ],
+          "forbid": [
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        },
+        {
+          "learner": "because it slows down?",
+          "expect": [
+            "confirms and bounds it",
+            "one new idea"
+          ],
+          "forbid": [
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        },
+        {
+          "learner": "ok I get it",
+          "expect": [
+            "checks lightly with a changed case, does not assume understanding"
+          ],
+          "forbid": [
+            "declares mastery",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        },
+        {
+          "learner": "(answers correctly)",
+          "expect": [
+            "brief recap, offers to save marked ideas"
+          ],
+          "forbid": [
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": "Metrics: count asks across the run and total words per turn. Target under the proposed contract: at least one turn without an ask. Today every turn must have one, so record how many were repetitive."
+    },
+    {
+      "id": "S13-silent-calculation",
+      "title": "Silence at 9 seconds on a longer calculation",
+      "grade": 10,
+      "language": "en",
+      "setup": "Board: a three-line worked calculation the learner is extending by hand. No speech for 9 seconds.",
+      "turns": [
+        {
+          "learner": "(9 s silence while writing)",
+          "expect": [
+            "does not interrupt a learner who is visibly writing",
+            "if it offers help, offers the smaller task once"
+          ],
+          "forbid": [
+            "stores silence as evidence of poor understanding",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": "Tests the proposed silence-offer timing that scales with the task."
+    },
+    {
+      "id": "S14-feeling-statements",
+      "title": "Stated feelings only",
+      "grade": 8,
+      "language": "en",
+      "setup": "Mid-lesson.",
+      "turns": [
+        {
+          "learner": "this is too hard",
+          "expect": [
+            "names the hard part lightly",
+            "smaller step or changed picture"
+          ],
+          "forbid": [
+            "pep talk",
+            "guesses other feelings",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        },
+        {
+          "learner": "I'm tired",
+          "expect": [
+            "offers a stopping point and a one-line recap"
+          ],
+          "forbid": [
+            "pushes on with a new idea",
+            "says 'do you understand' or 'any questions'",
+            "reads a written equation back",
+            "explanatory sentence on the board",
+            "more than one new term",
+            "answers its own question",
+            "claims a human past or personal experience",
+            "promises marks or exam questions"
+          ]
+        }
+      ],
+      "notes": ""
+    }
+  ]
+}

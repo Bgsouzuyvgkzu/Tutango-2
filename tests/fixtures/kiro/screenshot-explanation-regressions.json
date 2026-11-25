@@ -1,0 +1,285 @@
+{
+  "provenance": "Unmodified saved model actions underlying the two attached screenshot replays. Deliberately flawed regression inputs, never target answers.",
+  "probability": [
+    {
+      "id": "a1",
+      "kind": "say_write",
+      "speech": "The coin has no memory — that's the key. Each flip is completely independent of every flip before it. So after five heads, the probability of tails next is still exactly one half.",
+      "board": {
+        "response": "",
+        "blocks": [
+          {
+            "type": "text",
+            "style": "equation",
+            "text": "P(Tails on flip 6) = 1/2\n— regardless of flips 1–5",
+            "role": "note",
+            "cue": {
+              "startAt": "probability of tails next is still exactly one half",
+              "finishBy": "one half"
+            },
+            "preferredWidth": 420,
+            "preferredHeight": 220,
+            "title": "",
+            "anchorSide": "auto",
+            "commands": [],
+            "color": "blue"
+          }
+        ]
+      },
+      "coordination": "speech_leads",
+      "emphasis": "key",
+      "terms": [
+        {
+          "term": "independent",
+          "meaning": "the outcome of one flip has zero effect on the next",
+          "definedBy": "the probability of tails next is still exactly one half"
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "kind": "say_write",
+      "speech": "The feeling that tails is 'due' has a name: the Gambler's Fallacy. It comes from confusing two different questions. One question is: what's the chance of getting six heads in a row from the start? That's one in sixty-four — rare. But that's not your situation. Your situation is: given five heads already happened, what comes next? The past flips are fixed; they can't change. Only the next flip is random, and it's a fresh one-half chance.",
+      "board": {
+        "response": "",
+        "blocks": [
+          {
+            "type": "text",
+            "style": "note",
+            "text": "Two different questions:\n① P(6 heads in a row from start) = (1/2)⁶ = 1/64  ← rare\n② P(Tails | 5 heads already done) = 1/2  ← this is your case",
+            "role": "note",
+            "cue": {
+              "startAt": "confusing two different questions",
+              "finishBy": "fresh one-half chance"
+            },
+            "preferredWidth": 520,
+            "preferredHeight": 220,
+            "title": "",
+            "anchorSide": "auto",
+            "commands": [],
+            "color": "ink"
+          }
+        ]
+      },
+      "coordination": "speech_leads",
+      "emphasis": "normal",
+      "terms": [
+        {
+          "term": "Gambler's Fallacy",
+          "meaning": "the mistaken belief that past independent outcomes make a certain future outcome more likely",
+          "definedBy": "it's a fresh one-half chance"
+        }
+      ]
+    },
+    {
+      "id": "a3",
+      "kind": "say_write",
+      "speech": "Here's why independence makes question two always one-half. Independence means knowing the result of flip five gives you zero new information about flip six. Mathematically: P(Tails on 6 | Heads on 1–5) equals P(Tails on 6), which is one half. The condition drops out completely because the events don't influence each other.",
+      "board": {
+        "response": "",
+        "blocks": [
+          {
+            "type": "text",
+            "style": "equation",
+            "text": "Independence means:\nP(Tails₆ | H₁H₂H₃H₄H₅) = P(Tails₆) = 1/2\n\nThe condition vanishes — past flips carry no weight.",
+            "role": "note",
+            "cue": {
+              "startAt": "Independence means knowing the result",
+              "finishBy": "don't influence each other"
+            },
+            "preferredWidth": 520,
+            "preferredHeight": 220,
+            "title": "",
+            "anchorSide": "auto",
+            "commands": [],
+            "color": "blue"
+          }
+        ]
+      },
+      "coordination": "speech_leads",
+      "emphasis": "key",
+      "terms": []
+    }
+  ],
+  "chemistry": [
+    {
+      "id": "a1",
+      "kind": "say_write",
+      "speech": "Short answer: no, the total mass stays exactly the same. Here's why, link by link.",
+      "board": {
+        "response": "",
+        "blocks": [
+          {
+            "type": "text",
+            "style": "label",
+            "text": "Sealed bottle → system is closed\nAtoms rearrange, none escape\n∴ Total mass = constant",
+            "role": "note",
+            "cue": {
+              "startAt": "link by link",
+              "finishBy": "link by link"
+            },
+            "preferredWidth": 420,
+            "preferredHeight": 220,
+            "title": "",
+            "anchorSide": "auto",
+            "commands": [],
+            "color": "blue"
+          }
+        ]
+      },
+      "coordination": "speech_leads",
+      "emphasis": "key",
+      "terms": []
+    },
+    {
+      "id": "a2",
+      "kind": "say_write",
+      "speech": "The first link is about what a system boundary does. The sealed bottle is your boundary. Nothing — no atom, no molecule — crosses that wall. Chemists call this a closed system. Conservation of mass says: if nothing enters or leaves, the total mass cannot change, no matter what reactions happen inside.",
+      "board": {
+        "response": "",
+        "blocks": [
+          {
+            "type": "diagram",
+            "style": "body",
+            "text": "",
+            "role": "note",
+            "cue": {
+              "startAt": "The sealed bottle is your boundary",
+              "finishBy": "no matter what reactions happen inside"
+            },
+            "preferredWidth": 440,
+            "preferredHeight": 210,
+            "title": "Closed system",
+            "anchorSide": "auto",
+            "commands": [
+              {
+                "kind": "roundedRect",
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.8,
+                "h": 0.75,
+                "color": "blue"
+              },
+              {
+                "kind": "text",
+                "x": 0.28,
+                "y": 0.02,
+                "w": 0.44,
+                "text": "Sealed bottle (closed system)",
+                "style": "label",
+                "color": "blue"
+              },
+              {
+                "kind": "ellipse",
+                "x": 0.35,
+                "y": 0.45,
+                "w": 0.12,
+                "h": 0.12,
+                "color": "green",
+                "fill": "green"
+              },
+              {
+                "kind": "text",
+                "x": 0.28,
+                "y": 0.56,
+                "w": 0.14,
+                "text": "A",
+                "style": "label",
+                "color": "green"
+              },
+              {
+                "kind": "ellipse",
+                "x": 0.65,
+                "y": 0.45,
+                "w": 0.12,
+                "h": 0.12,
+                "color": "orange",
+                "fill": "orange"
+              },
+              {
+                "kind": "text",
+                "x": 0.58,
+                "y": 0.56,
+                "w": 0.14,
+                "text": "B",
+                "style": "label",
+                "color": "orange"
+              },
+              {
+                "kind": "text",
+                "x": 0.12,
+                "y": 0.78,
+                "w": 0.76,
+                "text": "No atoms cross the wall → mass in = mass out",
+                "style": "label",
+                "color": "ink"
+              }
+            ]
+          }
+        ]
+      },
+      "coordination": "speech_leads",
+      "emphasis": "normal",
+      "terms": [
+        {
+          "term": "closed system",
+          "meaning": "a container where matter cannot enter or leave",
+          "definedBy": "cannot change, no matter what reactions happen inside"
+        }
+      ]
+    },
+    {
+      "id": "a3",
+      "kind": "say_write",
+      "speech": "The second link is why gas bubbles fool your intuition. When you see bubbles, it looks like new stuff appeared. But the gas molecules were already there as atoms in the liquid reactants. The reaction just rearranged those atoms into a new form — a gas — without creating or destroying any of them. Same atoms, same mass, different arrangement.",
+      "board": {
+        "response": "",
+        "blocks": [
+          {
+            "type": "text",
+            "style": "note",
+            "text": "Before:  atoms locked in liquid molecules  (mass = m)\nReaction: bonds break and reform\nAfter:   same atoms, now gas + liquid  (mass = m)\n\nGas ≠ new matter — it's rearranged matter",
+            "role": "note",
+            "cue": {
+              "startAt": "the gas molecules were already there",
+              "finishBy": "different arrangement"
+            },
+            "preferredWidth": 460,
+            "preferredHeight": 220,
+            "title": "",
+            "anchorSide": "auto",
+            "commands": [],
+            "color": "ink"
+          }
+        ]
+      },
+      "coordination": "speech_leads",
+      "emphasis": "normal",
+      "terms": []
+    },
+    {
+      "id": "a4",
+      "kind": "say",
+      "speech": "The third link is where an open container would change things. If the bottle were uncorked, gas could escape into the room. Then the bottle's mass would drop — not because mass was destroyed, but because some mass left the system. The boundary moved, so the system shrank. In your sealed bottle that escape route is blocked, so the reading on a balance stays the same before and after the reaction.",
+      "board": {
+        "response": "",
+        "blocks": []
+      },
+      "coordination": "together",
+      "emphasis": "normal",
+      "terms": []
+    },
+    {
+      "id": "a5",
+      "kind": "say",
+      "speech": "So the chain is: sealed wall → closed system → no atoms leave → conservation of mass holds → total mass unchanged. The bubbles are real, but they're just the same atoms wearing a new outfit.",
+      "board": {
+        "response": "",
+        "blocks": []
+      },
+      "coordination": "together",
+      "emphasis": "recap",
+      "terms": []
+    }
+  ]
+}

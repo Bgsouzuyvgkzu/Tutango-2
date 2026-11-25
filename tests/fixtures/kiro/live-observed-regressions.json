@@ -1,0 +1,433 @@
+{
+  "sourceRun": "outputs/tutor-quality-20261022-live-claude-1/",
+  "denominatorCuts": {
+    "id": "show-bottom",
+    "kind": "say_draw",
+    "speech": "The bottom number counts the cuts. Watch: I cut this strip into 3 equal pieces — so the bottom number is 3. That's all it ever does: count how many equal pieces the whole was split into.",
+    "board": {
+      "response": "",
+      "blocks": [
+        {
+          "type": "diagram",
+          "style": "body",
+          "text": "",
+          "role": "note",
+          "cue": {
+            "startAt": "Watch: I cut",
+            "finishBy": "split into."
+          },
+          "preferredWidth": 460,
+          "preferredHeight": 160,
+          "title": "3 equal pieces",
+          "anchorSide": "auto",
+          "commands": [
+            {
+              "kind": "rect",
+              "x": 0.04,
+              "y": 0.2,
+              "w": 0.92,
+              "h": 0.45,
+              "color": "blue",
+              "fill": "none"
+            },
+            {
+              "kind": "line",
+              "x": 0.352,
+              "y": 0.2,
+              "x2": 0.352,
+              "y2": 0.65,
+              "color": "blue"
+            },
+            {
+              "kind": "line",
+              "x": 0.664,
+              "y": 0.2,
+              "x2": 0.664,
+              "y2": 0.65,
+              "color": "blue"
+            },
+            {
+              "kind": "text",
+              "x": 0.04,
+              "y": 0.72,
+              "w": 0.28,
+              "text": "piece 1",
+              "style": "label",
+              "color": "blue"
+            },
+            {
+              "kind": "text",
+              "x": 0.36,
+              "y": 0.72,
+              "w": 0.28,
+              "text": "piece 2",
+              "style": "label",
+              "color": "blue"
+            },
+            {
+              "kind": "text",
+              "x": 0.67,
+              "y": 0.72,
+              "w": 0.28,
+              "text": "piece 3",
+              "style": "label",
+              "color": "blue"
+            },
+            {
+              "kind": "text",
+              "x": 0.3,
+              "y": 0.05,
+              "w": 0.4,
+              "text": "bottom = 3",
+              "style": "label",
+              "color": "green"
+            }
+          ]
+        }
+      ]
+    },
+    "coordination": "speech_leads",
+    "emphasis": "key",
+    "terms": []
+  },
+  "multipleSmallerQuestions": {
+    "id": "check",
+    "kind": "ask",
+    "speech": "If I shade 3 of those 4 parts, what fraction is shaded?",
+    "coordination": "together",
+    "emphasis": "normal",
+    "terms": [],
+    "checkIn": {
+      "type": "predict",
+      "smallerPrompt": "What goes on the top? What goes on the bottom?"
+    }
+  },
+  "wrappedRepair": "```json\n{\n  \"tutorPerformance\": {\n    \"actions\": [\n      {\n        \"id\": \"a1\",\n        \"kind\": \"say_write\",\n        \"speech\": \"The quadratic formula has a square root in it — that square root is the key. The expression under it, b squared minus 4ac, is called the discriminant. When it's negative, you're asking for the square root of a negative number, which isn't real. So no real roots exist.\",\n        \"coordination\": \"speech_leads\",\n        \"emphasis\": \"key\",\n        \"terms\": [\n          {\n            \"term\": \"discriminant\",\n            \"meaning\": \"the expression b squared minus 4ac, sitting under the square root in the quadratic formula\",\n            \"definedBy\": \"is called the discriminant\"\n          }\n        ],\n        \"board\": {\n          \"blocks\": [\n            {\n              \"type\": \"text\",\n              \"style\": \"equation\",\n              \"text\": \"x = (−b ± √(b²−4ac)) / 2a\\n\\nDiscriminant: Δ = b²−4ac\\n\\nΔ < 0  →  no real roots\",\n              \"color\": \"blue\",\n              \"preferredWidth\": 460,\n              \"cue\": {\n                \"startAt\": \"The expression under it\",\n                \"finishBy\": \"no real roots exist\"\n              }\n            }\n          ]\n        }\n      }\n    ]\n  },\n  \"handoff\": \"continue\"\n}\n```",
+  "secondSourceRun": "outputs/tutor-quality-20261022-live-claude-3/",
+  "requestedFractionDefinition": {
+    "id": "a1",
+    "kind": "say_draw",
+    "speech": "A fraction describes equal parts of one whole. The bottom number counts how many equal parts the whole is cut into. The top number counts how many of those parts you are talking about.",
+    "coordination": "speech_leads",
+    "emphasis": "key",
+    "terms": [
+      {
+        "term": "fraction",
+        "meaning": "equal parts of one whole",
+        "definedBy": "equal parts of one whole"
+      }
+    ],
+    "board": {
+      "blocks": [
+        {
+          "type": "diagram",
+          "title": "2/4",
+          "preferredWidth": 460,
+          "preferredHeight": 180,
+          "cue": {
+            "startAt": "bottom number counts",
+            "finishBy": "you are talking about"
+          },
+          "commands": [
+            {
+              "kind": "rect",
+              "x": 0.02,
+              "y": 0.15,
+              "w": 0.96,
+              "h": 0.5,
+              "color": "blue",
+              "fill": "white"
+            },
+            {
+              "kind": "line",
+              "x": 0.265,
+              "y": 0.15,
+              "x2": 0.265,
+              "y2": 0.65,
+              "color": "blue"
+            },
+            {
+              "kind": "line",
+              "x": 0.51,
+              "y": 0.15,
+              "x2": 0.51,
+              "y2": 0.65,
+              "color": "blue"
+            },
+            {
+              "kind": "line",
+              "x": 0.755,
+              "y": 0.15,
+              "x2": 0.755,
+              "y2": 0.65,
+              "color": "blue"
+            },
+            {
+              "kind": "rect",
+              "x": 0.02,
+              "y": 0.15,
+              "w": 0.245,
+              "h": 0.5,
+              "color": "blue",
+              "fill": "#a0c4ff"
+            },
+            {
+              "kind": "rect",
+              "x": 0.265,
+              "y": 0.15,
+              "w": 0.245,
+              "h": 0.5,
+              "color": "blue",
+              "fill": "#a0c4ff"
+            },
+            {
+              "kind": "text",
+              "x": 0.02,
+              "y": 0.72,
+              "w": 0.45,
+              "text": "bottom = 4 parts",
+              "style": "label",
+              "color": "blue"
+            },
+            {
+              "kind": "text",
+              "x": 0.51,
+              "y": 0.72,
+              "w": 0.45,
+              "text": "top = 2 shaded",
+              "style": "label",
+              "color": "blue"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "evaporationDefinition": {
+    "id": "a1",
+    "kind": "say_draw",
+    "speech": "Water has fast and slow molecules. Fast ones at the surface escape into the air. That escape is called evaporation.",
+    "coordination": "speech_leads",
+    "emphasis": "key",
+    "terms": [
+      {
+        "term": "evaporation",
+        "meaning": "when fast surface molecules escape into the air",
+        "definedBy": "That escape is called evaporation."
+      }
+    ],
+    "board": {
+      "blocks": [
+        {
+          "type": "diagram",
+          "title": "Surface escape",
+          "preferredWidth": 440,
+          "preferredHeight": 220,
+          "commands": [
+            {
+              "kind": "rect",
+              "x": 0.05,
+              "y": 0.55,
+              "w": 0.9,
+              "h": 0.38,
+              "color": "#4a90d9",
+              "fill": "#b3d4f5"
+            },
+            {
+              "kind": "text",
+              "x": 0.08,
+              "y": 0.6,
+              "w": 0.25,
+              "text": "Water",
+              "style": "label",
+              "color": "#1a4a7a"
+            },
+            {
+              "kind": "circle",
+              "x": 0.25,
+              "y": 0.5,
+              "w": 0.07,
+              "h": 0.07,
+              "color": "#e05c00",
+              "fill": "#e05c00"
+            },
+            {
+              "kind": "circle",
+              "x": 0.5,
+              "y": 0.52,
+              "w": 0.07,
+              "h": 0.07,
+              "color": "#aaa",
+              "fill": "#aaa"
+            },
+            {
+              "kind": "circle",
+              "x": 0.72,
+              "y": 0.49,
+              "w": 0.07,
+              "h": 0.07,
+              "color": "#aaa",
+              "fill": "#aaa"
+            },
+            {
+              "kind": "text",
+              "x": 0.12,
+              "y": 0.42,
+              "w": 0.18,
+              "text": "fast",
+              "style": "label",
+              "color": "#e05c00"
+            },
+            {
+              "kind": "arrow",
+              "x": 0.25,
+              "y": 0.46,
+              "x2": 0.25,
+              "y2": 0.2,
+              "color": "#e05c00"
+            },
+            {
+              "kind": "text",
+              "x": 0.28,
+              "y": 0.15,
+              "w": 0.35,
+              "text": "escapes → air",
+              "style": "label",
+              "color": "#e05c00"
+            }
+          ],
+          "cue": {
+            "startAt": "Water has fast and slow molecules.",
+            "finishBy": "That escape is called evaporation."
+          }
+        }
+      ]
+    }
+  },
+  "hindiDefinition": {
+    "id": "intro-say",
+    "kind": "say_draw",
+    "speech": "ठीक है, एकदम शुरू से चलते हैं। एक रोटी लो — उसे बराबर दो टुकड़ों में काटो। हर टुकड़ा पूरी रोटी का आधा हिस्सा है — इसे हम लिखते हैं एक बटा दो।",
+    "coordination": "speech_leads",
+    "emphasis": "key",
+    "terms": [
+      {
+        "term": "एक बटा दो",
+        "meaning": "पूरी चीज़ के दो बराबर हिस्सों में से एक",
+        "definedBy": "इसे हम लिखते हैं एक बटा दो"
+      }
+    ],
+    "board": {
+      "blocks": [
+        {
+          "type": "diagram",
+          "title": "रोटी के दो हिस्से",
+          "preferredWidth": 420,
+          "preferredHeight": 180,
+          "commands": [
+            {
+              "kind": "rect",
+              "x": 0.05,
+              "y": 0.2,
+              "w": 0.4,
+              "h": 0.55,
+              "color": "orange",
+              "fill": "orange"
+            },
+            {
+              "kind": "rect",
+              "x": 0.55,
+              "y": 0.2,
+              "w": 0.4,
+              "h": 0.55,
+              "color": "orange",
+              "fill": "#ffe0b2"
+            },
+            {
+              "kind": "text",
+              "x": 0.08,
+              "y": 0.78,
+              "w": 0.35,
+              "text": "१ हिस्सा",
+              "style": "label",
+              "color": "ink"
+            },
+            {
+              "kind": "text",
+              "x": 0.57,
+              "y": 0.78,
+              "w": 0.35,
+              "text": "१ हिस्सा",
+              "style": "label",
+              "color": "ink"
+            },
+            {
+              "kind": "text",
+              "x": 0.15,
+              "y": 0.05,
+              "w": 0.7,
+              "text": "२ बराबर हिस्से",
+              "style": "label",
+              "color": "blue"
+            }
+          ],
+          "cue": {
+            "startAt": "एक रोटी लो",
+            "finishBy": "पूरी रोटी का आधा हिस्सा है"
+          }
+        },
+        {
+          "type": "text",
+          "style": "equation",
+          "text": "1/2 = एक हिस्सा ÷ दो बराबर हिस्से",
+          "color": "blue",
+          "preferredWidth": 420,
+          "cue": {
+            "startAt": "इसे हम लिखते हैं एक बटा दो",
+            "finishBy": "इसे हम लिखते हैं एक बटा दो"
+          }
+        }
+      ]
+    }
+  },
+  "unusedTermDeclaration": {
+    "id": "a1",
+    "kind": "say_draw",
+    "speech": "The quadratic formula has a square root in it. Whatever sits under that root — b squared minus 4ac — controls whether real solutions exist. If that value is negative, you're taking a square root of a negative number, which gives no real result.",
+    "coordination": "speech_leads",
+    "emphasis": "key",
+    "terms": [
+      {
+        "term": "discriminant",
+        "meaning": "the expression b squared minus 4ac under the square root",
+        "definedBy": "b squared minus 4ac"
+      }
+    ],
+    "board": {
+      "blocks": [
+        {
+          "type": "text",
+          "style": "equation",
+          "text": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
+          "color": "blue",
+          "preferredWidth": 340,
+          "cue": {
+            "startAt": "The quadratic formula has",
+            "finishBy": "controls whether real solutions exist"
+          }
+        },
+        {
+          "type": "text",
+          "style": "equation",
+          "text": "\\Delta = b^2 - 4ac < 0 \\Rightarrow \\text{no real roots}",
+          "color": "red",
+          "preferredWidth": 380,
+          "cue": {
+            "startAt": "If that value is negative",
+            "finishBy": "gives no real result"
+          }
+        }
+      ]
+    }
+  }
+}

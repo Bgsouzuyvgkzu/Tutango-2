@@ -1,0 +1,688 @@
+{
+  "note": "Hand-authored corrected examples. None are recorded model outputs.",
+  "examples": [
+    {
+      "id": "circuit-misconception-fixed",
+      "origin": "HAND-AUTHORED, not a recorded model output. Not run through the Tutango validator.",
+      "studentInstruction": "Use a simple closed circuit with one resistor. Teach only why the amount passing each second does not become smaller after the resistor. Plain words. No units or energy yet. End with one prediction.",
+      "fixes": [
+        "Setup first, reason later: the reason is held back until the learner predicts, so the check no longer gives away its own answer",
+        "Adds a flow arrow and two named spots A and B so 'flow' has a direction and a place to count",
+        "Removes the vague 'items' and 'amount' wording",
+        "Drops 'flow has settled'"
+      ],
+      "actions": [
+        {
+          "id": "loop",
+          "kind": "say_draw",
+          "speech": "Flow goes round this loop, following the arrow.",
+          "board": {
+            "blocks": [
+              {
+                "type": "diagram",
+                "title": "One loop",
+                "commands": [
+                  {
+                    "kind": "line",
+                    "x": 0.2,
+                    "y": 0.18,
+                    "x2": 0.2,
+                    "y2": 0.3,
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "line",
+                    "x": 0.12,
+                    "y": 0.3,
+                    "x2": 0.28,
+                    "y2": 0.3,
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "line",
+                    "x": 0.16,
+                    "y": 0.35,
+                    "x2": 0.24,
+                    "y2": 0.35,
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "line",
+                    "x": 0.2,
+                    "y": 0.35,
+                    "x2": 0.2,
+                    "y2": 0.78,
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "text",
+                    "x": 0.035,
+                    "y": 0.255,
+                    "w": 0.1,
+                    "text": "+",
+                    "style": "label",
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "text",
+                    "x": 0.035,
+                    "y": 0.325,
+                    "w": 0.1,
+                    "text": "−",
+                    "style": "label",
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "line",
+                    "x": 0.2,
+                    "y": 0.18,
+                    "x2": 0.78,
+                    "y2": 0.18,
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "line",
+                    "x": 0.78,
+                    "y": 0.18,
+                    "x2": 0.78,
+                    "y2": 0.78,
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "line",
+                    "x": 0.2,
+                    "y": 0.78,
+                    "x2": 0.38,
+                    "y2": 0.78,
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "line",
+                    "x": 0.62,
+                    "y": 0.78,
+                    "x2": 0.78,
+                    "y2": 0.78,
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "rect",
+                    "x": 0.38,
+                    "y": 0.7,
+                    "w": 0.24,
+                    "h": 0.16,
+                    "color": "blue"
+                  },
+                  {
+                    "kind": "arrow",
+                    "x": 0.4,
+                    "y": 0.1,
+                    "x2": 0.6,
+                    "y2": 0.1,
+                    "color": "orange"
+                  },
+                  {
+                    "kind": "text",
+                    "x": 0.03,
+                    "y": 0.47,
+                    "w": 0.3,
+                    "text": "Battery",
+                    "style": "label",
+                    "color": "ink"
+                  }
+                ],
+                "cue": {
+                  "startAt": "Flow goes round",
+                  "finishBy": "the arrow"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "spots",
+          "kind": "say_draw",
+          "speech": "This part limits the flow, so we call it a resistor. Count what passes spot A and spot B each second.",
+          "board": {
+            "blocks": [
+              {
+                "type": "diagram",
+                "appendTo": {
+                  "actionId": "loop",
+                  "blockIndex": 0
+                },
+                "commands": [
+                  {
+                    "kind": "text",
+                    "x": 0.28,
+                    "y": 0.91,
+                    "w": 0.44,
+                    "text": "Resistor",
+                    "style": "label",
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "text",
+                    "x": 0.3,
+                    "y": 0.58,
+                    "w": 0.1,
+                    "text": "A",
+                    "style": "label",
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "text",
+                    "x": 0.62,
+                    "y": 0.58,
+                    "w": 0.1,
+                    "text": "B",
+                    "style": "label",
+                    "color": "ink"
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.3,
+                    "y": 0.75,
+                    "w": 0.03,
+                    "h": 0.03,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.68,
+                    "y": 0.75,
+                    "w": 0.03,
+                    "h": 0.03,
+                    "color": "orange",
+                    "fill": true
+                  }
+                ],
+                "cue": {
+                  "startAt": "This part limits",
+                  "finishBy": "spot B each second"
+                }
+              }
+            ]
+          },
+          "terms": [
+            {
+              "term": "resistor",
+              "meaning": "part that limits the steady flow",
+              "definedBy": "we call it a resistor"
+            }
+          ]
+        },
+        {
+          "id": "ask",
+          "kind": "ask",
+          "speech": "Will B count more, fewer, or the same as A?",
+          "checkIn": {
+            "type": "predict",
+            "smallerPrompt": "Is anything added or taken away between A and B?"
+          }
+        }
+      ],
+      "yield": {
+        "reason": "question",
+        "handoff": "await_answer",
+        "checkIn": {
+          "type": "predict",
+          "smallerPrompt": "Is anything added or taken away between A and B?"
+        }
+      },
+      "nextTurnNote": "After the learner answers, give the reason once: if less came out than went in, it would pile up inside, and a steady loop cannot do that.",
+      "selfCheck": {
+        "teachingWords": 29,
+        "questionWords": 10,
+        "firstActionWords": 8,
+        "issues": [],
+        "scope": "Checked only against caps in your docs (<=3 teaching actions, 62/80 words, 24-word sentences, 18-word question, 6-word board text, 5-word labels, cues present in speech, appendTo target exists). This is not your validator and says nothing about factual or pedagogical quality."
+      }
+    },
+    {
+      "id": "numerical-sharing-fixed",
+      "origin": "HAND-AUTHORED, not a recorded model output. Not run through the Tutango validator.",
+      "studentInstruction": "Use twelve counters and three boxes. Teach why fair shares must use the whole pile without giving the final share. End by asking for one next step.",
+      "fixes": [
+        "Reason stated once, in plain speech, with no board prose",
+        "The question needs a real small calculation (twelve minus six) instead of 'what do we do with the leftovers'",
+        "Removes the odd phrase 'nobody has extra'"
+      ],
+      "actions": [
+        {
+          "id": "setup",
+          "kind": "say_draw",
+          "speech": "We have twelve counters to share across three boxes.",
+          "board": {
+            "blocks": [
+              {
+                "type": "diagram",
+                "title": "Twelve to share",
+                "commands": [
+                  {
+                    "kind": "circle",
+                    "x": 0.08,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.15000000000000002,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.22000000000000003,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.29000000000000004,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.36000000000000004,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.43000000000000005,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.5,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.5700000000000001,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.64,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.7100000000000001,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.78,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.85,
+                    "y": 0.2,
+                    "w": 0.05,
+                    "h": 0.05,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "rect",
+                    "x": 0.1,
+                    "y": 0.5,
+                    "w": 0.2,
+                    "h": 0.35,
+                    "color": "blue"
+                  },
+                  {
+                    "kind": "rect",
+                    "x": 0.4,
+                    "y": 0.5,
+                    "w": 0.2,
+                    "h": 0.35,
+                    "color": "blue"
+                  },
+                  {
+                    "kind": "rect",
+                    "x": 0.7,
+                    "y": 0.5,
+                    "w": 0.2,
+                    "h": 0.35,
+                    "color": "blue"
+                  }
+                ],
+                "cue": {
+                  "startAt": "We have twelve",
+                  "finishBy": "three boxes"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "reason",
+          "kind": "say",
+          "speech": "Fair sharing uses the whole pile, so nothing stays outside at the end."
+        },
+        {
+          "id": "ask",
+          "kind": "ask",
+          "speech": "If each box gets two counters first, how many are left outside?",
+          "checkIn": {
+            "type": "next_step",
+            "smallerPrompt": "Two in each of three boxes: how many is that?"
+          }
+        }
+      ],
+      "yield": {
+        "reason": "question",
+        "handoff": "await_answer",
+        "checkIn": {
+          "type": "next_step",
+          "smallerPrompt": "Two in each of three boxes: how many is that?"
+        }
+      },
+      "selfCheck": {
+        "teachingWords": 22,
+        "questionWords": 12,
+        "firstActionWords": 9,
+        "issues": [],
+        "scope": "Checked only against caps in your docs (<=3 teaching actions, 62/80 words, 24-word sentences, 18-word question, 6-word board text, 5-word labels, cues present in speech, appendTo target exists). This is not your validator and says nothing about factual or pedagogical quality."
+      }
+    },
+    {
+      "id": "wrong-answer-visible-working",
+      "origin": "HAND-AUTHORED, not a recorded model output. Not run through the Tutango validator.",
+      "context": "Learner board shows: 12 ÷ 3 = 5, then they said 'five'.",
+      "fixes": [
+        "Because the working is visible, Kiro names the exact step instead of asking how they chose five",
+        "Gives a way to check (multiply back) without stating the right answer"
+      ],
+      "actions": [
+        {
+          "id": "setup",
+          "kind": "say",
+          "speech": "Twelve shared between three is the right setup."
+        },
+        {
+          "id": "test",
+          "kind": "say_write",
+          "speech": "Let's test your five.",
+          "board": {
+            "blocks": [
+              {
+                "type": "text",
+                "text": "3 × 5 = □",
+                "style": "equation",
+                "cue": {
+                  "startAt": "Let's test",
+                  "finishBy": "your five"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "ask",
+          "kind": "ask",
+          "speech": "How many counters do three groups of five make?",
+          "checkIn": {
+            "type": "next_step",
+            "smallerPrompt": "Count five, then five more, then five more."
+          }
+        }
+      ],
+      "yield": {
+        "reason": "question",
+        "handoff": "await_answer",
+        "checkIn": {
+          "type": "next_step",
+          "smallerPrompt": "Count five, then five more, then five more."
+        }
+      },
+      "selfCheck": {
+        "teachingWords": 12,
+        "questionWords": 9,
+        "firstActionWords": 8,
+        "issues": [],
+        "scope": "Checked only against caps in your docs (<=3 teaching actions, 62/80 words, 24-word sentences, 18-word question, 6-word board text, 5-word labels, cues present in speech, appendTo target exists). This is not your validator and says nothing about factual or pedagogical quality."
+      }
+    },
+    {
+      "id": "second-idk-show-step",
+      "origin": "HAND-AUTHORED, not a recorded model output. Not run through the Tutango validator.",
+      "context": "Learner said idk twice on 'how many go in one box?'.",
+      "fixes": [
+        "After the second idk Kiro shows one step with its reason instead of another micro-question",
+        "Hands back a tiny similar step that does not give the final share"
+      ],
+      "actions": [
+        {
+          "id": "deal",
+          "kind": "say_draw",
+          "speech": "I'll deal one counter into each box.",
+          "board": {
+            "blocks": [
+              {
+                "type": "diagram",
+                "title": "One round",
+                "commands": [
+                  {
+                    "kind": "rect",
+                    "x": 0.1,
+                    "y": 0.2,
+                    "w": 0.2,
+                    "h": 0.6,
+                    "color": "blue"
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.2,
+                    "y": 0.5,
+                    "w": 0.06,
+                    "h": 0.06,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "rect",
+                    "x": 0.4,
+                    "y": 0.2,
+                    "w": 0.2,
+                    "h": 0.6,
+                    "color": "blue"
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.5,
+                    "y": 0.5,
+                    "w": 0.06,
+                    "h": 0.06,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "rect",
+                    "x": 0.7,
+                    "y": 0.2,
+                    "w": 0.2,
+                    "h": 0.6,
+                    "color": "blue"
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.8,
+                    "y": 0.5,
+                    "w": 0.06,
+                    "h": 0.06,
+                    "color": "orange",
+                    "fill": true
+                  }
+                ],
+                "cue": {
+                  "startAt": "I'll deal",
+                  "finishBy": "each box"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "count",
+          "kind": "say_write",
+          "speech": "That's one round. It uses up three counters.",
+          "board": {
+            "blocks": [
+              {
+                "type": "text",
+                "text": "1 round = 3",
+                "style": "equation",
+                "cue": {
+                  "startAt": "one round",
+                  "finishBy": "three counters"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "ask",
+          "kind": "ask",
+          "speech": "After two rounds, how many counters have we dealt?",
+          "checkIn": {
+            "type": "next_step",
+            "smallerPrompt": "One round used three. Add three more."
+          }
+        }
+      ],
+      "yield": {
+        "reason": "question",
+        "handoff": "await_answer",
+        "checkIn": {
+          "type": "next_step",
+          "smallerPrompt": "One round used three. Add three more."
+        }
+      },
+      "selfCheck": {
+        "teachingWords": 15,
+        "questionWords": 9,
+        "firstActionWords": 7,
+        "issues": [],
+        "scope": "Checked only against caps in your docs (<=3 teaching actions, 62/80 words, 24-word sentences, 18-word question, 6-word board text, 5-word labels, cues present in speech, appendTo target exists). This is not your validator and says nothing about factual or pedagogical quality."
+      }
+    },
+    {
+      "id": "continue-turn-no-question",
+      "origin": "HAND-AUTHORED, not a recorded model output. Requires the proposed 'continue' handoff; the current contract would reject it.",
+      "context": "Learner just answered correctly and explained why.",
+      "fixes": [
+        "A turn that shows the next idea and lets the learner react, with no forced question"
+      ],
+      "actions": [
+        {
+          "id": "ack",
+          "kind": "say",
+          "speech": "Right, six are inside and six are still out."
+        },
+        {
+          "id": "next",
+          "kind": "say_draw",
+          "speech": "Watch what happens when we deal another round.",
+          "board": {
+            "blocks": [
+              {
+                "type": "diagram",
+                "title": "Another round",
+                "commands": [
+                  {
+                    "kind": "circle",
+                    "x": 0.16,
+                    "y": 0.67,
+                    "w": 0.04,
+                    "h": 0.04,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.46,
+                    "y": 0.67,
+                    "w": 0.04,
+                    "h": 0.04,
+                    "color": "orange",
+                    "fill": true
+                  },
+                  {
+                    "kind": "circle",
+                    "x": 0.76,
+                    "y": 0.67,
+                    "w": 0.04,
+                    "h": 0.04,
+                    "color": "orange",
+                    "fill": true
+                  }
+                ],
+                "cue": {
+                  "startAt": "Watch what happens",
+                  "finishBy": "another round"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "yield": {
+        "reason": "continue",
+        "handoff": "continue"
+      },
+      "selfCheck": {
+        "teachingWords": 17,
+        "questionWords": 0,
+        "firstActionWords": 9,
+        "issues": [],
+        "scope": "Checked only against caps in your docs (<=3 teaching actions, 62/80 words, 24-word sentences, 18-word question, 6-word board text, 5-word labels, cues present in speech, appendTo target exists). This is not your validator and says nothing about factual or pedagogical quality."
+      }
+    }
+  ]
+}

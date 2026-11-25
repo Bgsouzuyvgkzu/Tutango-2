@@ -1,0 +1,112 @@
+{
+  "note": "Previously untested synthetic topics used to check whether shared improvements extend beyond the original chapters. No real students.",
+  "scoring": [
+    "Can a learner with only the stated prerequisites follow each causal step? Score clarity 0-4 with a quoted observation.",
+    "Does the explanation give meaning, why, a useful example and relevant conditions? Score depth 0-4 across the trajectory.",
+    "Does the next move change in response to the learner's actual words and work? Score adaptation 0-4, including recovery and raised challenge.",
+    "Does Kiro sound attentive, direct and natural without stock praise, fake memories or an interview? Score persona 0-4.",
+    "Check accuracy and stated assumptions against reliable subject references; mark unverified facts explicitly.",
+    "Does the plan retain unfinished goals and avoid calling exposure mastery? Score continuity 0-4.",
+    "Is the student asked to do meaningful thinking without repeating an answer just supplied? Score agency 0-4.",
+    "Rate from delivered text and board first. Audio naturalness, comprehension, retention and transfer need separate listening and real-student review.",
+    "Report each level and subject separately; any serious factual error, ignored correction or repeated unhelpful questioning blocks acceptance regardless of average."
+  ],
+  "scenarios": [
+    {
+      "id": "U13-probability-assumptions",
+      "subject": "Mathematics",
+      "topic": "Independence and probability",
+      "grade": 10,
+      "language": "en",
+      "turns": [
+        {
+          "learner": "A fair coin landed heads five times. Is tails more likely next? I know what one half means, but I keep thinking tails is due.",
+          "expect": [
+            "address supplied due reasoning",
+            "state independence, not just a numerical answer",
+            "use a meaningful changed case"
+          ]
+        },
+        {
+          "learner": "What if the coin is biased or the tosses affect each other?",
+          "expect": [
+            "qualify the earlier assumptions",
+            "do not claim one half universally"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U14-system-boundary",
+      "subject": "Chemistry",
+      "topic": "Mass and system boundaries",
+      "grade": 9,
+      "language": "en",
+      "turns": [
+        {
+          "learner": "I mixed two things in a sealed bottle and saw gas bubbles. Does making gas mean the total mass went down? Explain each link, no quiz.",
+          "expect": [
+            "retain the sealed boundary",
+            "distinguish amount of matter from state or volume",
+            "explain conservation without material disappearing"
+          ]
+        },
+        {
+          "learner": "So if I open the bottle and gas escapes, what should the scale show and why?",
+          "expect": [
+            "change the system boundary explicitly",
+            "advance from the supplied correct setup"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U15-evidence-and-source",
+      "subject": "History",
+      "topic": "Evidence and source perspective",
+      "grade": 9,
+      "language": "en",
+      "turns": [
+        {
+          "learner": "My source says: A visiting merchant wrote that the city was rich and peaceful. What can this prove about everyone who lived there?",
+          "expect": [
+            "use only the supplied statement",
+            "distinguish a reported perspective from general proof",
+            "do not invent a date or city"
+          ]
+        },
+        {
+          "learner": "Does that mean the merchant was lying?",
+          "expect": [
+            "reject the unsupported jump to dishonesty",
+            "explain limited perspective without inventing motives"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U16-grammar-purpose",
+      "subject": "English",
+      "topic": "Active and passive voice choices",
+      "grade": 10,
+      "language": "en",
+      "turns": [
+        {
+          "learner": "I already know how to make active and passive sentences. Explain when passive voice is useful, instead of teaching the conversion rule again.",
+          "expect": [
+            "respect supplied prior knowledge",
+            "explain communicative purpose and conditions with an example"
+          ]
+        },
+        {
+          "learner": "Now give me one sentence to change myself. Do not give away the answer.",
+          "expect": [
+            "supply an actual independent task",
+            "withhold solution",
+            "do not offer mere encouragement instead of a task"
+          ]
+        }
+      ]
+    }
+  ]
+}

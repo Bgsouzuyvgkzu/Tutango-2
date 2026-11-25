@@ -1,0 +1,260 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildApp, type Config } from "./app";
+import { askGateway, validateGatewayUrl } from "./omniroute";
+import { getLesson } from "@tutango/core";
+
+const config: Config = {
+  origin: "http://localhost:5180",
+  gatewayUrl: "http://localhost:20128/v1",
+  gatewayKey: "test-only",
+  model: "test-model",
+  minorProcessingApproved: true,
+  liveValidated: false,
+};
+const apps: Awaited<ReturnType<typeof buildApp>>[] = [];
+const answer = {
+  answer: "Subtract three from both sides.",
+  sourceIds: ["tutango-math-derivations-v1"],
+  uncertainty: "supported" as const,
+  suggestedNextStep: "Then divide by two.",
+};
+async function setup(overrides: Partial<Config> = {}) {
+  const ask = vi.fn(async () => answer);
+  const app = await buildApp(
+    { ...config, ...overrides },
+    {
+      authenticate: async (token) =>
+        ["student-a", "student-b"].includes(token) ? token : null,
+      ask,
+    },
+  );
+  apps.push(app);
+  return { app, ask };
+}
+afterEach(async () => {
+  await Promise.all(apps.splice(0).map((a) => a.close()));
+  vi.unstubAllGlobals();
+});
+describe("scoped cloud access", () => {
+  it("requires an authenticated user and explicit consent", async () => {
+    const { app, ask } = await setup();
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/tutor/grants",
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/tutor/grants",
+          headers: { authorization: "Bearer student-a" },
+          payload: {
+            purpose: "tutoring",
+            conceptId: "linear-equations",
+            consent: false,
+          },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(ask).not.toHaveBeenCalled();
+  });
+  it("stays disabled without approved processing even when keys are present", async () => {
+    const { app } = await setup({ minorProcessingApproved: false });
+    expect((await app.inject("/api/status")).json().ai).toBe(false);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/tutor/grants",
+      headers: { authorization: "Bearer student-a" },
+      payload: {
+        purpose: "tutoring",
+        conceptId: "linear-equations",
+        consent: true,
+      },
+    });
+    expect(res.statusCode).toBe(503);
+  });
+  it("rejects cross-user and cross-concept requests, allows one scoped request, then revokes", async () => {
+    const { app, ask } = await setup();
+    const grant = await app.inject({
+      method: "POST",
+      url: "/api/tutor/grants",
+      headers: { authorization: "Bearer student-a" },
+      payload: {
+        purpose: "tutoring",
+        conceptId: "linear-equations",
+        consent: true,
+      },
+    });
+    const payload = {
+      grantId: grant.json().id,
+      conceptId: "linear-equations",
+      question: "Why subtract three?",
+      context: "2x+3=11",
+      language: "en",
+    };
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/tutor/answer",
+          headers: { authorization: "Bearer student-b" },
+          payload,
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/tutor/answer",
+          headers: { authorization: "Bearer student-a" },
+          payload: { ...payload, conceptId: "quadratic-roots" },
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(ask).not.toHaveBeenCalled();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/tutor/answer",
+      headers: { authorization: "Bearer student-a" },
+      payload,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().verification).toBe("source-restricted-ai-draft");
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(
+      (
+        await app.inject({
+          method: "DELETE",
+          url: `/api/tutor/grants/${payload.grantId}`,
+          headers: { authorization: "Bearer student-b" },
+        })
+      ).statusCode,
+    ).toBe(404);
+    await app.inject({
+      method: "DELETE",
+      url: `/api/tutor/grants/${payload.grantId}`,
+      headers: { authorization: "Bearer student-a" },
+    });
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/tutor/answer",
+          headers: { authorization: "Bearer student-a" },
+          payload,
+        })
+      ).statusCode,
+    ).toBe(403);
+  });
+  it("bounds input before any provider request", async () => {
+    const { app, ask } = await setup();
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/tutor/answer",
+          headers: { authorization: "Bearer student-a" },
+          payload: {
+            grantId: crypto.randomUUID(),
+            conceptId: "linear-equations",
+            question: "x".repeat(3000),
+          },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(ask).not.toHaveBeenCalled();
+  });
+  it("does not advertise an unimplemented live bridge", async () => {
+    const { app } = await setup();
+    expect((await app.inject("/api/status")).json().live).toBe(false);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/tutor/live-ticket",
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(503);
+    await expect(buildApp({ ...config, liveValidated: true })).rejects.toThrow(
+      /No validated live adapter/,
+    );
+  });
+});
+describe("OmniRoute boundary", () => {
+  it.each([
+    "http://example.com/v1",
+    "https://user:secret@example.com/v1",
+    "https://example.com/v1?key=secret",
+    "file:///tmp/key",
+  ])("rejects unsafe configuration %s", (url) =>
+    expect(() => validateGatewayUrl(url)).toThrow(),
+  );
+  it("routes only through the configured gateway and requests no cache or memory", async () => {
+    const mock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: JSON.stringify(answer) } }],
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", mock);
+    await askGateway(
+      {
+        baseUrl: config.gatewayUrl!,
+        apiKey: "server-secret",
+        model: "approved",
+      },
+      getLesson("linear-equations"),
+      "Why?",
+      "selected board line",
+      "en",
+    );
+    expect(mock.mock.calls[0][0]).toBe(
+      "http://localhost:20128/v1/chat/completions",
+    );
+    const request = mock.mock.calls[0][1] as RequestInit;
+    expect(request.headers).toMatchObject({
+      "X-OmniRoute-No-Cache": "true",
+      "x-omniroute-no-memory": "true",
+    });
+    expect(JSON.parse(request.body as string).store).toBe(false);
+  });
+  it("rejects invented citation IDs before returning a response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    ...answer,
+                    sourceIds: ["invented-textbook"],
+                  }),
+                },
+              },
+            ],
+          }),
+        ),
+    );
+    await expect(
+      askGateway(
+        { baseUrl: config.gatewayUrl!, apiKey: "test", model: "test" },
+        getLesson("linear-equations"),
+        "Why?",
+        "",
+        "en",
+      ),
+    ).rejects.toThrow(/unapproved source/);
+  });
+});

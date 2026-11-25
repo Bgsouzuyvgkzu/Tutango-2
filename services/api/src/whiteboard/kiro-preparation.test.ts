@@ -1,0 +1,22 @@
+import {afterEach,describe,it,expect,vi} from 'vitest';
+import {createWorkspace,selectedLiveContext,topicTarget} from '@tutango/core';
+import {prepareTeachingPlan,preparationBasis} from './kiro-preparation';
+import type {LiveRequest} from './live';
+const target=topicTarget('Science','Mass in a sealed bottle',10);
+const input:LiveRequest={grantId:crypto.randomUUID(),target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Explain the trapped gas.',board:{objects:[],snapshot:''},lessonContext:{conversation:[],knownTerms:[]}};
+const plan={goals:['Compare the sealed total before and after'],representations:['Bottle and trapped gas on one scale'],misconceptions:['Gas has no mass'],nextTeachingMoves:['Explain what the scale includes'],assessmentOpportunities:['Ask what changes when the lid opens']};
+const config={baseUrl:'http://127.0.0.1:20128/v1',apiKey:'synthetic',model:'live-teacher',planningModel:'deep-planner',reviewModel:'independent-reviewer'};
+const response=(value:unknown)=>new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(value)}}]}),{headers:{'content-type':'application/json'}});
+afterEach(()=>vi.unstubAllGlobals());
+describe('private planning retains reasoning and actual evidence',()=>{
+ it('uses the configured deep planner and independent reviewer without changing coverage or evidence',async()=>{
+  const calls:any[]=[],before=structuredClone(input);vi.stubGlobal('fetch',vi.fn(async(_url,options)=>{calls.push(JSON.parse(options.body));return response(calls.length===1?plan:{status:'pass',checks:[{claim:'Trapped gas is part of the weighed total',check:'No matter crosses the sealed boundary.'}]});}));
+  expect(await prepareTeachingPlan(config,input,new AbortController().signal)).toEqual(plan);expect(calls.map(call=>call.model)).toEqual(['deep-planner','independent-reviewer']);expect(input).toEqual(before);expect(calls[0].messages[0].content).toContain('PRIVATE PLANNING ONLY');expect(JSON.parse(calls[1].messages[1].content).evidence.learnerContext).toEqual(input.learnerContext);
+ });
+ it('holds plans without concrete independent checks and cancels without a provider call',async()=>{
+  let count=0;const fetch=vi.fn(async()=>response(count++===0?plan:{status:'pass'}));vi.stubGlobal('fetch',fetch);await expect(prepareTeachingPlan(config,input,new AbortController().signal)).rejects.toThrow();fetch.mockClear();const controller=new AbortController();controller.abort();await expect(prepareTeachingPlan(config,input,controller.signal)).rejects.toThrow();expect(fetch).not.toHaveBeenCalled();
+ });
+ it('invalidates the preparation when actual selected learner evidence or target changes',()=>{
+  const before=preparationBasis(input);expect(preparationBasis({...input,target:{...target,topic:'A changed topic'}})).not.toBe(before);const changed=structuredClone(input);changed.learnerContext.profile.language='hi';expect(preparationBasis(changed)).not.toBe(before);
+ });
+});

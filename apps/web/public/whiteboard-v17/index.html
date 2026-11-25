@@ -1,0 +1,3173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tutango teaching whiteboard</title>
+  <style>
+:root {
+  --ui-bg: #f4f6f7;
+  --panel: #ffffff;
+  --border: #d9dfe4;
+  --text: #17202a;
+  --muted: #68727d;
+  --accent: #315efb;
+  --accent-soft: #edf1ff;
+  --success: #268c63;
+  --danger: #c53b3b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--ui-bg);
+  color: var(--text);
+}
+
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+
+.build-badge{position:fixed;right:12px;bottom:10px;z-index:50;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,.96);font:600 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:#5d6670;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+
+.app-shell {
+  width: min(1500px, calc(100% - 24px));
+  margin: 18px auto 28px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+
+.prompt-field {
+  flex: 1 1 420px;
+  min-width: 240px;
+}
+
+.prompt-field label,
+.control-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .02em;
+  color: #4f5963;
+}
+
+input, textarea, select {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--text);
+  outline: none;
+}
+
+input:focus, textarea:focus, select:focus, button:focus-visible {
+  outline: 3px solid rgba(49,94,251,.18);
+  outline-offset: 1px;
+}
+
+.prompt-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+select {
+  min-height: 44px;
+  padding: 0 10px;
+}
+
+.btn {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0 13px;
+  background: #fff;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+
+.btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #2448c7;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 12px;
+  align-items: start;
+}
+
+.board-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: white;
+}
+
+.board-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  background: #fbfcfd;
+}
+
+.swatch {
+  width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  padding: 0;
+}
+.swatch.active { border-color: #222; }
+.swatch[data-color="ink"] { background: #20262d; }
+.swatch[data-color="green"] { background: #2b9a6c; }
+.swatch[data-color="blue"] { background: #397bb7; }
+.swatch[data-color="orange"] { background: #d98536; }
+
+.canvas-wrap {
+  width: 100%;
+  overflow: hidden;
+  background: #fffef9;
+}
+
+#board {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fffef9;
+  touch-action: none;
+}
+
+.side-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.card h3 {
+  margin: 0 0 7px;
+  font-size: 13px;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.status-row {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-bottom: 7px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #98a1aa;
+}
+.dot.good { background: var(--success); }
+.dot.bad { background: var(--danger); }
+.dot.busy { background: #d69527; }
+
+.understanding-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: #46505a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.debug {
+  margin: 8px 0 0;
+  padding: 9px;
+  max-height: 230px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #f8fafb;
+  color: #59636e;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.toggle-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  color: #4f5963;
+  font-size: 12px;
+}
+
+.toggle-row input { width: 16px; height: 16px; }
+
+.legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 7px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+kbd {
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 5px;
+  background: #fff;
+  font-size: 10px;
+}
+
+
+.lesson-strip[hidden] { display:none; }
+.lesson-strip {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+.lesson-main { min-width: 0; }
+.lesson-kicker { font-size: 11px; font-weight: 800; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; }
+.lesson-title { margin-top: 2px; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lesson-objective { margin-top: 2px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: flex-end; }
+.voice-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; background:#fff; font-size:12px; font-weight:700; }
+.voice-chip input { width:16px; height:16px; }
+.voice-status { min-width: 110px; font-size: 11px; color: var(--muted); }
+.voice-select { min-height:38px; max-width:190px; padding:0 8px; border:1px solid var(--border); border-radius:9px; background:#fff; font-size:11px; color:var(--text); }
+.btn.next-topic { border-color: var(--accent); background: var(--accent); color:#fff; }
+.btn.next-topic[hidden] { display:none; }
+
+@media (max-width: 920px) {
+  .workspace { grid-template-columns: 1fr; }
+  .side-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .lesson-strip { align-items: flex-start; flex-direction: column; }
+  .lesson-actions { width: 100%; justify-content: flex-start; }
+  .app-shell { width: min(100% - 12px, 1500px); margin-top: 8px; }
+  .side-panel { grid-template-columns: 1fr; }
+  .btn { flex: 1 1 auto; }
+  .board-toolbar .btn { min-width: 86px; }
+}
+
+/* Tutango Learn is one continuous teaching surface, not the standalone lab. */
+.build-badge,.side-panel,.prompt-field,#askAi,#referenceDemo,#analyzeNow,
+.lesson-kicker,.lesson-objective,#jumpVoice,#voiceHistory{display:none!important}
+.app-shell{width:100%;margin:0;min-height:100vh}
+.workspace{display:block}
+.board-panel{width:100%;border:0;border-radius:0;min-height:calc(100vh - 110px)}
+.topbar{position:sticky;top:0;z-index:20;align-items:center;margin:0;padding:8px clamp(10px,2vw,28px);background:var(--panel);border-bottom:1px solid var(--border)}
+.topbar .btn{min-height:36px}
+.board-toolbar{position:sticky;top:53px;z-index:19;justify-content:center;background:var(--panel)}
+.lesson-strip,.lesson-strip[hidden]{display:flex;position:sticky;top:53px;z-index:18;border:0;border-radius:0;margin:0;padding:7px 16px;box-shadow:0 2px 9px #17202a13}
+.lesson-main{display:none}
+.lesson-actions{justify-content:center;width:100%}
+.voice-status{min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.canvas-wrap{width:100%;min-height:calc(100vh - 150px);overflow:auto}
+#board{width:100%;height:auto;min-height:calc(100vh - 150px)}
+#visibleTopic{font-size:clamp(14px,1.8vw,19px);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sessionStatus{font-size:12px;color:var(--muted);max-width:36ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.topbar{flex-wrap:nowrap}.lesson-strip{top:53px}.lesson-actions{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap}.lesson-actions>.btn,.lesson-actions>.voice-chip{flex:none}.voice-select,.voice-status{display:none}.board-toolbar{top:53px;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start}.board-toolbar>*{flex:none}.canvas-wrap{min-height:calc(100vh - 140px)}}
+
+</style>
+  <link rel="stylesheet" href="/whiteboard-v17/minimal-experience.css?v=20261003live" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <button id="kiroSound" class="icon-button" type="button" aria-label="Start voice conversation" title="Start voice conversation" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m11 5-6 4H2v6h3l6 4V5Z"/><path class="sound-wave" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>
+      </button>
+      <div class="room-heading"><i class="topic-dot" aria-hidden="true"></i><strong id="visibleTopic">Your whiteboard</strong></div>
+      <button id="exitTutor" class="icon-button" type="button" aria-label="Exit lesson" title="Exit lesson"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 5H4v14h5m5-14 7 7-7 7m-6-7h13"/></svg></button>
+    </header>
+    <section class="workspace">
+      <section class="board-panel" aria-label="Interactive whiteboard">
+        <div class="canvas-wrap" tabindex="0" aria-label="Scroll the whiteboard">
+          <canvas id="board" width="1200" height="840" aria-label="Whiteboard. Draw with a pen, finger, or pointer. Kiro explains aloud; live captions follow below."></canvas>
+        </div>
+      </section>
+    </section>
+    <div id="annotationDock" class="annotation-dock">
+      <div id="annotationTools" class="annotation-tools" hidden aria-label="Annotation tools">
+        <div class="tool-row">
+          <button class="btn active" id="markerTool" type="button">Pen</button>
+          <button class="btn" id="eraserTool" type="button">Eraser</button>
+          <button class="btn" id="selectTool" type="button">Move ink</button>
+          <button class="btn" id="undoBtn" type="button">Undo</button>
+        </div>
+        <div class="tool-row color-row">
+          <button class="swatch active" data-color="ink" aria-label="Main ink" type="button"></button>
+          <button class="swatch" data-color="green" aria-label="Green ink" type="button"></button>
+          <button class="swatch" data-color="blue" aria-label="Blue ink" type="button"></button>
+          <button class="swatch" data-color="orange" aria-label="Orange ink" type="button"></button>
+        </div>
+        <div class="tool-row view-tools" aria-label="Board view">
+          <button id="panTool" class="btn" type="button">Hand</button>
+          <button id="zoomOut" class="btn" type="button" aria-label="Zoom out">−</button>
+          <output id="boardZoom" aria-label="Board zoom">100%</output>
+          <button id="zoomIn" class="btn" type="button" aria-label="Zoom in">+</button>
+          <button id="fitBoard" class="btn" type="button">Fit board</button>
+        </div>
+        <button id="readMyWriting" class="btn" type="button">Read my writing</button>
+        <button id="openNotebook" class="btn" type="button" aria-expanded="false">Saved ideas</button>
+        <p>Circle an idea to keep it. Pinch with two fingers to zoom; use Hand to move the view. Drag this pen button to move the tools.</p>
+      </div>
+      <button id="annotationToggle" class="annotation-toggle" type="button" aria-expanded="false" aria-controls="annotationTools" aria-label="Annotation tools. Drag to move; press to open." title="Annotation tools · drag to move">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1 11-11a3.5 3.5 0 0 0-5-5L4 14l-1 7Z"/><path d="m4 14 5 5"/></svg>
+      </button>
+    </div>
+    <footer class="conversation-dock">
+      <div class="caption-line"><span id="captionSpeaker" class="caption-speaker">KIRO</span><p id="liveCaption" aria-live="off">Speak or write. We’ll work through this together.</p></div>
+      <div class="conversation-actions"><div id="sessionStatus" role="status" aria-live="polite">Opening your board…</div><button id="nextTopic" class="btn" type="button" hidden>Continue learning →</button></div>
+    </footer>
+    <aside id="notebook" class="notebook" hidden aria-label="Saved ideas">
+      <div class="notebook-heading"><h2>Saved ideas</h2><button id="closeNotebook" class="icon-button" type="button" aria-label="Close saved ideas">×</button></div>
+      <div class="notebook-tabs"><button id="notesTab" class="btn active" type="button">Important notes</button><button id="memoryTab" class="btn" type="button">What Kiro remembers</button></div>
+      <p id="notebookStatus" role="status"></p><div id="notebookContent"></div>
+      <button id="exportNotes" class="btn" type="button">Download lesson notes</button>
+      <button id="exportBoard" class="btn" type="button">Download board backup</button>
+      <button id="exportEarlierBoard" class="btn" type="button" hidden>Download unsaved copy</button>
+    </aside>
+    <section id="annotationCard" class="annotation-card" hidden aria-label="Use your annotation">
+      <b id="annotationHeading">You marked an idea</b><p id="annotationTarget"></p>
+      <input id="annotationText" type="hidden"/>
+      <p class="annotation-confirm">Say “that’s right,” “keep this,” or “explain this.” If I read it wrong, say “it says…” and correct me, or rewrite it.</p>
+      <div><button id="keepAnnotation" class="btn primary" type="button">Keep</button><button id="askAnnotation" class="btn" type="button">Explain this</button><button id="reviewAnnotation" class="btn" type="button">Review later</button><button id="dismissAnnotation" class="btn" type="button" aria-label="Dismiss annotation">×</button></div>
+    </section>
+    <div id="legacyControls" hidden inert>
+      <span id="buildBadge"></span><input id="prompt" type="hidden"/><button id="askAi"></button><button id="referenceDemo"></button><button id="analyzeNow"></button><button id="retryLesson"></button>
+      <div id="lessonStrip" hidden><span id="lessonProgress"></span><span id="lessonTopicTitle"></span><span id="lessonObjective"></span>
+        <input id="voiceEnabled" type="checkbox"/><select id="voiceSelect"><option></option></select><button id="pauseVoice"></button><button id="resumeVoice"></button><button id="replayVoice"></button><select id="voiceHistory"><option></option></select><button id="jumpVoice"></button><button id="stopVoice"></button><button id="voiceQuestion"></button><button id="liveConversation"></button><span id="voiceStatus"></span>
+      </div>
+      <div id="welcome" hidden><button id="beginLesson"></button></div>
+      <button id="clearBtn"></button><span id="visionDot"></span><p id="visionStatus"></p><ul id="understandingList"></ul><input id="autoVision" type="checkbox" checked/><span id="backendDot"></span><p id="backendStatus"></p><p id="spatialStatus"></p><pre id="debug"></pre>
+      <input id="learnerMessage" type="hidden"/><button id="sendMessage"></button><span id="saveStatus"></span><button id="simplerExplanation"></button><button id="practiceHere"></button><button id="showTranscript"></button><div id="transcript" hidden></div>
+    </div>
+  </main>
+
+  <script src="./host-transport.js"></script>
+  <script src="./board-viewport.js"></script>
+  <script src="./teaching-cues.js"></script>
+  <script src="./teaching-turns.js"></script><script src="./latency.js"></script>
+  <script src="./speech-text.js"></script>
+  <output id="tutorTurnMetrics" hidden aria-label="Tutor turn debug log"></output>
+  <script src="./board-palette.js"></script>
+  <script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("board");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  let boardView;
+
+  const promptInput = $("prompt");
+  const visionStatus = $("visionStatus");
+  const visionDot = $("visionDot");
+  const understandingList = $("understandingList");
+  const debug = $("debug");
+  const autoVision = $("autoVision");
+  const backendStatus = $("backendStatus");
+  const backendDot = $("backendDot");
+  const lessonStrip = $("lessonStrip");
+  const lessonProgress = $("lessonProgress");
+  const lessonTopicTitle = $("lessonTopicTitle");
+  const lessonObjective = $("lessonObjective");
+  const nextTopicBtn = $("nextTopic");
+  const voiceEnabledInput = $("voiceEnabled");
+  const voiceSelect = $("voiceSelect");
+  const pauseVoiceBtn = $("pauseVoice");
+  const resumeVoiceBtn = $("resumeVoice");
+  const replayVoiceBtn = $("replayVoice");
+  const voiceHistorySelect = $("voiceHistory");
+  const jumpVoiceBtn = $("jumpVoice");
+  const stopVoiceBtn = $("stopVoice");
+  const voiceQuestionBtn = $("voiceQuestion");
+  const voiceStatus = $("voiceStatus");
+
+  const W = 1200;
+  const INITIAL_H = 840;
+  const MAX_H = 16000;
+  const PAPER_TOP = 34;
+  const PAPER_MARGIN_X = 58;
+  const LINE_GAP = 32;
+
+  const COLORS = {
+    ink: "#25292d",
+    green: "#2f996d",
+    blue: "#397ab4",
+    orange: "#d57f31",
+    yellow: "#e5b72f",
+    red: "#c6534e",
+    purple: "#7b61a8",
+    teal: "#238b8d",
+    pink: "#c45f82",
+    brown: "#8a6447",
+    gray: "#7b838b",
+    black: "#17191c",
+    white: "#ffffff"
+  };
+
+  function resolveColor(value, fallback="ink") {
+    if (typeof value !== "string") return COLORS[fallback] || COLORS.ink;
+    const raw=value.trim();
+    if (["#25292d","#17191c","#20262d","#000000","#000"].includes(raw.toLowerCase())) return COLORS.ink;
+    if (COLORS[raw]) return COLORS[raw];
+    if (/^#[0-9a-f]{6}$/i.test(raw) || /^#[0-9a-f]{3}$/i.test(raw)) return raw;
+    return COLORS[fallback] || COLORS.ink;
+  }
+
+  function safeColorToken(value, fallback="ink") {
+    if (typeof value !== "string") return fallback;
+    const raw=value.trim();
+    return COLORS[raw] || /^#[0-9a-f]{6}$/i.test(raw) || /^#[0-9a-f]{3}$/i.test(raw) ? raw : fallback;
+  }
+
+  let scene = [];
+  let semanticAnalysis = null;
+  let history = [];
+  let reservations = [];
+
+  let tool = "marker";
+  let userColor = "ink";
+  let activeStroke = null;
+  let drag = null;
+  let currentAnimation = null;
+  let rafId = null;
+  let autoVisionTimer = null;
+  let visionAvailable = true;
+  let sceneVersion = 0;
+  const tutorFetch=(...args)=>window.tutangoHostFetch?window.tutangoHostFetch(...args):fetch(...args);
+  let backendUrl = window.AI_WHITEBOARD_BACKEND_URL || "/api/v1/whiteboard/ai";
+  let backendFailureUntil = 0;
+  let activeVisionController = null;
+  let activeExplainController = null;
+  let activeAnnotationExplainController = null;
+  let lastAutoAnnotationKey = "";
+  let studentContext = window.__TUTANGO_STUDENT_CONTEXT__ || null;
+  let lessonSession = null;
+  let lastNarrationText = "";
+  let speechRunId = 0;
+  let activeSpeechResolve = null;
+  let activeRecognition = null;
+  let activeAudio = null;
+  let tutorFocus = null;
+  let activeAudioAbort = null;
+  let activeAudioSettle = null;
+  let reviewAudio = null;
+  let lessonPlaybackPaused = false;
+  let pauseWaiters = [];
+  let ttsInfo = null;
+  let ttsPathLastUsed = "none";
+  let spokenSegmentHistory = [];
+  let spokenSegmentCounter = 0;
+  const ttsAudioCache = new Map();
+  const ttsPending = new Map();
+  const TTS_CACHE_LIMIT = 80;
+  let lessonGeneration = 0;
+  let teachingPlaybackRunId = 0;
+  let requestEpoch = 0;
+  let playbackCheckpoint = null;
+  let interruptedCheckpoint = null;
+  let savedRevision = 0;
+  let saveTimer = null;
+  let saveChain = Promise.resolve();
+  let boardLoaded = false;
+  let saveConflict = false;
+  let earlierDraft = null;
+  let pendingSignals = [];
+  let signalFlush = null;
+  let draftKey = '';
+  let liveToolEpoch = 0;
+  let conversation = [];
+  let metTerms=new Set();
+  let lastCheckIn=null,currentTutorTurn=null;
+  let kiroFeatures={},lessonPlan=null;
+  const tutorTurnLog=[];
+  const speechDefinitions=new Map();
+  let pendingVoiceStop=Promise.resolve(),followupRequestEpoch=0;
+  const studentWait=new TutangoTeachingTurns.StudentWait(async prompt=>{
+    if(!lastCheckIn||teachingActive()||soundMuted||!voiceReady||!conversationActivated||document.visibilityState==='hidden')return;
+    const check=lastCheckIn,epoch=requestEpoch;check.offeredSmaller=true;
+    const nudge=currentTutorTurn={id:crypto.randomUUID(),spokenSeconds:0,sayEvents:1,newTerms:new Set(),audioCap:false,logged:false,captionOnly:false,checkInType:check.type};
+    window.parent.postMessage({type:'tutango:voice-turn',turnId:nudge.id,maximum:13,teaching:13},location.origin);
+    await speakNarration(prompt,{checkIn:true,emphasis:'gentle'});
+    // The smaller prompt is part of the delivered context, never an ability diagnosis.
+    logTutorTurn('silence-offer',nudge);
+    if(lastCheckIn===check&&requestEpoch===epoch)lastCheckIn.currentPrompt=prompt;
+  },undefined,{adaptive:()=>Boolean(kiroFeatures.adaptiveSilence),writing:()=>Boolean(activeStroke)});
+  function logTutorTurn(reason,turn=currentTutorTurn){
+    if(!turn||turn.logged)return;turn.logged=true;
+    const entry={turnId:turn.id,secondsSpokenBeforeYield:Math.round(turn.spokenSeconds*100)/100,
+      sayEvents:turn.sayEvents,newTermsIntroduced:turn.newTerms.size,terms:[...turn.newTerms],
+      checkInType:turn.checkInType||null,reason,delivery:turn.captionOnly?'captions':'speech'};
+    entry.provider=turn.remote?.meta;tutorTurnLog.push(entry);if(tutorTurnLog.length>30)tutorTurnLog.shift();
+    $('tutorTurnMetrics').textContent=JSON.stringify(tutorTurnLog,null,2);
+    console.info('[Tutango turn]',JSON.stringify({secondsSpokenBeforeYield:entry.secondsSpokenBeforeYield,sayEvents:entry.sayEvents,newTermsIntroduced:entry.newTermsIntroduced,checkInType:entry.checkInType,delivery:entry.delivery}));
+    window.TutangoLatency?.finish(turn.remote?.meta||{},turn.remote?.latencyTurn);
+    window.parent.postMessage({type:'tutango:tutor-metrics',metric:entry},location.origin);
+  }
+  function commitHeardTerms(text,definitions,turn){
+    for(const item of definitions||[])if(TutangoTeachingCues.phraseRange(text,item.meaning)&&TutangoTeachingCues.phraseRange(text,item.definedBy)){
+      const key=TutangoTeachingTurns.termKey(item.term);
+      if(!metTerms.has(key)){metTerms.add(key);turn?.newTerms.add(key);}
+    }
+  }
+  function waitForStudent(checkIn,prompt){
+    lastCheckIn={...checkIn,prompt,currentPrompt:prompt,offeredSmaller:false};
+    if(conversationActivated&&voiceReady&&!soundMuted&&checkIn?.smallerPrompt)studentWait.arm(checkIn.smallerPrompt,checkIn);
+  }
+  function resumeStudentWait(){
+    if(conversationActivated&&voiceReady&&!soundMuted&&!teachingActive()&&!activeStroke&&lastCheckIn?.smallerPrompt&&!lastCheckIn.offeredSmaller)studentWait.arm(lastCheckIn.smallerPrompt,lastCheckIn);
+  }
+  let savedNotes = [];
+  let savedAnnotationIds = new Set();
+  let annotationCandidate = null;
+  let activeBoardSelection = null;
+  let liveMode = false;
+  let currentCaption = '';
+  let conversationActivated=false;
+  let voiceReady=false;
+  let soundMuted=false;
+  let paperColor='#ffffff';
+  const deviceSpeechJobs=new Map();
+  const stoppedSpeechJobs=new Map();
+  const voiceStopWaiters=new Map();
+  let lastLearnerInkVersion = -1;
+  // Session-only adaptive delivery state. This is deliberately separate from the
+  // authoritative Tutango Learning Twin and can be discarded when the session ends.
+  const adaptiveDelivery={
+    support:0,
+    speechRate:.90,
+    lastBoardMs:0,
+    lastSpeechMs:0
+  };
+  const sessionSignals={
+    explainTurns:0,
+    boardEdits:0,
+    boardMoves:0,
+    annotationAssists:0,
+    replayCount:0,
+    interruptionCount:0,
+    clarificationTurns:0,
+    voiceInterruptions:0,
+    completedExplanations:0,
+    turnsSinceQuestion:0,
+    recentRequests:[],
+    lastRequestAt:null,
+    lastBoardEditAt:null,
+    lessonTopicIndex:null
+  };
+
+  // ---------- Reference-inspired stroke font ----------
+  // Each glyph is a group of open pen paths in normalized coordinates.
+  // This is intentionally a clean, narrow, hand-printed classroom style.
+  const G = {
+    // uppercase
+    A:[[[.06,.98],[.48,.04],[.94,.98]],[[.22,.61],[.77,.61]]],
+    B:[[[.10,.04],[.10,.98]],[[.10,.04],[.60,.04],[.83,.18],[.83,.35],[.62,.49],[.10,.49]],[[.10,.49],[.64,.49],[.88,.64],[.88,.82],[.65,.98],[.10,.98]]],
+    C:[[[.88,.17],[.72,.05],[.30,.05],[.09,.26],[.09,.74],[.30,.96],[.72,.96],[.89,.82]]],
+    D:[[[.10,.04],[.10,.98]],[[.10,.04],[.57,.04],[.87,.24],[.87,.76],[.57,.98],[.10,.98]]],
+    E:[[[.88,.05],[.10,.05],[.10,.97],[.88,.97]],[[.10,.50],[.70,.50]]],
+    F:[[[.10,.98],[.10,.05],[.88,.05]],[[.10,.50],[.70,.50]]],
+    G:[[[.89,.18],[.72,.05],[.30,.05],[.09,.25],[.09,.74],[.30,.96],[.70,.96],[.91,.77],[.91,.57],[.58,.57]]],
+    H:[[[.10,.05],[.10,.97]],[[.89,.05],[.89,.97]],[[.10,.51],[.89,.51]]],
+    I:[[[.16,.05],[.84,.05]],[[.50,.05],[.50,.97]],[[.16,.97],[.84,.97]]],
+    J:[[[.16,.05],[.84,.05]],[[.69,.05],[.69,.76],[.54,.94],[.28,.97],[.09,.82]]],
+    K:[[[.10,.05],[.10,.97]],[[.88,.06],[.10,.54],[.88,.97]]],
+    L:[[[.10,.05],[.10,.97],[.88,.97]]],
+    M:[[[.08,.97],[.08,.05],[.48,.53],[.91,.05],[.91,.97]]],
+    N:[[[.10,.97],[.10,.05],[.89,.97],[.89,.05]]],
+    O:[[[.28,.05],[.70,.05],[.90,.25],[.90,.75],[.70,.96],[.28,.96],[.08,.75],[.08,.25],[.28,.05]]],
+    P:[[[.10,.97],[.10,.05],[.61,.05],[.86,.20],[.86,.35],[.62,.50],[.10,.50]]],
+    Q:[[[.28,.05],[.70,.05],[.90,.25],[.90,.75],[.70,.96],[.28,.96],[.08,.75],[.08,.25],[.28,.05]],[[.58,.69],[.94,1.03]]],
+    R:[[[.10,.97],[.10,.05],[.61,.05],[.86,.20],[.86,.35],[.62,.50],[.10,.50]],[[.55,.50],[.91,.97]]],
+    S:[[[.88,.17],[.72,.05],[.29,.05],[.09,.21],[.15,.42],[.75,.56],[.89,.77],[.72,.96],[.29,.96],[.09,.83]]],
+    T:[[[.06,.05],[.94,.05]],[[.50,.05],[.50,.97]]],
+    U:[[[.10,.05],[.10,.73],[.28,.96],[.71,.96],[.89,.73],[.89,.05]]],
+    V:[[[.08,.05],[.49,.96],[.92,.05]]],
+    W:[[[.05,.05],[.23,.96],[.48,.59],[.75,.96],[.94,.05]]],
+    X:[[[.08,.05],[.91,.97]],[[.91,.05],[.08,.97]]],
+    Y:[[[.08,.05],[.49,.52],[.91,.05]],[[.49,.52],[.49,.97]]],
+    Z:[[[.08,.05],[.91,.05],[.08,.97],[.91,.97]]],
+
+    // lowercase - designed around x-height ~ .68 and baseline .94
+    a:[[[.15,.60],[.29,.44],[.58,.43],[.73,.55],[.72,.78],[.58,.91],[.31,.91],[.16,.78],[.15,.60]],[[.72,.48],[.72,.91],[.84,.91]]],
+    b:[[[.18,.08],[.18,.91]],[[.18,.60],[.31,.45],[.58,.45],[.74,.58],[.74,.78],[.58,.91],[.31,.91],[.18,.78]]],
+    c:[[[.75,.54],[.59,.44],[.32,.45],[.16,.60],[.16,.77],[.32,.91],[.60,.91],[.76,.81]]],
+    d:[[[.73,.08],[.73,.91]],[[.73,.59],[.59,.44],[.32,.45],[.16,.60],[.16,.77],[.32,.91],[.58,.91],[.73,.78]]],
+    e:[[[.15,.68],[.70,.68],[.72,.58],[.59,.45],[.32,.45],[.16,.59],[.16,.77],[.33,.91],[.61,.91],[.76,.82]]],
+    f:[[[.30,.92],[.31,.33],[.40,.14],[.58,.09],[.70,.14]],[[.15,.48],[.64,.48]]],
+    g:[[[.72,.49],[.72,.92],[.66,1.09],[.50,1.18],[.29,1.15],[.18,1.06]],[[.72,.59],[.58,.45],[.31,.45],[.16,.60],[.16,.78],[.31,.91],[.57,.91],[.72,.78]]],
+    h:[[[.18,.08],[.18,.92]],[[.18,.61],[.31,.46],[.54,.45],[.68,.58],[.68,.91]]],
+    i:[[[.36,.48],[.36,.91]],[[.36,.24],[.36,.25]]],
+    j:[[[.46,.48],[.46,.98],[.39,1.12],[.24,1.16],[.15,1.09]],[[.46,.24],[.46,.25]]],
+    k:[[[.18,.08],[.18,.92]],[[.69,.45],[.18,.69],[.70,.92]]],
+    l:[[[.34,.08],[.34,.91]]],
+    m:[[[.12,.91],[.12,.48]],[[.12,.59],[.25,.45],[.44,.45],[.54,.57],[.54,.91]],[[.54,.58],[.66,.45],[.84,.45],[.92,.58],[.92,.91]]],
+    n:[[[.15,.91],[.15,.48]],[[.15,.60],[.29,.45],[.53,.45],[.68,.58],[.68,.91]]],
+    o:[[[.31,.45],[.58,.45],[.74,.59],[.74,.78],[.58,.91],[.31,.91],[.15,.77],[.15,.60],[.31,.45]]],
+    p:[[[.18,1.16],[.18,.48]],[[.18,.59],[.31,.45],[.58,.45],[.74,.58],[.74,.78],[.58,.91],[.31,.91],[.18,.78]]],
+    q:[[[.72,.48],[.72,1.16]],[[.72,.59],[.58,.45],[.31,.45],[.15,.60],[.15,.78],[.31,.91],[.58,.91],[.72,.78]]],
+    r:[[[.18,.91],[.18,.48]],[[.18,.60],[.31,.45],[.52,.46],[.64,.55]]],
+    s:[[[.72,.54],[.58,.45],[.30,.45],[.16,.55],[.21,.68],[.62,.73],[.73,.82],[.61,.91],[.29,.91],[.15,.83]]],
+    t:[[[.39,.20],[.39,.80],[.44,.91],[.60,.92],[.72,.84]],[[.16,.49],[.69,.49]]],
+    u:[[[.16,.48],[.16,.76],[.28,.90],[.50,.91],[.67,.77],[.67,.48]],[[.67,.48],[.67,.91],[.78,.91]]],
+    v:[[[.13,.48],[.38,.91],[.65,.48]]],
+    w:[[[.10,.48],[.27,.91],[.46,.64],[.64,.91],[.82,.48]]],
+    x:[[[.14,.48],[.69,.91]],[[.69,.48],[.14,.91]]],
+    y:[[[.13,.48],[.37,.91],[.64,.48]],[[.64,.48],[.52,.97],[.42,1.10],[.28,1.16],[.15,1.10]]],
+    z:[[[.14,.48],[.70,.48],[.15,.91],[.72,.91]]],
+
+    "0":[[[.28,.06],[.69,.06],[.88,.25],[.88,.75],[.69,.95],[.28,.95],[.09,.75],[.09,.25],[.28,.06]]],
+    "1":[[[.25,.25],[.49,.06],[.49,.95]],[[.25,.95],[.75,.95]]],
+    "2":[[[.10,.24],[.27,.06],[.69,.06],[.88,.23],[.80,.43],[.12,.95],[.88,.95]]],
+    "3":[[[.13,.17],[.30,.06],[.69,.06],[.87,.22],[.69,.49],[.87,.76],[.69,.95],[.29,.95],[.11,.83]]],
+    "4":[[[.70,.95],[.70,.06]],[[.70,.06],[.11,.65],[.89,.65]]],
+    "5":[[[.88,.06],[.13,.06],[.12,.48],[.66,.48],[.87,.66],[.79,.92],[.65,.95],[.29,.95],[.11,.83]]],
+    "6":[[[.84,.16],[.70,.06],[.31,.12],[.10,.39],[.10,.76],[.29,.95],[.69,.95],[.88,.76],[.75,.55],[.11,.55]]],
+    "7":[[[.09,.06],[.88,.06],[.30,.95]]],
+    "8":[[[.29,.06],[.69,.06],[.86,.23],[.69,.48],[.29,.48],[.12,.23],[.29,.06]],[[.29,.48],[.69,.48],[.88,.71],[.69,.95],[.29,.95],[.10,.71],[.29,.48]]],
+    "9":[[[.87,.49],[.28,.49],[.10,.28],[.28,.06],[.69,.06],[.87,.25],[.87,.71],[.70,.95],[.31,.88]]],
+
+    ".":[[[.39,.90],[.40,.92]]],
+    ",":[[[.41,.88],[.36,1.03]]],
+    ":":[[[.40,.52],[.40,.54]],[[.40,.86],[.40,.88]]],
+    ";":[[[.40,.52],[.40,.54]],[[.42,.85],[.36,1.02]]],
+    "!":[[[.40,.12],[.40,.72]],[[.40,.90],[.40,.92]]],
+    "?":[[[.12,.24],[.28,.07],[.64,.07],[.79,.22],[.75,.40],[.46,.59],[.45,.73]],[[.45,.90],[.45,.92]]],
+    "-":[[[.10,.58],[.75,.58]]],
+    "=":[[[.10,.46],[.78,.46]],[[.10,.69],[.78,.69]]],
+    "+":[[[.10,.58],[.78,.58]],[[.44,.25],[.44,.89]]],
+    "/":[[[.12,.96],[.78,.07]]],
+    "(":[[[.56,.08],[.38,.26],[.31,.51],[.38,.77],[.56,.95]]],
+    ")":[[[.28,.08],[.46,.26],[.53,.51],[.46,.77],[.28,.95]]],
+    "%":[[[.14,.94],[.78,.08]],[[.25,.20],[.31,.14],[.38,.20],[.31,.29],[.25,.20]],[[.55,.77],[.62,.70],[.69,.77],[.62,.86],[.55,.77]]],
+    "²":[[[.18,.22],[.28,.10],[.48,.10],[.56,.20],[.48,.31],[.20,.48],[.57,.48]]],
+    "[":[[[.58,.06],[.28,.06],[.28,.96],[.58,.96]]],
+    "]":[[[.28,.06],[.58,.06],[.58,.96],[.28,.96]]],
+    "<":[[[.76,.20],[.18,.52],[.76,.84]]],
+    ">":[[[.18,.20],[.76,.52],[.18,.84]]],
+    "×":[[[.18,.24],[.76,.84]],[[.76,.24],[.18,.84]]],
+    "÷":[[[.16,.55],[.78,.55]],[[.47,.24],[.47,.26]],[[.47,.84],[.47,.86]]],
+    "±":[[[.12,.42],[.80,.42]],[[.46,.14],[.46,.70]],[[.12,.86],[.80,.86]]],
+    "≠":[[[.12,.40],[.80,.40]],[[.12,.70],[.80,.70]],[[.66,.16],[.26,.91]]],
+    "≤":[[[.75,.18],[.18,.48],[.75,.76]],[[.20,.91],[.78,.91]]],
+    "≥":[[[.18,.18],[.75,.48],[.18,.76]],[[.18,.91],[.76,.91]]],
+    "√":[[[.08,.62],[.26,.86],[.42,.18],[.90,.18]]],
+    "°":[[[.38,.11],[.55,.11],[.65,.22],[.55,.34],[.38,.34],[.28,.22],[.38,.11]]],
+    "π":[[[.12,.42],[.82,.42]],[[.29,.42],[.24,.91]],[[.66,.42],[.70,.91]]],
+    "θ":[[[.29,.15],[.60,.15],[.77,.34],[.77,.72],[.60,.91],[.29,.91],[.12,.72],[.12,.34],[.29,.15]],[[.18,.53],[.71,.53]]],
+    "Δ":[[[.08,.92],[.47,.10],[.88,.92],[.08,.92]]],
+    "→":[[[.10,.55],[.82,.55]],[[.60,.32],[.82,.55],[.60,.78]]]
+  };
+
+  const ADVANCE = {
+    i:.34,l:.36,j:.42,t:.48,f:.50,r:.50,
+    m:.92,w:.88,M:.98,W:1.0,I:.52,
+    " ":.38,".":.28,",":.30,":":.30,";":.30,"!":.30,"(":.38,")":.38,"[":.38,"]":.38,"°":.40,"π":.72,"θ":.72,"Δ":.78,"→":.86,"√":.82,"×":.70,"÷":.70,"±":.74,"≠":.76,"≤":.76,"≥":.76
+  };
+  Object.assign(G,{
+    '{':[[[.72,.06],[.4,.1],[.32,.38],[.13,.51],[.32,.64],[.4,.93],[.72,.97]]],
+    '}':[[[.15,.06],[.47,.1],[.55,.38],[.74,.51],[.55,.64],[.47,.93],[.15,.97]]],
+    'Ω':[[[.06,.94],[.34,.94],[.18,.71],[.12,.4],[.24,.15],[.48,.08],[.74,.15],[.86,.4],[.8,.71],[.64,.94],[.93,.94]]],
+    '∈':[[[.82,.22],[.32,.22],[.12,.4],[.12,.7],[.32,.89],[.82,.89]],[[.14,.55],[.72,.55]]],
+    '⊆':[[[.8,.12],[.34,.12],[.12,.28],[.12,.55],[.34,.73],[.8,.73]],[[.13,.93],[.8,.93]]],
+    '⊂':[[[.8,.18],[.34,.18],[.12,.36],[.12,.65],[.34,.85],[.8,.85]]],
+    '∪':[[[.12,.14],[.12,.67],[.25,.9],[.7,.9],[.85,.67],[.85,.14]]],
+    '∩':[[[.12,.93],[.12,.38],[.25,.15],[.7,.15],[.85,.38],[.85,.93]]],
+    '∅':[[[.25,.15],[.72,.15],[.88,.34],[.88,.7],[.72,.9],[.25,.9],[.1,.7],[.1,.34],[.25,.15]],[[.12,.98],[.88,.07]]],
+    '•':[[[.42,.55],[.44,.56]]],
+    "'":[[[.39,.07],[.32,.3]]],
+    '−':G['-'], '–':G['-'], '—':G['-'], '’':[[[.39,.07],[.32,.3]]],
+  });
+
+  const STYLE = {
+    heading: { size: 39, color: "blue", width: 3.0, lineHeight: 1.18, upper: true, spacing: 1.5 },
+    subheading: { size: 31, color: "blue", width: 2.6, lineHeight: 1.20, upper: false, spacing: 1.2 },
+    body: { size: 25, color: "ink", width: 2.15, lineHeight: 1.34, upper: false, spacing: 1.0 },
+    note: { size: 22, color: "orange", width: 2.05, lineHeight: 1.30, upper: false, spacing: .8 },
+    equation: { size: 31, color: "ink", width: 2.55, lineHeight: 1.30, upper: false, spacing: 1.1 },
+    label: { size: 20, color: "ink", width: 1.95, lineHeight: 1.25, upper: false, spacing: .7 }
+  };
+
+  function charAdvance(ch, size, spacing=1) {
+    const base = ADVANCE[ch] ?? (/[A-Z0-9]/.test(ch) ? .68 : .60);
+    return base * size + spacing;
+  }
+
+  function measureStrokeText(text, style) {
+    let n = 0;
+    for (const ch of text) n += charAdvance(ch, style.size, style.spacing);
+    return n;
+  }
+
+  function splitLines(text, maxWidth, style) {
+    const hardLines = String(text).split("\n");
+    const out = [];
+    for (const hardLine of hardLines) {
+      if (!hardLine.trim()) { out.push(""); continue; }
+      const words = hardLine.split(/\s+/);
+      let line = "";
+      const chunks=words.flatMap(word=>{if(measureStrokeText(word,style)<=maxWidth)return[word];const pieces=[];let piece='';for(const char of word){if(piece&&measureStrokeText(piece+char,style)>maxWidth){pieces.push(piece);piece='';}piece+=char;}if(piece)pieces.push(piece);return pieces;});
+      for (const word of chunks) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (measureStrokeText(candidate, style) <= maxWidth || !line) {
+          line = candidate;
+        } else {
+          out.push(line);
+          line = word;
+        }
+      }
+      if (line) out.push(line);
+    }
+    return out;
+  }
+
+  function catmullRom(points, subdivisions=5) {
+    if (points.length < 3) return densify(points, 4);
+    const out = [];
+    for (let i=0; i<points.length-1; i++) {
+      const p0 = points[Math.max(0, i-1)];
+      const p1 = points[i];
+      const p2 = points[i+1];
+      const p3 = points[Math.min(points.length-1, i+2)];
+      for (let j=0; j<subdivisions; j++) {
+        const t = j/subdivisions;
+        const t2=t*t, t3=t2*t;
+        const x=.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3);
+        const y=.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3);
+        out.push({x,y});
+      }
+    }
+    out.push(points[points.length-1]);
+    return densify(out, 3.5);
+  }
+
+  function densify(points, spacing=4) {
+    if (!points.length) return [];
+    const out=[{...points[0]}];
+    for (let i=1;i<points.length;i++) {
+      const a=points[i-1], b=points[i];
+      const d=Math.hypot(b.x-a.x,b.y-a.y);
+      const steps=Math.max(1,Math.ceil(d/spacing));
+      for (let s=1;s<=steps;s++) {
+        const t=s/steps;
+        const point={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+        if (typeof a.p === "number" || typeof b.p === "number") {
+          const ap=typeof a.p === "number" ? a.p : (typeof b.p === "number" ? b.p : .62);
+          const bp=typeof b.p === "number" ? b.p : ap;
+          point.p=ap+(bp-ap)*t;
+        }
+        out.push(point);
+      }
+    }
+    return out;
+  }
+
+  function seededNoise(seed) {
+    const x=Math.sin(seed*12.9898+78.233)*43758.5453;
+    return (x-Math.floor(x))*2-1;
+  }
+
+  function decoratePressure(points, seed, base=0.62) {
+    return points.map((p,i)=>({
+      x:p.x + seededNoise(seed+i*.31)*0.20,
+      y:p.y + seededNoise(seed+i*.47+9)*0.26,
+      p:Math.max(.38,Math.min(.92,base + Math.sin(i*.33+seed)*.055 + seededNoise(seed+i)*.025))
+    }));
+  }
+
+  function glyphStrokes(ch, x, top, style, seed) {
+    const glyph = G[ch];
+    const w = charAdvance(ch, style.size, style.spacing) - style.spacing;
+    const h = style.size;
+    // Preserve every Unicode symbol. A typeset glyph is preferable to changing mathematical meaning.
+    if(!glyph)return [{nativeText:ch,fontSize:h,color:style.color,baseWidth:style.width,author:'ai',points:[{x,y:top},{x:x+w,y:top+h}]}];
+    return glyph.map((path, pi) => {
+      const keyPts = path.map(([gx,gy])=>({x:x+gx*w,y:top+gy*h}));
+      const smooth = catmullRom(keyPts, Math.max(3,Math.round(style.size/9)));
+      return {
+        color: style.color,
+        baseWidth: style.width,
+        points: decoratePressure(smooth, seed*17+pi*13, .64),
+        author: "ai"
+      };
+    });
+  }
+
+  // Models sometimes return TeX even when asked for handwritten notation.
+  // Keep ordinary prose/set braces intact and recover common mathematical forms.
+  function mathBoardText(raw) {
+    let text=String(raw);
+    const symbols={div:'÷',times:'×',cdot:'·',pm:'±',mp:'∓',le:'≤',leq:'≤',ge:'≥',geq:'≥',neq:'≠',approx:'≈',equiv:'≡',infty:'∞',in:'∈',notin:'∉',subset:'⊂',subseteq:'⊆',cup:'∪',cap:'∩',emptyset:'∅',rightarrow:'→',to:'→',implies:'⇒',iff:'⇔',alpha:'α',beta:'β',gamma:'γ',delta:'δ',Delta:'Δ',theta:'θ',lambda:'λ',mu:'μ',pi:'π',rho:'ρ',sigma:'σ',Sigma:'Σ',omega:'ω',Omega:'Ω',partial:'∂',nabla:'∇',ldots:'…',cdots:'…',quad:'  ',qquad:'    ',left:'',right:''};
+    text=text.replace(/\\\(|\\\)|\\\[|\\\]/g,'').replace(/\$\$([^$]+)\$\$|\$([^$]+)\$/g,(_,display,inline)=>display||inline);
+    const atom=value=>/^[\p{L}\p{N}.]+$/u.test(value.trim())?value.trim():`(${value.trim()})`;
+    for(let pass=0;pass<12;pass++){
+      const before=text;
+      text=text.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\{([^{}]*)\}/gi,'$1')
+        .replace(/\\(?:frac|dfrac|tfrac)\{([^{}]*)\}\{([^{}]*)\}/gi,(_,a,b)=>`${atom(a)}/${atom(b)}`)
+        .replace(/\\sqrt\{([^{}]*)\}/g,(_,a)=>`√(${a})`)
+        .replace(/\\(?:bar|overline)\{([^{}]*)\}/g,(_,a)=>Array.from(a).map(ch=>ch+'\u0305').join(''));
+      if(text===before)break;
+    }
+    text=text.replace(/\\([A-Za-z]+)/g,(full,name)=>symbols[name]??symbols[name.toLowerCase()]??full);
+    const supers={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺','=':'⁼','(':'⁽',')':'⁾','n':'ⁿ','i':'ⁱ'};
+    const subs={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','-':'₋','+':'₊','=':'₌','(':'₍',')':'₎','a':'ₐ','e':'ₑ','i':'ᵢ','n':'ₙ','o':'ₒ','r':'ᵣ','s':'ₛ','u':'ᵤ','x':'ₓ'};
+    text=text.replace(/([\^_])(?:\{([^{}]+)\}|([A-Za-z0-9+-]))/g,(_,op,group,single)=>{
+      const value=group||single,map=op==='^'?supers:subs;
+      return Array.from(value).every(ch=>map[ch])?Array.from(value).map(ch=>map[ch]).join(''):`${op}(${value})`;
+    });
+    return text.replace(/\\[,;! ]/g,' ').replace(/\\([%&{}])/g,'$1');
+  }
+  const graphemeSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('en',{granularity:'grapheme'}):null;
+  function textGlyphs(text){return graphemeSegmenter?Array.from(graphemeSegmenter.segment(text),item=>item.segment):Array.from(text);}
+  function buildTextGroup(text, styleName, rect, meta={}) {
+    const base={...STYLE[styleName]};
+    if (meta.color) base.color=safeColorToken(meta.color, base.color);
+    let normalized=mathBoardText(text);
+    if (base.upper) normalized=normalized.toUpperCase();
+    const usable=Math.max(80,rect.w-18);
+    if(meta.role==='diagram-label'){
+      const longest=Math.max(0,...normalized.split(/\s+/).map(word=>measureStrokeText(word,base)));
+      if(longest>usable){
+        const scale=Math.max(.7,Math.min(1,(usable-2)/longest));
+        base.size*=scale;base.spacing*=scale;base.width*=Math.sqrt(scale);
+      }
+    }
+    const lines=splitLines(normalized,usable,base);
+    const strokes=[];
+    const textRegions=[];
+    let y=rect.y+8;
+    let seed=sceneVersion+7;
+    for (const [lineIndex,line] of lines.entries()) {
+      let x=rect.x+8;
+      const top=y;
+      const glyphBoxes=[];
+      for (const ch of textGlyphs(line)) {
+        const localSeed=seed++;
+        const jx=seededNoise(localSeed*1.37)*.34;
+        const jy=seededNoise(localSeed*1.91+4)*.62;
+        if (ch !== " ") {
+          const ink=glyphStrokes(ch,x+jx,top+jy,base,localSeed);strokes.push(...ink);
+          glyphBoxes.push({text:ch,bbox:boxFromStrokes(ink),x});
+        }else glyphBoxes.push({text:ch,bbox:null,x});
+        x += charAdvance(ch,base.size,base.spacing) + seededNoise(localSeed*.73)*.16;
+      }
+      // Regions are measured from the rendered glyphs, so a circle can select a
+      // single unit or word instead of the entire multi-line equation block.
+      let offset=0;
+      const glyphOffsets=glyphBoxes.map(glyph=>{const start=offset;offset+=glyph.text.length;return {...glyph,start,end:offset};});
+      for(const match of line.matchAll(/\d+(?:\.\d+)?|[\p{L}\p{M}]+|[^\s]/gu)){
+        const selected=glyphOffsets.filter(glyph=>glyph.bbox&&glyph.start<match.index+match[0].length&&glyph.end>match.index);
+        if(!selected.length)continue;
+        const left=Math.min(...selected.map(glyph=>glyph.bbox.x)),right=Math.max(...selected.map(glyph=>glyph.bbox.x+glyph.bbox.w));
+        const above=Math.min(...selected.map(glyph=>glyph.bbox.y)),below=Math.max(...selected.map(glyph=>glyph.bbox.y+glyph.bbox.h));
+        textRegions.push({text:match[0],line:lineIndex,bbox:{x:left,y:above,w:right-left,h:below-above}});
+      }
+      y += base.size*base.lineHeight;
+    }
+    const bbox=boxFromStrokes(strokes,rect);
+    return makeGroup("ai", "text", strokes, bbox, {
+      text: normalized,
+      style: styleName,
+      ...meta,
+      textRegions
+    });
+  }
+
+  function estimateTextRect(text, styleName, preferredWidth=520) {
+    const st=STYLE[styleName] || STYLE.body;
+    const available=Math.max(180,Math.min(teachingFrame().w,preferredWidth));
+    const printable=mathBoardText(text);
+    const lines=splitLines(st.upper?printable.toUpperCase():printable,available-18,st);
+    const w=Math.min(available,Math.max(180,...lines.map(line=>measureStrokeText(line,st)+22)));
+    const h=Math.max(st.size*1.25, lines.length*st.size*st.lineHeight+16);
+    return {w,h};
+  }
+
+  function restoreTextNotation(group){
+    if(group.author!=='ai'||group.kind!=='text'||group.semantic?.partial||typeof group.semantic?.text!=='string'||!group.bbox)return group;
+    const printable=mathBoardText(group.semantic.text);if(printable===group.semantic.text&&group.semantic.textRegions?.length)return group;
+    const {text,...meta}=group.semantic;
+    const rebuilt=buildTextGroup(printable,STYLE[group.semantic.style]?group.semantic.style:'body',{x:group.bbox.x-8,y:group.bbox.y-8,w:Math.max(180,group.bbox.w),h:group.bbox.h},meta);
+    // Keep IDs and original occupied bounds so saved marks and later work remain linked.
+    return {...group,strokes:rebuilt.strokes,semantic:{...group.semantic,text:rebuilt.semantic.text,textRegions:rebuilt.semantic.textRegions}};
+  }
+
+  // ---------- scene and occupancy ----------
+  function uid(prefix="o") { return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`; }
+
+  function makeGroup(author, kind, strokes, bbox, semantic={}) {
+    return { id:uid(kind), author, kind, strokes, bbox, semantic, createdAt:Date.now() };
+  }
+
+  function pointBox(points) {
+    if (!points.length) return {x:0,y:0,w:0,h:0};
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for (const p of points) {
+      minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);
+      maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);
+    }
+    return {x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+  }
+
+  function boxFromStrokes(strokes, fallback={x:0,y:0,w:0,h:0}) {
+    let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;
+    for(const stroke of strokes)for(const p of stroke.points){x=Math.min(x,p.x);y=Math.min(y,p.y);right=Math.max(right,p.x);bottom=Math.max(bottom,p.y);}
+    return Number.isFinite(x)?{x:x-5,y:y-5,w:right-x+10,h:bottom-y+10}:{...fallback};
+  }
+
+  function overlaps(a,b,pad=12) {
+    return !(
+      a.x+a.w+pad < b.x || b.x+b.w+pad < a.x ||
+      a.y+a.h+pad < b.y || b.y+b.h+pad < a.y
+    );
+  }
+
+  function occupiedBoxes() {
+    return [...scene.map(o=>o.bbox), ...reservations];
+  }
+
+  function regionFree(rect) {
+    if (rect.x < PAPER_MARGIN_X+7 || rect.x+rect.w > canvas.width-22 || rect.y < PAPER_TOP+8 || rect.y+rect.h > canvas.height-24) return false;
+    return !occupiedBoxes().some(b=>overlaps(rect,b,13));
+  }
+
+  function expandBoard(extra=360) {
+    if (canvas.height >= MAX_H) return false;
+    canvas.height=Math.min(MAX_H,canvas.height+extra);
+    render();
+    return true;
+  }
+
+  // Use four fifths of the currently visible board, at any screen size or zoom.
+  // Existing ink is never stretched or reflowed when the viewport changes.
+  function teachingFrame(){
+    const wrap=canvas.closest('.canvas-wrap'),display=canvas.getBoundingClientRect();
+    const visible=Math.min(canvas.width,canvas.width*(wrap?.clientWidth||display.width||canvas.width)/(display.width||canvas.width));
+    const w=Math.min(canvas.width-PAPER_MARGIN_X-60,Math.max(180,visible*.8));
+    const origin=(wrap?.scrollLeft||0)*canvas.width/(display.width||canvas.width);
+    const x=Math.max(PAPER_MARGIN_X+16,Math.min(canvas.width-24-w,origin+(visible-w)/2));
+    return{x,w};
+  }
+
+  function findFreeRect(w,h,minY=PAPER_TOP+18) {
+    const area=teachingFrame();w=Math.min(w,area.w);
+    const stepX=36, stepY=32;
+    const candidates=[];
+    for (let y=minY; y<=canvas.height-h-24; y+=stepY) {
+      for (let x=area.x; x<=area.x+area.w-w+.1; x+=stepX) {
+        const r={x,y,w,h};
+        if (regionFree(r)) {
+          // prefer upper-left, but with a little preference for alignment to notebook lines
+          const linePenalty=Math.abs(((y-PAPER_TOP)%LINE_GAP));
+          candidates.push({r,score:y*1.2+x*.16+linePenalty*.4});
+        }
+      }
+    }
+    if (candidates.length) {
+      candidates.sort((a,b)=>a.score-b.score);
+      return candidates[0].r;
+    }
+    if (expandBoard()) return findFreeRect(w,h,minY);
+    return null;
+  }
+
+  function boxCenter(box){return {x:box.x+box.w/2,y:box.y+box.h/2};}
+  function boxDistance(a,b){
+    const ac=boxCenter(a),bc=boxCenter(b);
+    return Math.hypot(ac.x-bc.x,ac.y-bc.y);
+  }
+  function containsBox(outer,inner,pad=0){
+    return inner.x>=outer.x-pad&&inner.y>=outer.y-pad&&inner.x+inner.w<=outer.x+outer.w+pad&&inner.y+inner.h<=outer.y+outer.h+pad;
+  }
+  function clampRectToBoard(rect){
+    return {
+      x:Math.max(PAPER_MARGIN_X+8,Math.min(rect.x,canvas.width-24-rect.w)),
+      y:Math.max(PAPER_TOP+8,Math.min(rect.y,canvas.height-24-rect.h)),
+      w:rect.w,
+      h:rect.h
+    };
+  }
+  function findFreeRectNearAnchor(w,h,anchorRect,side="auto"){
+    if(!anchorRect)return findFreeRect(w,h);
+    w=Math.min(w,canvas.width-PAPER_MARGIN_X-60);
+    const margin=18;
+    const ordered = side==="auto"?["right","below","above","left"]:[side,"right","below","above","left"].filter((v,i,a)=>a.indexOf(v)===i);
+    const candidates=[];
+    const lineSnap=(y)=>PAPER_TOP+Math.max(0,Math.round((y-PAPER_TOP)/LINE_GAP))*LINE_GAP;
+    const tryRect=(r,bias)=>{const clamped=clampRectToBoard(r);if(regionFree(clamped))candidates.push({r:clamped,score:bias+boxDistance(clamped,anchorRect)});};
+    for(const dir of ordered){
+      if(dir==="right"){
+        for(let dy=-2;dy<=2;dy++) tryRect({x:anchorRect.x+anchorRect.w+margin,y:lineSnap(anchorRect.y+dy*LINE_GAP*.9),w,h},8);
+      }else if(dir==="below"){
+        for(let dx=-2;dx<=2;dx++) tryRect({x:anchorRect.x+dx*42,y:lineSnap(anchorRect.y+anchorRect.h+margin),w,h},16);
+      }else if(dir==="above"){
+        for(let dx=-2;dx<=2;dx++) tryRect({x:anchorRect.x+dx*42,y:lineSnap(anchorRect.y-h-margin),w,h},18);
+      }else if(dir==="left"){
+        for(let dy=-2;dy<=2;dy++) tryRect({x:anchorRect.x-w-margin,y:lineSnap(anchorRect.y+dy*LINE_GAP*.9),w,h},24);
+      }
+    }
+    if(candidates.length){candidates.sort((a,b)=>a.score-b.score);return candidates[0].r;}
+    if(expandBoard())return findFreeRectNearAnchor(w,h,anchorRect,side);
+    return findFreeRect(w,h);
+  }
+
+  function reserve(rect) { reservations.push({...rect}); }
+  function unreserve(rect) {
+    const i=reservations.indexOf(rect);
+    if (i>=0) reservations.splice(i,1);
+    else reservations=reservations.filter(r=>!(r.x===rect.x&&r.y===rect.y&&r.w===rect.w&&r.h===rect.h));
+  }
+
+  function moveGroup(group,dx,dy) {
+    const rootId=group.semantic?.diagramRootId;
+    const connected=rootId&&scene.includes(group)?scene.filter(item=>item.semantic?.diagramRootId===rootId):[group];
+    for(const item of connected){
+      for (const s of item.strokes) for (const p of s.points) { p.x+=dx; p.y+=dy; }
+      item.bbox.x+=dx;item.bbox.y+=dy;
+      for(const region of item.semantic?.textRegions||[]){region.bbox.x+=dx;region.bbox.y+=dy;}
+      if(item.semantic?.diagramRect){item.semantic.diagramRect.x+=dx;item.semantic.diagramRect.y+=dy;}
+    }
+  }
+
+  // ---------- universal vector drawing / diagrams ----------
+  function mkStroke(points,color="ink",width=2.4,author="ai",smooth=true,seed=1,options={}) {
+    const pts=smooth?catmullRom(points,4):densify(points,3.5);
+    return {
+      color:safeColorToken(color,"ink"),
+      baseWidth:Math.max(.6,Math.min(12,Number(width)||2.4)),
+      author,
+      points:decoratePressure(pts,seed,.65),
+      fill:options.fill?safeColorToken(options.fill,"white"):null,
+      closed:Boolean(options.closed)
+    };
+  }
+
+  function circlePoints(cx,cy,rx,ry=rx,steps=58) {
+    const pts=[];
+    for (let i=0;i<=steps;i++) {
+      const a=(i/steps)*Math.PI*2;
+      pts.push({x:cx+Math.cos(a)*rx,y:cy+Math.sin(a)*ry});
+    }
+    return pts;
+  }
+
+  function arcPoints(cx,cy,rx,ry,start,end,steps=38) {
+    const pts=[];
+    const span=end-start;
+    const count=Math.max(6,Math.ceil(Math.abs(span)/(Math.PI*2)*steps));
+    for(let i=0;i<=count;i++){
+      const a=start+span*(i/count);
+      pts.push({x:cx+Math.cos(a)*rx,y:cy+Math.sin(a)*ry});
+    }
+    return pts;
+  }
+
+  function quadPoint(p0,p1,p2,t){
+    const u=1-t;
+    return {x:u*u*p0.x+2*u*t*p1.x+t*t*p2.x,y:u*u*p0.y+2*u*t*p1.y+t*t*p2.y};
+  }
+  function cubicPoint(p0,p1,p2,p3,t){
+    const u=1-t,u2=u*u,t2=t*t;
+    return {x:u2*u*p0.x+3*u2*t*p1.x+3*u*t2*p2.x+t2*t*p3.x,y:u2*u*p0.y+3*u2*t*p1.y+3*u*t2*p2.y+t2*t*p3.y};
+  }
+
+  // SVG-inspired normalized path language. This makes the diagram vocabulary open-ended:
+  // M x y | L x y | Q cx cy x y | C c1x c1y c2x c2y x y | Z
+  function sampleVectorPath(path,rect){
+    const out=[];
+    const sx=(x)=>rect.x+Number(x||0)*rect.w, sy=(y)=>rect.y+Number(y||0)*rect.h;
+    let current=null,start=null;
+    for(const raw of Array.isArray(path)?path:[]){
+      const op=Array.isArray(raw)?String(raw[0]||"").toUpperCase():String(raw?.op||"").toUpperCase();
+      const v=Array.isArray(raw)?raw.slice(1):Array.isArray(raw?.values)?raw.values:[];
+      if(op==="M"&&v.length>=2){current={x:sx(v[0]),y:sy(v[1])};start={...current};out.push({...current});}
+      else if(op==="L"&&current&&v.length>=2){current={x:sx(v[0]),y:sy(v[1])};out.push({...current});}
+      else if(op==="Q"&&current&&v.length>=4){const c={x:sx(v[0]),y:sy(v[1])},to={x:sx(v[2]),y:sy(v[3])},from={...current};for(let i=1;i<=14;i++)out.push(quadPoint(from,c,to,i/14));current=to;}
+      else if(op==="C"&&current&&v.length>=6){const c1={x:sx(v[0]),y:sy(v[1])},c2={x:sx(v[2]),y:sy(v[3])},to={x:sx(v[4]),y:sy(v[5])},from={...current};for(let i=1;i<=18;i++)out.push(cubicPoint(from,c1,c2,to,i/18));current=to;}
+      else if(op==="Z"&&current&&start){out.push({...start});current={...start};}
+    }
+    return out;
+  }
+
+  function arrowStrokes(x1,y1,x2,y2,color="ink",width=2.7,seed=1) {
+    const angle=Math.atan2(y2-y1,x2-x1), head=Math.max(9,Math.min(18,Math.hypot(x2-x1,y2-y1)*.08));
+    return [
+      mkStroke([{x:x1,y:y1},{x:x2,y:y2}],color,width,"ai",false,seed),
+      mkStroke([{x:x2-Math.cos(angle-.55)*head,y:y2-Math.sin(angle-.55)*head},{x:x2,y:y2},{x:x2-Math.cos(angle+.55)*head,y:y2-Math.sin(angle+.55)*head}],color,width,"ai",false,seed+5)
+    ];
+  }
+
+  // Optional convenience icons remain for common school objects, but they are NOT the
+  // diagram vocabulary. The model can draw anything with path/polygon/ellipse/arc/etc.
+  function iconStrokes(icon,x,y,w,h,color="ink",seed=1) {
+    const S=[];
+    const sx=(u)=>x+u*w, sy=(v)=>y+v*h;
+    const line=(pts,c=color,wd=2.2,sm=true)=>S.push(mkStroke(pts.map(([u,v])=>({x:sx(u),y:sy(v)})),c,wd,"ai",sm,seed+S.length*3));
+    const circ=(u,v,rx,ry=rx,c=color,wd=2.2)=>S.push(mkStroke(circlePoints(sx(u),sy(v),rx*w,ry*h),c,wd,"ai",true,seed+S.length*3));
+    switch(icon) {
+      case "plant": line([[.42,.90],[.58,.90],[.64,.68],[.36,.68],[.42,.90]],"orange",2.4,false);line([[.50,.69],[.50,.23]],"green",2.7,true);line([[.50,.43],[.34,.32],[.22,.38],[.34,.49],[.50,.43]],"green",2.3,true);line([[.50,.35],[.66,.24],[.79,.31],[.67,.42],[.50,.35]],"green",2.3,true);break;
+      case "person": circ(.5,.23,.12,.10,"ink",2.0);line([[.50,.35],[.50,.72]],"ink",2.2,true);line([[.50,.45],[.23,.58]],"ink",2.2,true);line([[.50,.45],[.78,.58]],"ink",2.2,true);line([[.50,.72],[.34,.96]],"ink",2.2,true);line([[.50,.72],[.66,.96]],"ink",2.2,true);break;
+      case "sheet": line([[.18,.08],[.82,.08],[.82,.92],[.18,.92],[.18,.08]],"ink",2.0,false);for(let yy=.25;yy<=.72;yy+=.16)line([[.28,yy],[.70,yy]],"blue",1.6,false);break;
+      case "sun": circ(.5,.5,.18,.18,"yellow",2.5);for(let i=0;i<8;i++){const a=i*Math.PI/4;line([[.5+Math.cos(a)*.27,.5+Math.sin(a)*.27],[.5+Math.cos(a)*.42,.5+Math.sin(a)*.42]],"yellow",2.2,false);}break;
+      case "beaker": line([[.34,.08],[.34,.32],[.18,.84],[.26,.92],[.74,.92],[.82,.84],[.66,.32],[.66,.08]],"ink",2.2,false);line([[.30,.62],[.70,.62]],"blue",2.3,false);break;
+      case "atom": circ(.5,.5,.05,.05,"ink",2.5);S.push(mkStroke(circlePoints(sx(.5),sy(.5),w*.38,h*.13),"blue",1.8,"ai",true,seed+4));S.push(mkStroke(circlePoints(sx(.5),sy(.5),w*.38,h*.13).map(p=>rotatePoint(p,sx(.5),sy(.5),Math.PI/3)),"blue",1.8,"ai",true,seed+8));S.push(mkStroke(circlePoints(sx(.5),sy(.5),w*.38,h*.13).map(p=>rotatePoint(p,sx(.5),sy(.5),-Math.PI/3)),"blue",1.8,"ai",true,seed+12));break;
+      default: line([[.15,.2],[.85,.2],[.85,.8],[.15,.8],[.15,.2]],color,2.1,false);
+    }
+    return S;
+  }
+
+  function rotatePoint(p,cx,cy,a) {
+    const dx=p.x-cx,dy=p.y-cy;
+    return {x:cx+dx*Math.cos(a)-dy*Math.sin(a),y:cy+dx*Math.sin(a)+dy*Math.cos(a)};
+  }
+
+  const clamp01=(n)=>Math.max(0,Math.min(1,Number(n)||0));
+  function normalizePoint(p){return{x:clamp01(p?.x),y:clamp01(p?.y)};}
+  function normalizeCommand(raw){
+    if(!raw||typeof raw!=="object")return null;
+    const allowed=new Set(["line","arrow","rect","roundedRect","circle","ellipse","polyline","polygon","arc","path","text","icon"]);
+    const kind=allowed.has(raw.kind)?raw.kind:null;if(!kind)return null;
+    const cmd={...raw,kind,color:safeColorToken(raw.color,"ink"),fill:raw.fill?safeColorToken(raw.fill,"white"):null,width:Math.max(.6,Math.min(10,Number(raw.width)||2.2))};
+    for(const key of ["x","y","x2","y2","w","h","cx","cy","rx","ry"])if(key in cmd)cmd[key]=clamp01(cmd[key]);
+    if(Array.isArray(cmd.points))cmd.points=cmd.points.slice(0,180).map(normalizePoint);
+    if(Array.isArray(cmd.path))cmd.path=cmd.path.slice(0,220).map(seg=>Array.isArray(seg)?seg.slice(0,7):seg);
+    cmd.text=String(cmd.text||"").slice(0,240);cmd.style=STYLE[cmd.style]?cmd.style:"label";cmd.icon=String(cmd.icon||"").slice(0,40);
+    cmd.start=Math.max(-Math.PI*4,Math.min(Math.PI*4,Number(cmd.start)||0));cmd.end=Math.max(-Math.PI*4,Math.min(Math.PI*4,Number(cmd.end)||Math.PI*2));
+    return cmd;
+  }
+
+  function buildDiagramGroup(spec, rect) {
+    const strokes=[];
+    const textRegions=[];
+    const pendingLabels=[],labelBoxes=[];
+    const mapX=(x)=>rect.x+clamp01(x)*rect.w;
+    const mapY=(y)=>rect.y+clamp01(y)*rect.h;
+    let seed=sceneVersion+50;
+
+    const addText=(text,x,y,w,styleName="label",color="ink")=>{
+      const tr={x:mapX(x),y:mapY(y),w:Math.max(70,clamp01(w||.35)*rect.w),h:100};
+      const g=buildTextGroup(text,styleName,tr,{color,role:"diagram-label"});
+      const hitsSegment=(a,b,box)=>{
+        let low=0,high=1;const dx=b.x-a.x,dy=b.y-a.y;
+        for(const [p,q] of [[-dx,a.x-box.x],[dx,box.x+box.w-a.x],[-dy,a.y-box.y],[dy,box.y+box.h-a.y]]){
+          if(Math.abs(p)<1e-8){if(q<0)return false;continue;}
+          const t=q/p;if(p<0)low=Math.max(low,t);else high=Math.min(high,t);if(low>high)return false;
+        }
+        return true;
+      };
+      const collides=box=>{
+        const padded={x:box.x-4,y:box.y-4,w:box.w+8,h:box.h+8};
+        if(labelBoxes.some(other=>overlaps(padded,other,4)))return true;
+        return [...(spec.baseStrokes||[]),...geometry].some(stroke=>stroke.points.some((point,index)=>index&&hitsSegment(stroke.points[index-1],point,padded)));
+      };
+      // Keep a wrapped caption beside its own feature, but clear actual outlines
+      // and earlier labels. Expanding the group's bounds reserves the new space.
+      if(collides(g.bbox)){
+        const preferred=y<.4?-1:1,range=Math.min(180,Math.max(64,g.bbox.h+40));
+        search:for(let distance=8;distance<=range;distance+=8)for(const direction of [preferred,-preferred]){
+          const dy=direction*distance,box={...g.bbox,y:g.bbox.y+dy};
+          if(!collides(box)){moveGroup(g,0,dy);break search;}
+        }
+      }
+      const diagramLabel=labelBoxes.length;labelBoxes.push({...g.bbox});
+      strokes.push(...g.strokes);
+      textRegions.push(...g.semantic.textRegions.map(region=>({...region,line:textRegions.length,diagramLabel})));
+    };
+
+    for (const raw of spec.commands || []) {
+      const cmd=normalizeCommand(raw);if(!cmd)continue;
+      const color=cmd.color;
+      if (cmd.kind === "line") {
+        strokes.push(mkStroke([{x:mapX(cmd.x),y:mapY(cmd.y)},{x:mapX(cmd.x2),y:mapY(cmd.y2)}],color,cmd.width,"ai",false,seed++));
+      } else if (cmd.kind === "arrow") {
+        strokes.push(...arrowStrokes(mapX(cmd.x),mapY(cmd.y),mapX(cmd.x2),mapY(cmd.y2),color,cmd.width,seed++));
+      } else if (cmd.kind === "rect" || cmd.kind === "roundedRect") {
+        const x=mapX(cmd.x),y=mapY(cmd.y),w=clamp01(cmd.w)*rect.w,h=clamp01(cmd.h)*rect.h;
+        const r=cmd.kind==="roundedRect"?Math.min(w,h)*.12:0;
+        const pts=r?sampleVectorPath([["M",(x+r-rect.x)/rect.w,(y-rect.y)/rect.h],["L",(x+w-r-rect.x)/rect.w,(y-rect.y)/rect.h],["Q",(x+w-rect.x)/rect.w,(y-rect.y)/rect.h,(x+w-rect.x)/rect.w,(y+r-rect.y)/rect.h],["L",(x+w-rect.x)/rect.w,(y+h-r-rect.y)/rect.h],["Q",(x+w-rect.x)/rect.w,(y+h-rect.y)/rect.h,(x+w-r-rect.x)/rect.w,(y+h-rect.y)/rect.h],["L",(x+r-rect.x)/rect.w,(y+h-rect.y)/rect.h],["Q",(x-rect.x)/rect.w,(y+h-rect.y)/rect.h,(x-rect.x)/rect.w,(y+h-r-rect.y)/rect.h],["L",(x-rect.x)/rect.w,(y+r-rect.y)/rect.h],["Q",(x-rect.x)/rect.w,(y-rect.y)/rect.h,(x+r-rect.x)/rect.w,(y-rect.y)/rect.h],["Z"]],rect):[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h},{x,y}];
+        strokes.push(mkStroke(pts,color,cmd.width,"ai",false,seed++,{fill:cmd.fill,closed:true}));
+      } else if (cmd.kind === "circle" || cmd.kind === "ellipse") {
+        const cx=mapX(cmd.x??cmd.cx),cy=mapY(cmd.y??cmd.cy),rx=Math.max(4,clamp01(cmd.w||cmd.rx||.2)*rect.w*.5),ry=cmd.kind==='circle'?rx:Math.max(4,clamp01(cmd.h||cmd.ry||cmd.w||cmd.rx||.2)*rect.h*.5);
+        strokes.push(mkStroke(circlePoints(cx,cy,rx,ry),color,cmd.width,"ai",true,seed++,{fill:cmd.fill,closed:true}));
+      } else if (cmd.kind === "arc") {
+        const cx=mapX(cmd.x??cmd.cx),cy=mapY(cmd.y??cmd.cy),rx=Math.max(4,clamp01(cmd.w||cmd.rx||.2)*rect.w*.5),ry=Math.max(4,clamp01(cmd.h||cmd.ry||cmd.w||cmd.rx||.2)*rect.h*.5);
+        strokes.push(mkStroke(arcPoints(cx,cy,rx,ry,cmd.start,cmd.end),color,cmd.width,"ai",false,seed++));
+      } else if (cmd.kind === "polyline" || cmd.kind === "polygon") {
+        const pts=(cmd.points||[]).map(p=>({x:mapX(p.x),y:mapY(p.y)}));
+        if(cmd.kind==="polygon"&&pts.length>2)pts.push({...pts[0]});
+        if (pts.length>1) strokes.push(mkStroke(pts,color,cmd.width,"ai",true,seed++,{fill:cmd.kind==="polygon"?cmd.fill:null,closed:cmd.kind==="polygon"}));
+      } else if (cmd.kind === "path") {
+        const pts=sampleVectorPath(cmd.path,rect);
+        if(pts.length>1)strokes.push(mkStroke(pts,color,cmd.width,"ai",false,seed++,{fill:cmd.fill,closed:Boolean(cmd.path?.some(seg=>(Array.isArray(seg)?seg[0]:seg?.op)?.toString().toUpperCase()==="Z"))}));
+      } else if (cmd.kind === "text") {
+        pendingLabels.push([cmd.text||"",cmd.x,cmd.y,cmd.w||.35,cmd.style||"label",color]);
+      } else if (cmd.kind === "icon") {
+        strokes.push(...iconStrokes(cmd.icon||"sheet",mapX(cmd.x),mapY(cmd.y),Math.max(40,clamp01(cmd.w||.25)*rect.w),Math.max(45,clamp01(cmd.h||.3)*rect.h),color,seed++));
+      }
+    }
+    const geometry=[...strokes];
+    for(const label of pendingLabels)addText(...label);
+
+    return makeGroup("ai","diagram",strokes,boxFromStrokes(strokes,rect),{
+      title:String(spec.title||"diagram").slice(0,120),
+      diagram:true,
+      diagramRect:{...rect},
+      textRegions,
+      arbitraryVector:true
+    });
+  }
+
+  // ---------- paper + ink rendering ----------
+  function drawPaper() {
+    ctx.fillStyle=paperColor;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
+
+  function drawStroke(stroke, limit=null) {
+    const pts=limit==null?stroke.points:stroke.points.slice(0,Math.max(1,limit));
+    if (pts.length<2) return;
+    const color=resolveColor(stroke.color,"ink");
+    if(stroke.nativeText){ctx.save();ctx.fillStyle=color;ctx.font=`${stroke.fontSize||25}px "Cambria Math", "Segoe UI Symbol", sans-serif`;ctx.textBaseline='top';ctx.fillText(stroke.nativeText,pts[0].x,pts[0].y,Math.max(1,stroke.points.at(-1).x-pts[0].x));ctx.restore();return;}
+    ctx.save();
+    ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=color;
+    if(stroke.fill && (limit==null || limit>=stroke.points.length) && pts.length>2){
+      ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+      if(stroke.closed)ctx.closePath();ctx.globalAlpha=.14;ctx.fillStyle=resolveColor(stroke.fill,"white");ctx.fill();ctx.globalAlpha=1;
+    }
+    for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i];
+      const pressure=(a.p??.62)*.55+(b.p??.62)*.45;
+      ctx.lineWidth=(stroke.baseWidth||2.3)*(0.78+pressure*.42);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSelection() {
+    if (!drag?.group) return;
+    const b=drag.group.bbox;
+    ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle="#6b7480";ctx.lineWidth=1.5;
+    ctx.strokeRect(b.x-7,b.y-7,b.w+14,b.h+14);ctx.restore();
+  }
+
+  function render() {
+    drawPaper();
+    for (const group of scene) for (const s of group.strokes) drawStroke(s);
+    if (activeStroke) drawStroke(activeStroke);
+    if (currentAnimation) {
+      const {groups,groupIndex,strokeIndex,pointIndex}=currentAnimation;
+      for(let gi=0;gi<groups.length;gi++){
+        const g=groups[gi];
+        if (gi<groupIndex) {
+          for(const s of g.strokes) drawStroke(s);
+        } else if (gi===groupIndex) {
+          for(let si=0;si<g.strokes.length;si++){
+            if(si<strokeIndex) drawStroke(g.strokes[si]);
+            else if(si===strokeIndex) drawStroke(g.strokes[si],Math.floor(pointIndex));
+          }
+        }
+      }
+      const g=groups[groupIndex],s=g?.strokes[strokeIndex];
+      const p=s?.points[Math.min(s.points.length-1,Math.max(0,Math.floor(pointIndex)-1))];
+      if (p) drawPenTip(p.x,p.y,s.color);
+    }
+    if(tutorFocus&&tutorFocus.progress()>=tutorFocus.start){
+      const b=tutorFocus.bbox;
+      if(!tutorFocus.followed&&!activeStroke){tutorFocus.followed=true;boardView?.follow(b);}
+      ctx.save();ctx.strokeStyle=COLORS.blue;ctx.lineWidth=2;ctx.globalAlpha=.75;
+      ctx.strokeRect(b.x-9,b.y-9,b.w+18,b.h+18);ctx.globalAlpha=.07;ctx.fillStyle=COLORS.blue;ctx.fillRect(b.x-9,b.y-9,b.w+18,b.h+18);ctx.restore();
+    }
+    drawSelection();
+    updateDebug();
+  }
+
+  function drawPenTip(x,y,color="ink") {
+    ctx.save();
+    ctx.fillStyle=resolveColor(color,"ink");
+    ctx.beginPath();ctx.arc(x,y,4.4,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#747b82";ctx.lineWidth=4.5;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(x+4,y-4);ctx.lineTo(x+15,y-15);ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- AI plan -> auto-layout -> handwriting ----------
+  function normalizePlan(plan) {
+    if (!plan || !Array.isArray(plan.blocks)) return {response:"",blocks:[]};
+    return {
+      response:String(plan.response||""),
+      blocks:plan.blocks.slice(0,12).map(b=>({
+        type:["text","diagram"].includes(b.type)?b.type:"text",
+        style:STYLE[b.style]?b.style:"body",
+        text:String(b.text||"").slice(0,900),
+        role:String(b.role||'note'),
+        cue:b.cue&&typeof b.cue==='object'?{startAt:String(b.cue.startAt||''),finishBy:String(b.cue.finishBy||'')}:null,
+        appendTo:b.appendTo&&typeof b.appendTo==='object'?b.appendTo:null,
+        preferredWidth:Math.max(180,Math.min(720,Number(b.preferredWidth)||520)),
+        preferredHeight:Math.max(120,Math.min(520,Number(b.preferredHeight)||260)),
+        title:String(b.title||"").slice(0,120),
+        anchorTargetId:typeof b.anchorTargetId==="string"?b.anchorTargetId:null,
+        anchorSide:["auto","right","below","above","left"].includes(b.anchorSide)?b.anchorSide:"auto",
+        anchorBox:b.anchorBox&&typeof b.anchorBox==="object"?{x:Number(b.anchorBox.x)||0,y:Number(b.anchorBox.y)||0,w:Number(b.anchorBox.w)||0,h:Number(b.anchorBox.h)||0}:null,
+        commands:Array.isArray(b.commands)?b.commands.slice(0,120).map(normalizeCommand).filter(Boolean):[]
+      }))
+    };
+  }
+
+  function resolvePlanAnchorRect(block){
+    if(block.anchorTargetId){
+      const target=scene.find(o=>o.id===block.anchorTargetId);
+      if(target?.bbox)return {...target.bbox};
+    }
+    if(block.anchorBox){
+      const b=block.anchorBox;
+      if(b.w>0&&b.h>0){
+        const normalized=b.x<=1&&b.y<=1&&b.w<=1&&b.h<=1;
+        return normalized
+          ? {x:b.x*canvas.width,y:b.y*canvas.height,w:b.w*canvas.width,h:b.h*canvas.height}
+          : {x:b.x,y:b.y,w:b.w,h:b.h};
+      }
+    }
+    return null;
+  }
+
+  function resolveTeachingReference(reference){
+    if(!reference)return null;
+    const matches=scene.filter(group=>!group.semantic?.partial&&(reference.targetId?group.id===reference.targetId:group.semantic?.teachingActionId===reference.actionId&&group.semantic?.teachingBlockIndex===(reference.blockIndex||0)));
+    return matches.length===1?matches[0]:null;
+  }
+  function beginTutorFocus(action){
+    const target=resolveTeachingReference(action.focus);if(!target)return;
+    const phrase=action.focus.at?TutangoTeachingCues.phraseRange(action.speech,action.focus.at):null;
+    const audio=activeAudio;
+    tutorFocus={actionId:action.id,bbox:{...target.bbox},start:phrase?phrase.start/phrase.total:0,progress:()=>audio?audio.progress:1,followed:false};render();
+  }
+  function endTutorFocus(action){if(tutorFocus?.actionId===action.id){tutorFocus=null;render();}}
+  function materializePlan(rawPlan,{actionId=''}={}) {
+    const plan=normalizePlan(rawPlan);
+    reservations=[];
+    const groups=[];
+    // Pack available rows across the teaching area before extending downward.
+    // Occupancy includes learner ink, previous explanations and current reservations.
+    const minY=Math.max(PAPER_TOP+18,scene.filter(item=>item.author==='ai').at(-1)?.bbox.y||0),area=teachingFrame();
+    const columns=area.w>=650?Math.min(2,plan.blocks.filter(block=>block.type==='diagram'&&!block.appendTo).length):1;
+    for (const [blockIndex,block] of plan.blocks.entries()) {
+      const provenance={teachingActionId:actionId,teachingBlockIndex:blockIndex};
+      if(block.appendTo){
+        const target=resolveTeachingReference(block.appendTo);
+        if(block.type!=='diagram'||!target?.semantic?.diagramRect)throw new Error('The earlier diagram is not complete. Ask Kiro to continue from the visible work.');
+        const g=buildDiagramGroup({title:block.title,commands:block.commands,baseStrokes:target.strokes},target.semantic.diagramRect);
+        if(!g.strokes.length)throw new Error('The diagram addition contained no drawable strokes.');
+        g.semantic={...g.semantic,...provenance,diagramRootId:target.semantic.diagramRootId||target.id,appendTo:target.id};groups.push(g);continue;
+      }
+      const anchorRect=resolvePlanAnchorRect(block);
+      if (block.type === "text") {
+        const naturalWidth=area.w;
+        const est=estimateTextRect(block.text,block.style,naturalWidth);
+        const rect=anchorRect?findFreeRectNearAnchor(est.w,est.h,anchorRect,block.anchorSide):findFreeRect(est.w,est.h,minY);
+        if (!rect) throw new Error('No free board space remains. Your work has been preserved.');
+        reserve(rect);
+        const g=buildTextGroup(block.text,block.style,rect,{source:"ai-plan",...provenance,anchorTargetId:block.anchorTargetId||null,anchorSide:block.anchorSide||"auto"});
+        // Reserve the actual ink as well as the intended block, including descenders.
+        const ink=g.bbox;g.bbox={x:Math.min(rect.x,ink.x),y:Math.min(rect.y,ink.y),w:Math.max(rect.x+rect.w,ink.x+ink.w)-Math.min(rect.x,ink.x),h:Math.max(rect.y+rect.h,ink.y+ink.h)-Math.min(rect.y,ink.y)};reserve(g.bbox);
+        groups.push(g);
+      } else {
+        // Lay labels out before allocating space. Their wrapped height can exceed the model's estimate.
+        const width=(area.w-24*Math.max(0,columns-1))/Math.max(1,columns);
+        const height=width*block.preferredHeight/block.preferredWidth;
+        const g=buildDiagramGroup({title:block.title,commands:block.commands},{x:0,y:0,w:width,h:height});
+        if(!g.strokes.length)throw new Error('The diagram contained no drawable strokes. Please ask for another explanation.');
+        // Fit actual ink, including labels, rather than the provider's padded
+        // coordinate box. Otherwise an 80% frame can still leave only 60% ink.
+        // Preserve proportions and keep a tall figure inside the visible height.
+        const wrap=canvas.closest('.canvas-wrap'),displayWidth=canvas.getBoundingClientRect().width||canvas.width;
+        const maxHeight=Math.max(180,(wrap?.clientHeight||INITIAL_H)*canvas.width/displayWidth*.8);
+        const factor=Math.min(width/Math.max(1,g.bbox.w),maxHeight/Math.max(1,g.bbox.h),2);
+        if(Math.abs(factor-1)>.005){for(const stroke of g.strokes){for(const p of stroke.points){p.x*=factor;p.y*=factor;}if(stroke.fontSize)stroke.fontSize*=factor;}for(const region of g.semantic.textRegions||[])for(const key of ['x','y','w','h'])region.bbox[key]*=factor;g.bbox=boxFromStrokes(g.strokes);g.semantic.diagramRect.w*=factor;g.semantic.diagramRect.h*=factor;}
+        const rect=anchorRect?findFreeRectNearAnchor(g.bbox.w,g.bbox.h,anchorRect,block.anchorSide):findFreeRect(g.bbox.w,g.bbox.h,minY);
+        if (!rect) throw new Error('No free board space remains. Your work has been preserved.');
+        reserve(rect);
+        moveGroup(g,rect.x-g.bbox.x,rect.y-g.bbox.y);
+        g.semantic={...g.semantic,...provenance,diagramRootId:g.id};
+        if(block.anchorTargetId||anchorRect)g.semantic={...g.semantic,anchorTargetId:block.anchorTargetId||null,anchorSide:block.anchorSide||"auto"};
+        groups.push(g);
+      }
+    }
+    reservations=[];
+    return {groups,response:plan.response};
+  }
+
+  function animateGroups(groups,onDone,options={}) {
+    if (!groups.length) { onDone?.(); return; }
+    if (currentAnimation) finishCurrentAnimationImmediately();
+    const reduced=studentContext?.reducedMotion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced&&!options.progress&&!options.groupProgress) {
+      scene.push(...groups); sceneVersion++; render(); onDone?.(); return;
+    }
+    const totalPoints=groups.reduce((sum,g)=>sum+(g.strokes||[]).reduce((a,st)=>a+Math.max(0,(st.points?.length||0)-1),0),0);
+    const targetMs=Math.max(0,Number(options.targetMs)||0);
+    const pointsPerMs=targetMs>0
+      ? Math.max(.035,Math.min(40,totalPoints/Math.max(500,targetMs)))
+      : .12;
+    const groupPoints=groups.map(g=>g.strokes.reduce((sum,stroke)=>sum+Math.max(0,stroke.points.length-1),0));
+    currentAnimation={groups,groupIndex:0,strokeIndex:0,pointIndex:1,lastTs:performance.now(),pointsPerMs,onDone,totalPoints,revealed:0,groupRevealed:0,groupPoints,groupSpeeds:options.groupDurations?.map((ms,index)=>Math.max(.035,Math.min(40,groupPoints[index]/Math.max(500,ms)))),progress:options.progress,groupProgress:options.groupProgress};
+
+    function frame(ts) {
+      const a=currentAnimation;
+      if (!a) return;
+      if(lessonPlaybackPaused){a.lastTs=ts;rafId=requestAnimationFrame(frame);return;}
+      // Background tabs throttle frames. Use elapsed time so writing catches up
+      // to speech already heard; the progress gate still prevents running ahead.
+      const dt=Math.max(0,ts-a.lastTs);a.lastTs=ts;
+      let budget=Math.max(.15,dt*(a.groupSpeeds?.[a.groupIndex]||a.pointsPerMs||.12));
+      // Spend the frame's actual point budget across stroke boundaries. Counting
+      // discarded overshoot as revealed ink could exhaust the speech gate and
+      // leave a multi-stroke word stuck forever, even after its audio finished.
+      for(;;){
+        const g=a.groups[a.groupIndex];
+        if(!g){const done=a.onDone;scene.push(...a.groups);sceneVersion++;currentAnimation=null;render();done?.();return;}
+        if(reduced&&a.strokeIndex<g.strokes.length&&(!a.groupProgress||a.groupProgress[a.groupIndex]()>0)&&(!a.progress||a.progress()>0)){a.strokeIndex=g.strokes.length;}
+        const st=g.strokes[a.strokeIndex];
+        if(!st){a.groupIndex++;a.strokeIndex=0;a.pointIndex=1;a.groupRevealed=0;continue;}
+        const remaining=Math.max(0,st.points.length-a.pointIndex);
+        // Fractional frame budgets can leave roundoff at the final mark. This
+        // tolerance is a millionth of a point, below any drawable ink distance.
+        if(remaining<1e-6){a.strokeIndex++;a.pointIndex=1;continue;}
+        const available=a.groupProgress?a.groupPoints[a.groupIndex]*Math.max(0,Math.min(1,a.groupProgress[a.groupIndex]()))-a.groupRevealed:a.progress?a.totalPoints*Math.max(0,Math.min(1,a.progress()))-a.revealed:Infinity;
+        if(budget<=0||available<=0)break;
+        const advance=Math.min(remaining,budget,available);
+        a.pointIndex+=advance;a.revealed+=advance;a.groupRevealed+=advance;budget-=advance;
+        if(a.pointIndex>=st.points.length-1e-6){a.strokeIndex++;a.pointIndex=1;continue;}
+        break;
+      }
+      render();rafId=requestAnimationFrame(frame);
+    }
+    rafId=requestAnimationFrame(frame);
+  }
+
+  function animateGroupsAsync(groups,targetMs=0) { return new Promise(resolve=>animateGroups(groups,resolve,{targetMs})); }
+  function animateGroupsNaturalAsync(groups,{onFirstStroke,targetMs=1800,progress,groupProgress,groupDurations}={}){
+    const started=performance.now();
+    let fired=false;
+    if(onFirstStroke){requestAnimationFrame(()=>{if(!fired){fired=true;onFirstStroke();}});}
+    return new Promise(resolve=>animateGroups(groups,()=>{adaptiveDelivery.lastBoardMs=performance.now()-started;resolve();},{targetMs,progress,groupProgress,groupDurations}));
+  }
+
+  function localReferencePlan() {
+    return {
+      response:"Reference-style notebook explanation",
+      blocks:[
+        {type:"text",style:"heading",text:"COLLECTING DATA",preferredWidth:470,preferredHeight:70,title:"",commands:[]},
+        {type:"text",style:"body",text:"Good data is specific and detailed. Measure carefully, record observations clearly, and keep the information organized so it can be checked later.",preferredWidth:590,preferredHeight:165,title:"",commands:[]},
+        {type:"diagram",style:"body",text:"",preferredWidth:360,preferredHeight:235,title:"good and bad data",commands:[
+          {kind:"icon",x:.06,y:.05,x2:0,y2:0,w:.25,h:.42,text:"",icon:"sheet",points:[],color:"ink",style:"label"},
+          {kind:"icon",x:.68,y:.05,x2:0,y2:0,w:.25,h:.42,text:"",icon:"sheet",points:[],color:"ink",style:"label"},
+          {kind:"icon",x:.37,y:.22,x2:0,y2:0,w:.25,h:.55,text:"",icon:"person",points:[],color:"ink",style:"label"},
+          {kind:"arrow",x:.40,y:.63,x2:.16,y2:.45,w:0,h:0,text:"",icon:"",points:[],color:"yellow",style:"label"},
+          {kind:"arrow",x:.60,y:.63,x2:.80,y2:.45,w:0,h:0,text:"",icon:"",points:[],color:"yellow",style:"label"},
+          {kind:"text",x:.02,y:.74,x2:0,y2:0,w:.32,h:.18,text:"GOOD DATA",icon:"",points:[],color:"green",style:"label"},
+          {kind:"text",x:.68,y:.74,x2:0,y2:0,w:.30,h:.18,text:"BAD DATA",icon:"",points:[],color:"orange",style:"label"}
+        ]},
+        {type:"text",style:"heading",text:"ANALYZING AND PRESENTING DATA",preferredWidth:610,preferredHeight:120,title:"",commands:[]},
+        {type:"text",style:"body",text:"Tables make comparisons quick because values are arranged in rows and columns. A clear diagram can show the same pattern visually.",preferredWidth:610,preferredHeight:150,title:"",commands:[]},
+        {type:"diagram",style:"body",text:"",preferredWidth:520,preferredHeight:260,title:"plant growth",commands:[
+          {kind:"rect",x:.03,y:.10,x2:0,y2:0,w:.50,h:.68,text:"",icon:"",points:[],color:"ink",style:"label"},
+          {kind:"line",x:.03,y:.31,x2:.53,y2:.31,w:0,h:0,text:"",icon:"",points:[],color:"ink",style:"label"},
+          {kind:"line",x:.03,y:.53,x2:.53,y2:.53,w:0,h:0,text:"",icon:"",points:[],color:"ink",style:"label"},
+          {kind:"line",x:.20,y:.10,x2:.20,y2:.78,w:0,h:0,text:"",icon:"",points:[],color:"ink",style:"label"},
+          {kind:"line",x:.36,y:.10,x2:.36,y2:.78,w:0,h:0,text:"",icon:"",points:[],color:"ink",style:"label"},
+          {kind:"text",x:.05,y:.13,x2:0,y2:0,w:.13,h:.14,text:"PLANT",icon:"",points:[],color:"green",style:"label"},
+          {kind:"text",x:.22,y:.13,x2:0,y2:0,w:.12,h:.14,text:"WEEK 1",icon:"",points:[],color:"ink",style:"label"},
+          {kind:"text",x:.38,y:.13,x2:0,y2:0,w:.12,h:.14,text:"WEEK 2",icon:"",points:[],color:"ink",style:"label"},
+          {kind:"icon",x:.61,y:.18,x2:0,y2:0,w:.30,h:.60,text:"",icon:"plant",points:[],color:"green",style:"label"},
+          {kind:"arrow",x:.52,y:.65,x2:.65,y2:.57,w:0,h:0,text:"",icon:"",points:[],color:"yellow",style:"label"},
+          {kind:"text",x:.58,y:.80,x2:0,y2:0,w:.38,h:.15,text:"PLANT GROWTH",icon:"",points:[],color:"green",style:"label"}
+        ]}
+      ]
+    };
+  }
+
+  // ---------- user ink / tools ----------
+  function saveHistory() {
+    history.push(JSON.stringify({scene,semanticAnalysis,height:canvas.height}));
+    if(history.length>35) history.shift();
+  }
+
+  function boardPoint(e) {
+    const r=canvas.getBoundingClientRect();
+    return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};
+  }
+
+  function setTool(next) {
+    tool=next;
+    $("markerTool").classList.toggle("active",next==="marker");
+    $("selectTool").classList.toggle("active",next==="select");
+    $("eraserTool").classList.toggle("active",next==="eraser");
+    $('panTool').classList.toggle('active',next==='pan');
+    for(const [id,mode] of [['markerTool','marker'],['selectTool','select'],['eraserTool','eraser'],['panTool','pan']])$(id).setAttribute('aria-pressed',String(next===mode));
+    canvas.style.cursor=next==='pan'?'grab':'crosshair';
+  }
+
+  function hitGroup(p) {
+    for(let i=scene.length-1;i>=0;i--) {
+      const b=scene[i].bbox;
+      if(p.x>=b.x-9&&p.x<=b.x+b.w+9&&p.y>=b.y-9&&p.y<=b.y+b.h+9) return scene[i];
+    }
+    return null;
+  }
+
+  function removeHit(p) {
+    const g=hitGroup(p); if(!g) return false;
+    scene=scene.filter(o=>o.id!==g.id);sceneVersion++;return true;
+  }
+
+  function beginInk(e){
+    studentWait.activity('pen');
+    if(!boardLoaded){setVisionState('bad','Open your saved board before adding work. Reload to try again.');return;}
+    if(!kiroFeatures.adaptiveSilence)studentWait.cancel();
+    if(teachingActive())interruptTeaching('Take the pen. I’m here when you need me.');
+    const p=boardPoint(e);canvas.setPointerCapture(e.pointerId);
+    if(tool==="marker") {
+      saveHistory();
+      activeStroke={author:"user",color:userColor,baseWidth:4.0,points:[{...p,p:e.pressure>0?e.pressure:.58}]};
+    } else if(tool==="eraser") {
+      saveHistory();if(removeHit(p)) render();
+    } else if(tool==="select") {
+      const g=hitGroup(p);if(g){saveHistory();drag={group:g,last:p};render();}
+    }
+  }
+
+  function moveInk(e){
+    if(!canvas.hasPointerCapture(e.pointerId)) return;
+    studentWait.activity('pen');
+    const p=boardPoint(e);
+    if(tool==="marker"&&activeStroke){
+      const last=activeStroke.points[activeStroke.points.length-1];
+      if(Math.hypot(p.x-last.x,p.y-last.y)>1.3){activeStroke.points.push({...p,p:e.pressure>0?e.pressure:.58});render();}
+    } else if(tool==="eraser") {
+      if(removeHit(p)) render();
+    } else if(tool==="select"&&drag?.group) {
+      const dx=p.x-drag.last.x,dy=p.y-drag.last.y;
+      moveGroup(drag.group,dx,dy);drag.last=p;sceneVersion++;sessionSignals.boardMoves++;render();
+    }
+  }
+
+  function finishPointer(e) {
+    if(activeStroke){
+      studentWait.activity('pen');
+      if(activeStroke.points.length>1){
+        const stroke={...activeStroke,points:densify(activeStroke.points,2.2)};
+        const b=pointBox(stroke.points);
+        const group=makeGroup("user","ink",[stroke],{x:b.x-6,y:b.y-6,w:b.w+12,h:b.h+12},{rawInk:true});
+        scene.push(group);
+        sceneVersion++;
+        sessionSignals.boardEdits++;
+        sessionSignals.lastBoardEditAt=new Date().toISOString();
+        scheduleAutoVision();
+        showLocalAnnotation(group);
+      }
+      activeStroke=null;
+    }
+    drag=null;
+    if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+    render();scheduleBoardSave();
+  }
+
+  // ---------- model-facing state ----------
+  function compactSceneState() {
+    const objects=scene.slice(-80),selected=scene.find(item=>item.id===activeBoardSelection?.target?.id);
+    if(selected&&!objects.includes(selected)){objects.shift();objects.unshift(selected);}
+    return objects.map(o=>({
+      id:o.id,author:o.author,kind:o.kind,
+      bbox:{x:round(o.bbox.x),y:round(o.bbox.y),w:round(o.bbox.w),h:round(o.bbox.h)},
+      semantic:{...(o.semantic?.text?{text:o.semantic.text,style:o.semantic.style||""}:o.semantic?.title?{title:o.semantic.title}:o.semantic?.markupType?{markupType:o.semantic.markupType}:o.semantic?.rawInk?{rawInk:true}:{}),...(o.semantic?.partial?{partial:true}:{}),...(o.semantic?.diagramRect?{diagramFrame:true}:{}),...(o.semantic?.teachingActionId?{teachingActionId:o.semantic.teachingActionId,teachingBlockIndex:o.semantic.teachingBlockIndex}:{})},
+      textRegions:o.semantic?.partial?[]:(o.semantic?.textRegions||[]).slice(0,120)
+    }));
+  }
+
+  function round(n){return Math.round(n*10)/10;}
+
+  function updateDebug() {
+    debug.textContent=JSON.stringify({
+      canvas:{width:canvas.width,height:canvas.height},
+      sceneVersion,
+      objects:scene.length,
+      userObjects:scene.filter(o=>o.author==="user").length,
+      aiObjects:scene.filter(o=>o.author==="ai").length,
+      lastObjects:compactSceneState().slice(-8),
+      annotations:semanticAnalysis?.annotations?.slice(0,4) || [],
+      session:{explainTurns:sessionSignals.explainTurns,boardEdits:sessionSignals.boardEdits,boardMoves:sessionSignals.boardMoves,annotationAssists:sessionSignals.annotationAssists},
+      personalizationAttached:Boolean(studentContext),
+      renderer:"universal-vector-v3",
+      lesson:lessonSession?{chapterTitle:lessonSession.chapterTitle,index:lessonSession.index,total:lessonSession.topics.length,current:lessonSession.topics[lessonSession.index]?.title}:null,
+      voice:{enabled:Boolean(voiceEnabledInput?.checked),speaking:Boolean(window.speechSynthesis?.speaking)}
+    },null,2);
+  }
+
+  function snapshotDataUrl() {
+    // Rendered scene already includes paper, AI strokes, diagrams, and student ink.
+    // JPEG keeps multimodal requests much smaller than a full-resolution PNG.
+    try{return canvas.toDataURL("image/jpeg",.82);}catch{return canvas.toDataURL("image/png");}
+  }
+  function annotationSnapshot(){
+    const selection=activeBoardSelection?.target?.bbox;
+    const target=selection?normalizeBoxAny(selection):scene.filter(item=>item.author==='user').at(-1)?.bbox;
+    if(!target)return {snapshot:snapshotDataUrl(),snapshotRegion:{x:0,y:0,w:canvas.width,h:canvas.height}};
+    // Keep the marked symbol legible even on a very long cumulative board.
+    const x=Math.max(0,target.x-200),y=Math.max(0,target.y-160);
+    const w=Math.min(canvas.width-x,Math.max(500,target.w+400)),h=Math.min(canvas.height-y,Math.max(400,target.h+320));
+    const image=document.createElement('canvas');image.width=Math.ceil(w);image.height=Math.ceil(h);image.getContext('2d').drawImage(canvas,x,y,w,h,0,0,w,h);
+    return {snapshot:image.toDataURL('image/jpeg',.86),snapshotRegion:{x,y,w,h}};
+  }
+
+  function setVisionState(kind,text) {
+    visionDot.className=`dot ${kind||""}`;
+    visionStatus.textContent=text;
+    const visible=$("sessionStatus");
+    if(visible)visible.textContent=String(text||"").replace(/Topic \d+ of \d+\s*[•:]?\s*/i,"").slice(0,240);
+  }
+  function setBackendState(kind,text){
+    if(backendDot)backendDot.className=`dot ${kind||""}`;
+    if(backendStatus)backendStatus.textContent=text;
+  }
+
+  function renderUnderstanding(data) {
+    understandingList.innerHTML="";
+    const items=data?.items||[];
+    for(const item of items.slice(0,10)){
+      const li=document.createElement("li");
+      const label=item.type?`${item.type}: `:"";
+      li.textContent=label+(item.content||"(unlabeled mark)");
+      understandingList.appendChild(li);
+    }
+    const actionable=data?.actionableAnnotations||[];
+    for(const ann of actionable.slice(0,3)){
+      const li=document.createElement("li");
+      const target=ann?.target?.label?` → ${ann.target.label}`:"";
+      li.textContent=`annotation (${ann.intent||"help"}): ${ann.note?.text||"help requested"}${target}`;
+      understandingList.appendChild(li);
+    }
+    if(!items.length&&!actionable.length){
+      const li=document.createElement("li");li.textContent="No handwriting or diagram was confidently recognized.";understandingList.appendChild(li);
+    }
+  }
+
+  function backendConfigured(){
+    if(window.AI_WHITEBOARD_BACKEND_URL)return true;
+    return location.protocol==="http:"||location.protocol==="https:";
+  }
+
+  function rendererCapabilities(){
+    return {
+      version:"universal-vector-v4",
+      teachingCues:true,
+      coordinateSystem:"All diagram coordinates are normalized 0..1 inside each diagram block.",
+      blocks:["text","diagram"],
+      textStyles:["heading","subheading","body","note","equation","label"],
+      colors:{named:Object.keys(COLORS),custom:"#RRGGBB or #RGB"},
+      commands:{
+        line:"{kind:'line',x,y,x2,y2,color,width}",
+        arrow:"{kind:'arrow',x,y,x2,y2,color,width}",
+        rect:"{kind:'rect',x,y,w,h,color,fill?,width}",
+        roundedRect:"{kind:'roundedRect',x,y,w,h,color,fill?,width}",
+        circle:"{kind:'circle',x,y,w,h?,color,fill?,width}",
+        ellipse:"{kind:'ellipse',x,y,w,h,color,fill?,width}",
+        polyline:"{kind:'polyline',points:[{x,y},...],color,width}",
+        polygon:"{kind:'polygon',points:[{x,y},...],color,fill?,width}",
+        arc:"{kind:'arc',x,y,w,h,start,end,color,width} (radians)",
+        path:"{kind:'path',path:[[M,x,y],[L,x,y],[Q,cx,cy,x,y],[C,c1x,c1y,c2x,c2y,x,y],[Z]],color,fill?,width}",
+        text:"{kind:'text',x,y,w,text,style,color}",
+        icon:"Optional convenience only; do not rely on icons for novel diagrams."
+      },
+      rules:[
+        "Prefer a few clear, semantically meaningful strokes over decorative complexity.",
+        "Use path/polygon/ellipse/arc primitives to draw novel objects; there is no fixed diagram catalog.",
+        "Use color purposefully for grouping, emphasis, flow, variables, parts, or cause/effect.",
+        "Keep labels readable and avoid crossing text with arrows.",
+        "The spatial engine positions the entire block in free board space; keep commands inside 0..1.",
+        "If the learner circles, underlines, or annotates something, return anchorTargetId or anchorBox so the explanation can appear right next to that target."
+      ]
+    };
+  }
+
+  function normalizeBoxAny(box){
+    if(!box||typeof box!=="object")return null;
+    const x=Number(box.x),y=Number(box.y),w=Number(box.w),h=Number(box.h);
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return null;
+    const normalized=x<=1&&y<=1&&w<=1&&h<=1;
+    return normalized?{x:x*canvas.width,y:y*canvas.height,w:w*canvas.width,h:h*canvas.height}:{x,y,w,h};
+  }
+  function toNormalizedBox(box){
+    if(!box)return null;
+    const precise=n=>Math.round(n*100000)/100000;
+    return {x:precise(box.x/canvas.width),y:precise(box.y/canvas.height),w:precise(box.w/canvas.width),h:precise(box.h/canvas.height)};
+  }
+  function strokeLength(points){let d=0;for(let i=1;i<points.length;i++)d+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);return d;}
+  function averageLineDeviation(points,a,b){
+    const den=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y));
+    let sum=0;
+    for(const p of points){sum+=Math.abs((b.y-a.y)*p.x-(b.x-a.x)*p.y+b.x*a.y-b.y*a.x)/den;}
+    return sum/Math.max(1,points.length);
+  }
+  function nearestObjectToBox(box,candidates){
+    const viable=(Array.isArray(candidates)?candidates:[]).filter(Boolean).filter(c=>c.bbox&&!c.ignore);
+    if(!viable.length)return null;
+    viable.sort((a,b)=>boxDistance(box,a.bbox)-boxDistance(box,b.bbox));
+    return viable[0];
+  }
+  function classifyAnnotationIntent(text){
+    const t=String(text||"").trim().toLowerCase();
+    if(!t)return "unknown";
+    if(/(wrong|mistake|correct|fix|error)/.test(t))return "correct";
+    if(/(why|how|step|come|working|work)/.test(t))return "clarify";
+    if(/(meaning|mean|define|definition|what is)/.test(t))return "define";
+    if(/(simplify|easy|easier|simple)/.test(t))return "simplify";
+    if(/(example|another one|another|sample)/.test(t))return "example";
+    if(/(understand|dont get|don't get|confus|explain|help|doubt|not able)/.test(t))return "explain";
+    return "unknown";
+  }
+  function isAnnotationNoteText(text){return classifyAnnotationIntent(text)!=="unknown";}
+  function detectMarkupShape(group){
+    if(!group||group.author!=="user"||group.kind!=="ink")return null;
+    const pts=group.strokes?.[0]?.points||[];
+    if(pts.length<6)return null;
+    const b=pointBox(pts); // Classify the pen path, excluding layout padding around small symbols.
+    const len=strokeLength(pts);
+    const start=pts[0],end=pts[pts.length-1];
+    const closure=Math.hypot(end.x-start.x,end.y-start.y)/Math.max(16,Math.hypot(b.w,b.h));
+    const aspect=Math.max(b.w,b.h)/Math.max(10,Math.min(b.w,b.h));
+    const lineDev=averageLineDeviation(pts,start,end);
+    if(closure<0.24 && pts.length>=8 && len>Math.max(40,(b.w+b.h)*1.3)){
+      if(aspect<4.2)return {kind:aspect<2.3?"circle":"box",confidence:0.7};
+    }
+    if(b.w>55 && b.w>b.h*3.2 && lineDev<Math.max(9,b.h*1.5))return {kind:"underline",confidence:0.62};
+    if(len>80){
+      const tail=pts[Math.max(0,pts.length-10)],mid=pts[Math.max(0,pts.length-5)],tip=pts[pts.length-1];
+      const a1=Math.atan2(tip.y-mid.y,tip.x-mid.x),a2=Math.atan2(mid.y-tail.y,mid.x-tail.x);
+      const delta=Math.abs(a1-a2);
+      if(delta>.65&&delta<2.6)return {kind:"arrow",confidence:0.42};
+    }
+    return null;
+  }
+  function collectMarkupCandidates(){
+    return scene.map(group=>{
+      const markup=detectMarkupShape(group);
+      return markup?{id:group.id,kind:markup.kind,confidence:markup.confidence,bbox:{...group.bbox},source:"local-shape",groupId:group.id}:null;
+    }).filter(Boolean);
+  }
+  function candidateTargetsFromAnalysis(analysis){
+    const targets=[];
+    for(const o of scene){
+      if(o.semantic?.partial)continue;
+      if(o.author==="ai"||o.semantic?.text||o.semantic?.title||o.semantic?.rawInk)targets.push({id:o.id,label:o.semantic?.text||o.semantic?.title||o.kind,bbox:{...o.bbox},source:"scene",kind:o.kind});
+      for(const [regionIndex,region] of (o.semantic?.textRegions||[]).entries())targets.push({id:o.id,regionIndex,label:region.text,context:o.semantic?.text||o.semantic?.title||'',line:region.line,bbox:{...region.bbox},source:'scene-region',kind:'text'});
+    }
+    for(const item of analysis?.items||[]){
+      const box=normalizeBoxAny(item.bbox); if(!box)continue;
+      const content=String(item.content||item.text||"").trim();
+      const type=String(item.type||"").toLowerCase();
+      if(isAnnotationNoteText(content))continue;
+      if(type==="text"||type==="equation"||type==="diagram"||type==="mark")targets.push({id:item.id||uid("target"),label:content||type,bbox:box,source:"vision",kind:type});
+    }
+    return targets;
+  }
+  function noteItemsFromAnalysis(analysis){
+    const notes=[];
+    for(const item of analysis?.items||[]){
+      const content=String(item.content||item.text||"").trim();
+      if(!content||!isAnnotationNoteText(content))continue;
+      const box=normalizeBoxAny(item.bbox); if(!box)continue;
+      notes.push({id:item.id||uid("note"),text:content,bbox:box,intent:classifyAnnotationIntent(content),source:"vision"});
+    }
+    return notes;
+  }
+  function targetForMarkup(markup,targets){
+    if(!markup||!Array.isArray(targets)||!targets.length)return null;
+    if(markup.kind==="circle"||markup.kind==="box"){
+      const regions=targets.filter(target=>target.source==='scene-region'&&containsBox(markup.bbox,{x:target.bbox.x+target.bbox.w*.5,y:target.bbox.y+target.bbox.h*.5,w:0,h:0},2));
+      if(regions.length){
+        const first=regions.sort((a,b)=>boxDistance(a.bbox,markup.bbox)-boxDistance(b.bbox,markup.bbox))[0];
+        const selected=regions.filter(target=>target.id===first.id).sort((a,b)=>a.line-b.line||a.bbox.x-b.bbox.x);
+        const x=Math.min(...selected.map(target=>target.bbox.x)),y=Math.min(...selected.map(target=>target.bbox.y));
+        return {...first,regionIndices:selected.map(target=>target.regionIndex),ambiguous:new Set(regions.map(target=>target.id)).size>1,label:selected.map(target=>target.label).join(' '),bbox:{x,y,w:Math.max(...selected.map(target=>target.bbox.x+target.bbox.w))-x,h:Math.max(...selected.map(target=>target.bbox.y+target.bbox.h))-y}};
+      }
+      const inside=targets.filter(t=>overlaps(markup.bbox,t.bbox,4)||containsBox(markup.bbox,t.bbox,18));
+      if(inside.length){inside.sort((a,b)=>Math.abs((markup.bbox.w*markup.bbox.h)-(a.bbox.w*a.bbox.h))-Math.abs((markup.bbox.w*markup.bbox.h)-(b.bbox.w*b.bbox.h)));return inside[0];}
+    }
+    if(markup.kind==="underline"){
+      const above=targets.filter(t=>t.bbox.y+t.bbox.h<markup.bbox.y+markup.bbox.h*1.2&&Math.abs((t.bbox.x+t.bbox.w/2)-(markup.bbox.x+markup.bbox.w/2))<Math.max(markup.bbox.w*.9,180));
+      if(above.length){above.sort((a,b)=>Math.abs((markup.bbox.y-a.bbox.y-a.bbox.h))-Math.abs((markup.bbox.y-b.bbox.y-b.bbox.h)));return above[0];}
+    }
+    return nearestObjectToBox(markup.bbox,targets);
+  }
+  function resolveBoardAnnotations(analysis=semanticAnalysis){
+    const markupCandidates=collectMarkupCandidates();
+    const notes=noteItemsFromAnalysis(analysis);
+    const targets=candidateTargetsFromAnalysis(analysis);
+    const annotations=[];
+    for(const markup of markupCandidates){
+      const target=targetForMarkup(markup,targets.filter(t=>t.id!==markup.groupId));
+      annotations.push({id:uid("annotation"),kind:markup.kind,confidence:markup.confidence,marker:{kind:markup.kind,bbox:toNormalizedBox(markup.bbox),source:markup.source},target:target?{id:target.id,label:target.label,bbox:toNormalizedBox(target.bbox),source:target.source,kind:target.kind}:null,intent:null,note:null,placement:target?{nearTarget:true,side:markup.kind==="underline"?"below":"right"}:null});
+    }
+    for(const note of notes){
+      const nearbyMarkup=nearestObjectToBox(note.bbox,markupCandidates.map(m=>({bbox:m.bbox,markup:m})))?.markup || null;
+      const markupTarget=nearbyMarkup?targetForMarkup(nearbyMarkup,targets.filter(t=>t.id!==nearbyMarkup.groupId)):null;
+      const noteFilteredTargets=targets.filter(t=>!(containsBox(t.bbox,note.bbox,10)||containsBox(note.bbox,t.bbox,10)));
+      const directTarget=markupTarget||nearestObjectToBox(note.bbox,noteFilteredTargets.length?noteFilteredTargets:targets);
+      annotations.push({id:uid("annotation"),kind:nearbyMarkup?.kind||"note",confidence:nearbyMarkup?.confidence||0.72,note:{text:note.text,bbox:toNormalizedBox(note.bbox),source:note.source},intent:note.intent,target:directTarget?{id:directTarget.id,label:directTarget.label,bbox:toNormalizedBox(directTarget.bbox),source:directTarget.source,kind:directTarget.kind}:null,marker:nearbyMarkup?{kind:nearbyMarkup.kind,bbox:toNormalizedBox(nearbyMarkup.bbox),source:nearbyMarkup.source}:null,placement:{nearTarget:true,side:nearbyMarkup?.kind==="underline"?"below":"right"}});
+    }
+    const actionable=annotations.filter(a=>a.note?.text&&a.target?.bbox&&a.intent&&a.intent!=="unknown");
+    return {markupCandidates,annotations,actionable};
+  }
+  function buildAnnotationInstruction(annotation){
+    const targetLabel=annotation?.target?.label?`Target content: ${annotation.target.label}. `:"";
+    const noteText=annotation?.note?.text?`Learner annotation: ${annotation.note.text}. `:"";
+    const intentText=annotation?.intent?`Intent: ${annotation.intent}. `:"";
+    return `The learner marked part of the board and needs local help. ${targetLabel}${noteText}${intentText}Explain beside the marked target in clear handwritten notes without covering existing work. Use concise personalized tutoring first; add a diagram only if it helps.`;
+  }
+  function localAnnotationPlan(annotation){
+    const label=String(annotation?.target?.label||"this part").slice(0,180);
+    const note=String(annotation?.note?.text||"").slice(0,160);
+    const intent=annotation?.intent||"explain";
+    const lead=intent==="correct"?"LET'S FIX THIS":intent==="define"?"MEANING":intent==="simplify"?"SIMPLER":intent==="example"?"EXAMPLE":"LET'S BREAK THIS DOWN";
+    const body=intent==="correct"
+      ? `You marked ${label}. Check this part carefully and compare each sign or step one by one.`
+      : note ? `You wrote: “${note}”. Let's focus on ${label} step by step.` : `Let's focus on ${label} step by step.`;
+    return {response:"Annotated help placed next to your note.",blocks:[
+      {type:"text",style:"heading",text:lead,preferredWidth:320,preferredHeight:78,anchorBox:annotation?.target?.bbox||annotation?.marker?.bbox,anchorSide:annotation?.placement?.side||"right",commands:[]},
+      {type:"text",style:"body",text:body,preferredWidth:420,preferredHeight:150,anchorBox:annotation?.target?.bbox||annotation?.marker?.bbox,anchorSide:annotation?.placement?.side||"right",commands:[]}
+    ]};
+  }
+
+  function compactPersonalizationContext(){
+    if(!studentContext)return null;
+    // Mirrors Tutango's existing Learning Twin/adaptation concepts while deliberately
+    // excluding identity/contact data. The host may inject either the tutor adaptation
+    // context or a richer Learning Twin bundle; this function keeps only pedagogical data.
+    const c=studentContext||{};
+    const profile=c.profile||c.userProfile||{};
+    const adaptation=c.adaptationContext||c.adaptation||c.decision||{};
+    const twin=c.learningTwin||c.twin||{};
+    const concepts=Array.isArray(twin.concepts)?twin.concepts.slice(0,16):Array.isArray(c.relevantConcepts)?c.relevantConcepts.slice(0,16):[];
+    const compactConcepts=concepts.map(item=>({
+      conceptKey:String(item.conceptKey||item.concept||"").slice(0,160),
+      subject:item.subject||null,chapter:item.chapter||null,topic:item.topic||null,subconcept:item.subconcept||null,
+      dimensions:item.dimensions||{}
+    }));
+    return {
+      subject:c.subject||null,
+      topic:c.topic||null,
+      profile:{
+        grade:Number(profile.grade||c.grade)||null,
+        primaryGoal:profile.primaryGoal||c.primaryGoal||null,
+        teachingStyle:profile.teachingStyle||c.teachingStyle||null
+      },
+      adaptation:{
+        pace:adaptation.pace||c.pace||null,
+        support:adaptation.support||c.support||null,
+        challenge:adaptation.challenge||adaptation.decisionProfile?.challenge||null,
+        explanationStyle:adaptation.explanationStyle||adaptation.decisionProfile?.explanationStyle||null,
+        exampleMode:adaptation.exampleMode||adaptation.decisionProfile?.exampleMode||null,
+        hintPolicy:adaptation.hintPolicy||adaptation.decisionProfile?.hintPolicy||null,
+        retrievalCadence:adaptation.retrievalCadence||adaptation.decisionProfile?.retrievalCadence||null,
+        confidenceResponse:adaptation.confidenceResponse||adaptation.decisionProfile?.confidenceResponse||null,
+        confidenceCalibration:adaptation.confidenceCalibration||null,
+        currentFocus:adaptation.currentFocus||c.currentFocus||null,
+        priorities:Array.isArray(adaptation.priorities)?adaptation.priorities.slice(0,8):[],
+        weakObjectives:Array.isArray(adaptation.weakObjectives)?adaptation.weakObjectives.slice(0,5):[],
+        openMisconceptions:Array.isArray(adaptation.openMisconceptions)?adaptation.openMisconceptions.slice(0,5):[],
+        recentSignals:Array.isArray(adaptation.recentSignals)?adaptation.recentSignals.slice(0,8):[]
+      },
+      learningTwin:{
+        schemaVersion:twin.schemaVersion||2,
+        gradeSpan:twin.gradeSpan||null,
+        concepts:compactConcepts
+      }
+    };
+  }
+
+  function buildBackendPayload(action,instruction="",extra={}){
+    const annotationBundle=resolveBoardAnnotations(semanticAnalysis);
+    // Normal topic generation already has the compact vector scene + semantic context.
+    // Only the visual-recognition flows need to upload the potentially large canvas image.
+    // This removes several MB of unnecessary multimodal payload from every Explain request.
+    const needsVisualSnapshot=action==="analyze"||action==="annotation_explain";
+    const visual=action==='annotation_explain'?annotationSnapshot():{snapshot:needsVisualSnapshot?snapshotDataUrl():''};
+    return {
+      action,
+      instruction,
+      grade:studentContext?.profile?.grade||studentContext?.grade||null,
+      personalization:compactPersonalizationContext(),
+      sessionContext:{...sessionSignals,recentRequests:[...sessionSignals.recentRequests],adaptiveDelivery:{...adaptiveDelivery}},
+      board:{
+        sceneVersion,
+        canvas:{width:canvas.width,height:canvas.height},
+        objects:compactSceneState(),
+        understanding:semanticAnalysis,
+        annotations:annotationBundle.annotations,
+        actionableAnnotations:annotationBundle.actionable,
+        selection:activeBoardSelection,
+        ...visual
+      },
+      renderer:rendererCapabilities(),
+      pedagogy:{
+        purpose:"Teach the requested concept as a personal tutor, not merely decorate the board.",
+        adapt:["explanation depth","pace","example choice","visual density","hint size","challenge","retrieval","misconception repair"],
+        evidencePolicy:"Treat preferences as hints, not ability labels. Do not infer sensitive traits. Do not treat exposure or ordinary chat as mastery evidence.",
+        responsePolicy:"Explain first. Ask a diagnostic only when it is genuinely useful. Never expose internal mastery/profile labels to the learner.",
+        visualPolicy:"Use the board when a visual, derivation, comparison, timeline, process, graph, spatial relationship, or annotated example improves understanding.",
+        annotationPolicy:"If the learner circles, underlines, boxes, or writes a note such as I do not understand this, explain right next to that marked target and avoid covering existing work."
+      },
+      expectedResponse:{
+        summary:"short student-facing explanation summary",
+        boardUnderstanding:"optional structured analysis for action=analyze, including items and optional annotations",
+        plan:{response:"student-facing text",blocks:[{type:"text|diagram",style:"body",text:"",preferredWidth:520,preferredHeight:220,title:"",anchorTargetId:"optional board object id",anchorBox:{x:0.1,y:0.2,w:0.3,h:0.15},anchorSide:"right|below|above|left|auto",commands:[]}]}
+      },
+      ...extra
+    };
+  }
+
+  async function callBackend(action,instruction,{signal,extra}={}){
+    if(!backendConfigured())throw new Error("AI backend not configured");
+    if(Date.now()<backendFailureUntil)throw new Error("AI backend temporarily unavailable — wait a few seconds and retry.");
+    const response=await tutorFetch(backendUrl,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(buildBackendPayload(action,instruction,extra||{})),signal});
+    let data=null;
+    try{data=await response.json();}catch{data=null;}
+    if(!response.ok){
+      backendFailureUntil=Date.now()+4000;
+      const detail=data?.message||data?.error||`HTTP ${response.status}`;
+      throw new Error(String(detail));
+    }
+    setBackendState("good",`AI connected${data?.meta?.model?` • ${data.meta.model}`:""}${data?.meta?.apiStyle?` • ${data.meta.apiStyle}`:""}.`);
+    return data||{};
+  }
+
+
+  async function streamTeaching(action,instruction,{signal,extra,topic,generation,topicIndex}={}){
+    const latencyTurn=window.TutangoLatency?.turn||window.TutangoLatency?.begin();window.TutangoLatency?.mark("t_request_sent");
+    const gate=new TutangoTeachingTurns.TurnGate([...metTerms],kiroFeatures.prompt?TutangoTeachingTurns.COHERENT_LIMITS:undefined,studentContext?.profile?.language);
+    const data={latencyTurn,tutorPerformance:{actions:gate.actions},stream:{completed:false,failure:null,waiters:[],wake(){for(const done of this.waiters.splice(0))done();},wait(){return new Promise(resolve=>this.waiters.push(resolve));}}};
+    const response=await tutorFetch(backendUrl+'/stream',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify(buildBackendPayload(action,instruction,extra||{})),signal});
+    if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+    if(!response.ok){const failure=await response.json().catch(()=>({}));throw new Error(failure.message||failure.error||'Kiro could not connect');}
+    if(!response.body){const value=await response.json();if(!signal?.aborted)await renderLessonPlan(value,topic,{append:true,generation,topicIndex});return;}
+    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',playback=null,complete=false,wireStopped=false;
+    const startPlayback=()=>{if(!playback&&gate.actions.length)playback=renderLessonPlan(data,topic,{append:true,generation,topicIndex});};
+    const finish=(payload={},reason='missing-yield')=>{
+      if(wireStopped)return;
+      if(kiroFeatures.prompt&&['audio-cap','connection-stop','missing-yield','client-cap'].includes(reason)){
+        const actualAsk=reason==='audio-cap'?null:gate.actions.find(action=>action.kind==='ask');
+        gate.ended=true;payload={...payload,handoff:actualAsk?'await_answer':'continue',...(actualAsk?{checkIn:actualAsk.checkIn}:{}),segmentComplete:false,contract:{allowContinue:true}};
+        if(!actualAsk){lastCheckIn=null;studentWait.cancel();}
+      }else if(kiroFeatures.allowContinue&&payload.handoff==='continue'){gate.finishContinue(payload.contract?.allowContinue===true);lastCheckIn=null;studentWait.cancel();}else gate.finish(reason);
+      Object.assign(data,payload);data.handoff=kiroFeatures.allowContinue&&payload.handoff==='continue'?'continue':'await_answer';data.reason=payload.reason||reason;
+      complete=true;wireStopped=true;data.stream.completed=true;data.stream.wake();
+      void reader.cancel().catch(()=>{});startPlayback();
+    };
+    data.stream.stop=()=>finish({},'audio-cap');
+    const abort=()=>{void reader.cancel().catch(()=>{});data.stream.completed=true;data.stream.wake();};
+    signal?.addEventListener('abort',abort,{once:true});
+    try{
+      reading:while(!wireStopped){
+        const {value,done}=await reader.read();if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+        buffer+=decoder.decode(value,{stream:!done}).replace(/\r/g,'');
+        if(buffer.length>2000000)throw new Error('The teaching stream is too large');
+        let boundary;
+        while((boundary=buffer.indexOf('\n\n'))>=0){
+          const frame=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);
+          const event=frame.split('\n').find(line=>line.startsWith('event:'))?.slice(6).trim();
+          const raw=frame.split('\n').filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trimStart()).join('\n');
+          if(!raw)continue;const payload=JSON.parse(raw);
+          if(event==='yield'){
+            finish(payload,'yield');break reading; // Also discard later frames in this same chunk.
+          }
+          if(event==='action'){
+            window.TutangoLatency?.mark("t_first_action_complete");
+            if(gate.ended)continue; // Never play or draw anything after an ask, even from an older server.
+            if(payload.index!==gate.actions.length)throw new Error('A teaching action arrived out of order');
+            if(payload.delivery?.voiceSpeed)adaptiveDelivery.speechRate=Math.max(.86,Math.min(1,Number(payload.delivery.voiceSpeed)||.90));
+            if(payload.index===0&&payload.delivery?.limits){
+              const maximum=TutangoTeachingTurns.COHERENT_LIMITS;
+              gate.limits=Object.fromEntries(Object.entries(maximum).map(([key,value])=>[key,Math.max(1,Math.min(value,Number(payload.delivery.limits[key])||value))]));
+              data.limits=gate.limits;
+            }
+            if(!gate.accept(TutangoSpeechText.cleanActionSpeech(payload.action))){finish({},'client-cap');break reading;}
+            window.TutangoLatency?.mark("t_first_action_validated");
+            data.stream.wake();
+            if(playbackCheckpoint?.data===data)prepareUpcomingSpeech(gate.actions,playbackCheckpoint.index);
+            startPlayback();
+          }else if(event==='complete'){
+            // Older compatible servers get the same terminal learner barrier.
+            finish(payload,'legacy-yield');break reading;
+          }else if(event==='failure')throw new Error(payload.message||'The explanation stopped here');
+        }
+        if(done){if(gate.actions.length)finish({},'missing-yield');break;}
+      }
+      if(!complete)throw new Error('The teaching connection ended before a complete thought. Your work is saved.');
+      data.stream.completed=true;data.stream.wake();await playback;
+      setBackendState('good','Kiro is connected');
+    }catch(error){
+      if(!signal?.aborted&&!complete&&gate.actions.length){
+        finish({},'connection-stop');await playback;setBackendState('','Your last complete step is saved. Try that step with Kiro.');return;
+      }
+      data.stream.failure=error;data.stream.completed=true;data.stream.wake();
+      if(playback)await playback.catch(()=>{});throw error;
+    }finally{signal?.removeEventListener('abort',abort);await reader.cancel().catch(()=>{});reader.releaseLock();}
+  }
+
+  function localBoardUnderstanding(){
+    const items=[];
+    for(const o of scene.slice(-30)){
+      const box={x:Math.max(0,Math.min(1,o.bbox.x/canvas.width)),y:Math.max(0,Math.min(1,o.bbox.y/canvas.height)),w:Math.max(0,Math.min(1,o.bbox.w/canvas.width)),h:Math.max(0,Math.min(1,o.bbox.h/canvas.height))};
+      if(o.semantic?.text)items.push({type:o.kind==="diagram"?"diagram":"text",content:o.semantic.text,bbox:box,confidence:1,relation:"Known AI-authored semantic object"});
+      else if(o.author==="user")items.push({type:"mark",content:"User handwriting / ink region",bbox:box,confidence:1,relation:"Editable vector ink; text recognition awaits multimodal backend"});
+      else if(o.kind==="diagram")items.push({type:"diagram",content:o.semantic?.title||"AI-drawn diagram",bbox:box,confidence:1,relation:"Known vector diagram"});
+    }
+    const base={summary:items.length?`Local scene contains ${items.length} spatial object${items.length===1?"":"s"}.`:"The board is empty.",items};
+    const resolved=resolveBoardAnnotations(base);
+    base.annotations=resolved.annotations;
+    base.actionableAnnotations=resolved.actionable;
+    if(resolved.actionable.length)base.summary += ` ${resolved.actionable.length} annotation-linked help request${resolved.actionable.length===1?"":"s"} detected.`;
+    else if(resolved.annotations.length)base.summary += ` ${resolved.annotations.length} possible annotation mark${resolved.annotations.length===1?"":"s"} detected.`;
+    return base;
+  }
+
+  async function maybeExplainActionableAnnotation({force=false}={}){
+    const annotation=(semanticAnalysis?.actionableAnnotations||[])[0];
+    if(!annotation)return null;
+    const key=JSON.stringify({sceneVersion,target:annotation.target?.bbox,note:annotation.note?.text,intent:annotation.intent});
+    if(!force&&key===lastAutoAnnotationKey)return null;
+    lastAutoAnnotationKey=key;
+    sessionSignals.annotationAssists++;
+    adaptiveDelivery.support=Math.min(3,adaptiveDelivery.support+1);
+    adaptiveDelivery.speechRate=Math.max(.86,adaptiveDelivery.speechRate-.03);
+    if(activeAnnotationExplainController)activeAnnotationExplainController.abort();
+    activeAnnotationExplainController=new AbortController();
+    setVisionState("busy","Preparing an explanation beside your annotation…");
+    try{
+      const data=await callBackend("annotation_explain",buildAnnotationInstruction(annotation),{signal:activeAnnotationExplainController.signal,extra:{annotation,explainNearTarget:true}});
+      const rawPlan=data.plan||data.whiteboardPlan||data;
+      const plan=normalizePlan(rawPlan);
+      if(!plan.blocks.length)throw new Error("AI returned no drawable annotation help blocks");
+      const {groups,response}=materializePlan(plan);
+      if(!groups.length)throw new Error("No nearby free space found for annotation help");
+      setVisionState("good",String(data.summary||response||"Annotated explanation ready.")+" It was placed next to the marked area.");
+      animateGroups(groups,()=>{scheduleAutoVision();});
+      return true;
+    }catch(error){
+      if(error?.name==="AbortError")return null;
+      setBackendState("bad",`AI connection failed: ${error.message}`);
+      setVisionState("bad",`I found the annotation, but the AI backend could not answer it: ${error.message}`);
+      return false;
+    }
+  }
+
+  async function analyzeBoard({silent=false,autoExplainAnnotation=true}={}) {
+    if(!silent)setVisionState("busy","Understanding handwriting, equations, diagrams, spatial relationships, and annotations…");
+    if(activeVisionController)activeVisionController.abort();
+    activeVisionController=new AbortController();
+    const versionAtStart=sceneVersion;
+    try{
+      const data=await callBackend("analyze","Understand the current board accurately. Return structured recognized items with normalized bounding boxes, confidence, and learner annotations such as circles, underlines, arrows, and notes when possible.",{signal:activeVisionController.signal});
+      if(versionAtStart!==sceneVersion)return semanticAnalysis;
+      const analysis=data.boardUnderstanding||data.analysis||data.understanding;
+      if(analysis&&Array.isArray(analysis.items)){
+        semanticAnalysis={summary:String(analysis.summary||"Board understood."),items:analysis.items.slice(0,30)};
+        const resolved=resolveBoardAnnotations(semanticAnalysis);
+        semanticAnalysis.annotations=Array.isArray(analysis.annotations)&&analysis.annotations.length?analysis.annotations:resolved.annotations;
+        semanticAnalysis.actionableAnnotations=resolved.actionable;
+        if(resolved.actionable.length)semanticAnalysis.summary += ` ${resolved.actionable.length} annotation-linked help request${resolved.actionable.length===1?"":"s"} detected.`;
+        setVisionState("good",semanticAnalysis.summary);renderUnderstanding(semanticAnalysis);
+        showRecognizedAnnotation(analysis,resolved);scheduleBoardSave();
+        return semanticAnalysis;
+      }
+      throw new Error("Backend did not return structured board understanding");
+    }catch(error){
+      if(error?.name==="AbortError")return semanticAnalysis;
+      semanticAnalysis=localBoardUnderstanding();
+      if(!silent)setVisionState(scene.length?"":"bad",backendConfigured()?`Using local scene awareness; multimodal recognition unavailable (${error.message}).`:"Local scene awareness active. Connect the backend for handwriting/OCR recognition and annotation reading.");
+      renderUnderstanding(semanticAnalysis);
+      return semanticAnalysis;
+    }
+  }
+
+  function scheduleAutoVision(){
+    clearTimeout(autoVisionTimer);
+    if(!autoVision.checked)return;
+    // Do not launch a second multimodal request while a lesson is still being generated
+    // or rendered. The vector scene remains authoritative during teaching, and a stale
+    // auto-inspect call must never compete with the topic request for the same provider.
+    if(lessonSession&&!lessonSession.topicFinished)return;
+    if(!scene.some(item=>item.author==='user')||lastLearnerInkVersion===sceneVersion)return;
+    // Longer than pointer cadence: one multimodal analysis after the learner pauses.
+    autoVisionTimer=setTimeout(()=>{
+      if(lessonSession&&!lessonSession.topicFinished)return;
+      lastLearnerInkVersion=sceneVersion;
+      analyzeBoard({silent:true,autoExplainAnnotation:false});
+    },700);
+  }
+
+
+  // ---------- lesson sequencing + voice ----------
+
+  function primeSpeech(){}
+  function setPauseUi(paused){lessonPlaybackPaused=Boolean(paused);}
+  function waitUntilResumed(){return Promise.resolve();}
+  function pauseLessonPlayback(){}
+  async function resumeLessonPlayback(){}
+  function stopReviewAudio(){}
+  function refreshSpokenHistoryUi(){}
+  function refreshTtsInfo(){return Promise.resolve();}
+  function narrationSegments(text){const clean=String(text||'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();return clean?[{text:clean,rate:adaptiveDelivery.speechRate,pitch:1}]:[];}
+  function stopVoice(reason=''){
+    speechRunId++;
+    tutorFocus=null;
+    for(const [key,deadline] of stoppedSpeechJobs)if(deadline<Date.now())stoppedSpeechJobs.delete(key);
+    const id=crypto.randomUUID(),waiting=deviceSpeechJobs.size>0;
+    const settled=waiting?new Promise(resolve=>{const timer=setTimeout(()=>{voiceStopWaiters.delete(id);resolve();},800);voiceStopWaiters.set(id,()=>{clearTimeout(timer);voiceStopWaiters.delete(id);resolve();});}):Promise.resolve();
+    window.parent.postMessage({type:'tutango:voice-cancel',id},location.origin);
+    for(const key of deviceSpeechJobs.keys())stoppedSpeechJobs.set(key,Date.now()+4000);
+    for(const job of deviceSpeechJobs.values())job.finish();
+    deviceSpeechJobs.clear();activeAudio=null;
+    if(voiceStatus)voiceStatus.textContent=reason;
+    return settled;
+  }
+  function prepareUpcomingSpeech(actions,start){
+    if(!voiceEnabledInput.checked||!voiceReady)return;
+    for(const action of actions.slice(start,start+2)){
+      if(action.speech)window.parent.postMessage({type:'tutango:voice-prefetch',text:action.speech,speed:thoughtSpeechRate(action.emphasis)},location.origin);
+      if(action.kind==='ask'){if(action.checkIn?.smallerPrompt)window.parent.postMessage({type:'tutango:voice-prefetch',text:action.checkIn.smallerPrompt,speed:thoughtSpeechRate('gentle')},location.origin);break;}
+    }
+  }
+  function rememberDelivery(text,{interrupted=false,delivery='speech'}={}){
+    if(!text||conversation.at(-1)?.text===text)return;
+    conversation.push({speaker:'tutor',text,at:new Date().toISOString(),interrupted,delivery,estimated:interrupted});
+    conversation=conversation.slice(-180);renderTranscript();scheduleBoardSave();
+  }
+  function thoughtSpeechRate(emphasis){return Math.max(.8,Math.min(1.1,adaptiveDelivery.speechRate*({gentle:.96,key:.98,example:.99}[emphasis]||1)));}
+  async function speakNarration(text,{onFlowStart=null,emphasis='normal',terms=[],checkIn=false}={}){
+    const speech=TutangoSpeechText.cleanSpeech(text);if(!speech){onFlowStart?.();return;}
+    if(!voiceEnabledInput.checked||!voiceReady){
+      showCaption('tutor',speech);rememberDelivery(speech,{delivery:'caption'});commitHeardTerms(speech,terms,currentTutorTurn);onFlowStart?.();
+      return waitForReading(speech);
+    }
+    const id=crypto.randomUUID(),turn=currentTutorTurn;
+    speechDefinitions.set(id,{terms,turn,seconds:0});if(speechDefinitions.size>40)speechDefinitions.delete(speechDefinitions.keys().next().value);
+    await new Promise(resolve=>{
+      let began=false;
+      const job={text:speech,turn,seconds:0,start:duration=>{if(began)return;began=true;activeAudio={id,progress:0};adaptiveDelivery.lastSpeechMs=duration*1000;showCaption('tutor','');onFlowStart?.();},
+        finish:error=>{
+          const failedDuringPlayback=Boolean(error&&began);
+          if(!began){began=true;onFlowStart?.();if(error){voiceReady=false;voiceEnabledInput.checked=false;showCaption('tutor',speech);rememberDelivery(speech,{delivery:'caption'});setVisionState('','Voice could not play. Your explanation is still on the board. Tap sound to try again.');}}
+          if(activeAudio?.id===id){if(!error)activeAudio.progress=1;activeAudio=null;}deviceSpeechJobs.delete(id);resolve();
+          if(failedDuringPlayback){voiceReady=false;voiceEnabledInput.checked=false;void interruptTeaching('Voice stopped here. Your place is saved. Tap sound to try again.');}
+        }};
+      deviceSpeechJobs.set(id,job);
+      window.parent.postMessage({type:'tutango:voice-speak',id,text:speech,speed:thoughtSpeechRate(emphasis),checkIn},location.origin);
+    });
+  }
+  async function replaySpokenHistory(){if(lastNarrationText)await askVoiceFollowup('Explain that last idea again with the same example.',{record:false});}
+  async function playHistoricalSegment(item){if(item?.text)await speakNarration(item.text);}
+
+  function narrationFromPlan(plan,topic) {
+    const parts=[];
+    if(topic?.title)parts.push(topic.title+".");
+    if(plan?.response?.trim())parts.push(plan.response.trim());
+    if(parts.length<=1){
+      for(const block of plan?.blocks||[]){
+        if(block.type==="text"&&block.text?.trim())parts.push(block.text.trim());
+        else if(block.type==="diagram"&&block.title?.trim())parts.push(`This diagram shows ${block.title}.`);
+      }
+    }
+    return parts.join(" ");
+  }
+
+  function normalizeTeachingBeats(data,topic) {
+    const source=Array.isArray(data?.teachingBeats)?data.teachingBeats:Array.isArray(data?.beats)?data.beats:[];
+    const beats=source.slice(0,8).map((beat,index)=>{
+      if(!beat||typeof beat!=="object")return null;
+      const narration=String(beat.narration||beat.voice||beat.spoken||"").trim();
+      const rawBoard=beat.board||beat.whiteboard||beat.plan||(Array.isArray(beat.blocks)?{blocks:beat.blocks}:null);
+      const board=normalizePlan(rawBoard);
+      if(!narration||!board.blocks.length)return null;
+      return {id:String(beat.id||`beat_${index+1}`),narration,board};
+    }).filter(Boolean);
+    if(beats.length)return beats;
+    const fallback=normalizePlan(data?.plan||data?.whiteboardPlan||data);
+    if(!fallback.blocks.length)return [];
+    return [{id:"beat_1",narration:String(data?.narration||data?.summary||fallback.response||narrationFromPlan(fallback,topic)).trim(),board:fallback}];
+  }
+
+  function normalizedSpeechKey(text){
+    return String(text||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+  }
+  function speechTokenSimilarity(a,b){
+    const A=new Set(normalizedSpeechKey(a).split(" ").filter(Boolean)),B=new Set(normalizedSpeechKey(b).split(" ").filter(Boolean));
+    if(!A.size||!B.size)return 0;let inter=0;for(const w of A)if(B.has(w))inter++;return inter/(new Set([...A,...B]).size||1);
+  }
+  function removeRepeatedSpeech(actions){
+    const spoken=[];
+    const out=[];
+    for(const action of actions){
+      if(!action?.speech){out.push(action);continue;}
+      const repeated=spoken.some(s=>normalizedSpeechKey(s)===normalizedSpeechKey(action.speech)||(Math.min(normalizedSpeechKey(s).split(" ").length,normalizedSpeechKey(action.speech).split(" ").length)>=7&&speechTokenSimilarity(s,action.speech)>=.82));
+      if(!repeated){spoken.push(action.speech);out.push(action);continue;}
+      if(action.board?.blocks?.length){
+        out.push({...action,speech:"",kind:action.kind==="say_draw"?"draw":"write",coordination:"together"});
+      }
+    }
+    return out;
+  }
+
+  function normalizeTutorPerformance(data,topic) {
+    const raw=data?.tutorPerformance?.actions||data?.performance?.actions||data?.actions||[];
+    const allowed=new Set(["say","say_write","say_draw","write","draw","ask"]);
+    const actions=(Array.isArray(raw)?raw:[]).slice(0,24).map((action,index)=>{
+      if(!action||typeof action!=="object")return null;
+      const kind=allowed.has(action.kind)?action.kind:"say";
+      const speech=TutangoSpeechText.cleanSpeech(action.speech||action.say||action.narration||"");
+      const boardRaw=action.board||action.plan||action.whiteboard||(Array.isArray(action.blocks)?{blocks:action.blocks}:null);
+      const board=boardRaw?normalizePlan(boardRaw):null;
+      if(["say","say_write","say_draw","ask"].includes(kind)&&!speech)return null;
+      if(["write","draw","say_write","say_draw"].includes(kind)&&!board?.blocks?.length)return null;
+      return {id:String(action.id||`action_${index+1}`),kind,speech,board,terms:action.terms||[],checkIn:action.checkIn||null,focus:action.focus&&typeof action.focus==='object'?action.focus:null,coordination:["speech_leads","board_leads","together"].includes(action.coordination)?action.coordination:(["say_write","say_draw"].includes(kind)?"speech_leads":"together"),emphasis:["normal","gentle","key","example","recap"].includes(action.emphasis)?action.emphasis:"normal"};
+    }).filter(Boolean);
+    if(actions.length)return removeRepeatedSpeech(actions);
+    // Backward-compatible fallback for an older server response.
+    return normalizeTeachingBeats(data,topic).flatMap((beat,index)=>[
+      {id:`legacy_${index+1}`,kind:"say_write",speech:beat.narration,board:beat.board,coordination:"speech_leads",emphasis:"normal"}
+    ]);
+  }
+
+
+  function finishCurrentAnimationImmediately() {
+    if(!currentAnimation)return;
+    const animation=currentAnimation;
+    const pending=animation.groups||[];
+    const done=animation.onDone;
+    cancelAnimationFrame(rafId);
+    currentAnimation=null;
+    if(pending.length){scene.push(...pending);sceneVersion++;}
+    render();
+    done?.();
+  }
+
+  // An interruption commits only ink already visible. It never reveals future work.
+  function freezeVisibleAnimation() {
+    const animation=currentAnimation;if(!animation)return;
+    cancelAnimationFrame(rafId);currentAnimation=null;
+    const visible=animation.groups.slice(0,animation.groupIndex);
+    const current=animation.groups[animation.groupIndex];
+    if(current){
+      const strokes=current.strokes.slice(0,animation.strokeIndex);
+      // Drop only the active unfinished stroke. Completed strokes remain visible.
+      // Its incomplete object deliberately has no full semantic text.
+      if(strokes.length)visible.push({...current,strokes,bbox:boxFromStrokes(strokes),semantic:{title:'Partial tutor work, interrupted before completion',partial:true}});
+    }
+    scene.push(...visible);sceneVersion++;render();animation.onDone?.();scheduleBoardSave();
+  }
+
+  function interruptTeaching(reason='Listening to you…') {
+    studentWait.cancel();
+    const stoppedTurn=currentTutorTurn;
+    if(playbackCheckpoint)interruptedCheckpoint={...playbackCheckpoint};
+    requestEpoch++;teachingPlaybackRunId++;
+    tutorFocus=null;
+    activeExplainController?.abort();activeVisionController?.abort();activeAnnotationExplainController?.abort();
+    const stopped=stopVoice(reason);freezeVisibleAnimation();
+    if(lessonSession)lessonSession.topicFinished=true;
+    nextTopicBtn.hidden=!lessonSession;nextTopicBtn.disabled=false;nextTopicBtn.textContent=interruptedCheckpoint||lessonSession?.pendingExplanation&&!lessonSession?.pendingRequest?'Resume explanation →':lessonSession?.pendingRequest?'Retry explanation →':'Continue learning →';
+    setVisionState('',reason);scheduleBoardSave();
+    pendingVoiceStop=Promise.all([pendingVoiceStop,stopped]).then(()=>{logTutorTurn('interrupted',stoppedTurn);});
+    return pendingVoiceStop;
+  }
+
+  function updateLessonUi() {
+    if(!lessonSession){lessonStrip.hidden=true;return;}
+    lessonStrip.hidden=false;
+    const topic=lessonSession.topics[lessonSession.index];
+    lessonProgress.textContent=`Topic ${lessonSession.index+1} of ${lessonSession.topics.length} • ${lessonSession.chapterTitle}`;
+    lessonTopicTitle.textContent=topic?.title||"Current topic";
+    lessonObjective.textContent=topic?.objective||"";
+    nextTopicBtn.hidden=true;
+    nextTopicBtn.disabled=false;
+    nextTopicBtn.textContent='Continue learning →';
+  }
+
+  function resetBoardForTopic() {
+    saveHistory();scene=[];reservations=[];semanticAnalysis=null;activeStroke=null;drag=null;
+    currentAnimation=null;cancelAnimationFrame(rafId);sceneVersion++;canvas.height=INITIAL_H;
+    understandingList.innerHTML="";render();
+  }
+
+  function incompleteDelivery(data={}){
+    return data.segmentComplete===false||['provider-stop','connection-stop','missing-yield','client-cap','audio-cap'].includes(data.reason);
+  }
+
+  function markTopicFinished(data={}) {
+    if(!lessonSession)return;
+    const partial=incompleteDelivery(data);
+    lessonSession.topicFinished=!partial;lessonSession.pendingExplanation=partial;
+    delete lessonSession.pendingRequest;
+    lessonSession.coveredGoals=[...new Set([...(lessonSession.coveredGoals||[]),...(data.coveredGoals||[])])];
+    lessonSession.remainingGoals=kiroFeatures.lessonPlan&&lessonPlan?TutangoTeachingTurns.remainingLessonGoals(lessonPlan):data.remainingGoals||lessonSession.remainingGoals||[];
+    lessonSession.sources=data.sources||lessonSession.sources||[];
+    if(!partial)sessionSignals.completedExplanations++;
+    sessionSignals.turnsSinceQuestion=data.handoff==='await_answer'?0:sessionSignals.turnsSinceQuestion+1;
+    playbackCheckpoint=null;
+    nextTopicBtn.hidden=false;nextTopicBtn.disabled=false;
+    nextTopicBtn.textContent=interruptedCheckpoint||partial?'Resume explanation →':lessonSession.remainingGoals.length?'Continue learning →':'Explore another example →';
+    setVisionState(partial?'':'good',partial?'That step stopped early. Resume from the last complete thought.':data.handoff==='await_answer'?'Your turn. Speak or write on the board.':'Kiro is listening. Speak or write whenever you like.');
+    scheduleBoardSave();
+  }
+
+  async function renderLessonPlan(data,topic,{append=true,generation=lessonSession?.generation,topicIndex=lessonSession?.index,startIndex=0}={}) {
+    const streamed=data.stream;
+    let actions=streamed?data.tutorPerformance.actions:normalizeTutorPerformance(data,topic);
+    if(!streamed){const gate=new TutangoTeachingTurns.TurnGate([...metTerms],undefined,studentContext?.profile?.language);for(const action of actions){if(!gate.accept(action))break;}gate.finish();actions=gate.actions;data.handoff='await_answer';}
+    studentWait.cancel();
+    const turn=currentTutorTurn={id:crypto.randomUUID(),spokenSeconds:0,sayEvents:0,newTerms:new Set(),audioCap:false,logged:false,captionOnly:!voiceEnabledInput.checked,remote:data};
+    if(data.latencyTurn)data.latencyTurn.tutorTurnId=turn.id;
+    const deliveryLimits=data.limits||(kiroFeatures.prompt?TutangoTeachingTurns.COHERENT_LIMITS:TutangoTeachingTurns.LIMITS);
+    window.parent.postMessage({type:'tutango:voice-turn',turnId:turn.id,maximum:deliveryLimits.spokenSeconds,teaching:deliveryLimits.teachingSeconds},location.origin);
+    if(!actions.length)throw new Error("AI returned no natural tutor actions");
+    const playbackId=++teachingPlaybackRunId;
+    if(!append){resetBoardForTopic();spokenSegmentHistory=[];spokenSegmentCounter=0;refreshSpokenHistoryUi();}
+    lastNarrationText=actions.map(a=>a.speech).filter(Boolean).join(" ").trim();
+    setVisionState("good","Kiro is explaining. Speak or write whenever you like.");
+
+    for(let i=startIndex;;i++){
+      while(i>=actions.length&&streamed&&!streamed.completed){await streamed.wait();if(playbackId!==teachingPlaybackRunId)return;}
+      if(streamed?.failure)throw streamed.failure;
+      if(i>=actions.length)break;
+      if(playbackId!==teachingPlaybackRunId)return;
+      if(!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex)return;
+      if(turn.audioCap)break;
+      const action=actions[i];if(action.speech)turn.sayEvents++;
+      if(action.kind==='ask')turn.checkInType=action.checkIn?.type||'explain_back';
+      prepareUpcomingSpeech(actions,i);
+      playbackCheckpoint={data,topic,index:i};
+      await waitUntilResumed();
+      if(playbackId!==teachingPlaybackRunId)return;
+      if(!voiceEnabledInput.checked)showCaption('tutor',action.speech);
+      const stepLabel=`Move ${i+1}/${actions.length}`;
+      setVisionState("busy",voiceEnabledInput.checked?'Kiro is explaining…':'Read along, or write on the board.');
+      if(voiceStatus)voiceStatus.textContent=stepLabel;
+
+      if(action.kind==="say"||action.kind==='ask'){
+        const started=performance.now();
+        await speakNarration(action.speech,{remember:false,statusPrefix:stepLabel,emphasis:action.emphasis,terms:action.terms||[],checkIn:action.kind==='ask',onFlowStart:()=>beginTutorFocus(action)});
+        endTutorFocus(action);
+        adaptiveDelivery.lastSpeechMs=performance.now()-started;
+        if(playbackId!==teachingPlaybackRunId)return;
+        playbackCheckpoint={data,topic,index:i+1};
+        scheduleBoardSave();
+        if(action.kind==='ask'){if(!turn.audioCap)waitForStudent(action.checkIn||TutangoTeachingTurns.fallbackCheckIn(actions,studentContext?.profile?.language).checkIn,action.speech);break;}
+        if(turn.audioCap)break;
+        continue;
+      }
+
+      const {groups}=materializePlan(action.board||{blocks:[]},{actionId:action.id});
+      if(!groups.length)throw new Error('The board needs more space. Your existing work is preserved; download your notes before starting a new board.');
+      if(!activeStroke)boardView?.follow(groups[0].bbox);
+
+      if(action.kind==="write"||action.kind==="draw"){ await animateGroupsNaturalAsync(groups);if(playbackId!==teachingPlaybackRunId)return;playbackCheckpoint={data,topic,index:i+1};scheduleBoardSave();continue; }
+
+      let startSpeechResolve,startBoardResolve;
+      const speechGate=new Promise(r=>startSpeechResolve=r), boardGate=new Promise(r=>startBoardResolve=r);
+      let speechStarted=false,boardStarted=false;
+      const launchSpeech=()=>{if(speechStarted)return;speechStarted=true;startSpeechResolve();};
+      const launchBoard=()=>{if(boardStarted)return;boardStarted=true;startBoardResolve();};
+      const hasCues=action.board?.blocks.some(block=>block.cue);
+      const boardFirst=action.coordination==='board_leads'&&!hasCues;
+      if(action.coordination==="together"){launchSpeech();}
+      else if(action.coordination==="speech_leads"){launchSpeech();}
+      else if(boardFirst){launchBoard();}else{launchSpeech();}
+
+      const speechPromise=(async()=>{
+        await speechGate; const t=performance.now();
+        if(playbackId!==teachingPlaybackRunId){launchBoard();return;}
+        await speakNarration(action.speech,{remember:false,statusPrefix:stepLabel,emphasis:action.emphasis,terms:action.terms||[],onFlowStart:()=>{beginTutorFocus(action);if(!boardFirst)launchBoard();}});
+        endTutorFocus(action);
+        adaptiveDelivery.lastSpeechMs=performance.now()-t;
+      })();
+      const boardPromise=(async()=>{
+        await boardGate;
+        if(playbackId!==teachingPlaybackRunId||turn.audioCap){launchSpeech();return;}
+        const audio=boardFirst?null:activeAudio;
+        const windows=action.board.blocks.map((block,index)=>TutangoTeachingCues.cueWindow(action.speech,block.cue,action.coordination,index,groups.length));
+        const speechMs=Math.max(1800,adaptiveDelivery.lastSpeechMs||action.speech.split(/\s+/).length/2.6*1000);
+        await animateGroupsNaturalAsync(groups,{targetMs:boardFirst?1800:speechMs,groupProgress:audio?windows.map(window=>()=>TutangoTeachingCues.progress(audio.progress,window)):undefined,groupDurations:audio?windows.map(window=>(window.end-window.start)*speechMs):undefined});
+        if(boardFirst)launchSpeech();
+      })();
+      await Promise.all([speechPromise,boardPromise]);
+      if(playbackId!==teachingPlaybackRunId)return;
+      playbackCheckpoint={data,topic,index:i+1};
+      scheduleBoardSave();
+    }
+
+    if(playbackId!==teachingPlaybackRunId)return;
+    if(!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex)return;
+    if(turn.audioCap){
+      freezeVisibleAnimation();data.stream?.stop?.();
+      data.handoff='continue';data.reason='audio-cap';data.segmentComplete=false;
+      lastCheckIn=null;studentWait.cancel();
+    }
+    logTutorTurn(data.reason||'yield',turn);
+    if(kiroFeatures.lessonPlan&&data.lessonPlan&&!incompleteDelivery(data))lessonPlan=data.lessonPlan;
+    if(data.handoff==='continue'){lastCheckIn=null;studentWait.cancel();}
+    markTopicFinished({...data,handoff:data.handoff||'await_answer'});
+    scheduleAutoVision();
+  }
+
+  async function teachCurrentTopic() {
+    if(!lessonSession)return;
+    const topicIndex=lessonSession.index;
+    const generation=lessonSession.generation;
+    const topic=lessonSession.topics[topicIndex];
+    const epoch=++requestEpoch;
+    lessonSession.topicFinished=false;
+    // Cancel any stale board-inspection request from the previous interaction before
+    // starting the much more important topic-generation request.
+    clearTimeout(autoVisionTimer);
+    if(activeVisionController){try{activeVisionController.abort();}catch{} activeVisionController=null;}
+    sessionSignals.lessonTopicIndex=lessonSession.index;
+    updateLessonUi();
+    stopVoice("Voice ready");
+    if(activeExplainController)activeExplainController.abort();
+    activeExplainController=new AbortController();
+    $("askAi").disabled=true;nextTopicBtn.disabled=true;
+    $("askAi").textContent="Teaching…";
+    setVisionState("busy",`Preparing an explanation of ${topic.title}…`);
+    const nextTopic=lessonSession.topics[lessonSession.index+1]||null;
+    const lessonContext={
+      chapterTitle:lessonSession.chapterTitle,
+      originalInstruction:lessonSession.originalInstruction,
+      currentIndex:lessonSession.index,
+      totalTopics:lessonSession.topics.length,
+      currentTopic:topic,
+      nextTopic:nextTopic?{id:nextTopic.id,title:nextTopic.title}:null,knownTerms:[...metTerms],lastCheckIn,conversation:conversation.slice(-12)
+    };
+    const instruction=`Teach ONLY this lesson topic: ${topic.title}. Objective: ${topic.objective||"Explain it clearly."} The overall learner request was: ${lessonSession.originalInstruction}. Do not teach later topics yet.`;
+    try{
+      await streamTeaching("explain",instruction,{signal:activeExplainController.signal,extra:{lessonContext},topic,generation,topicIndex});
+    }catch(error){
+      if(error?.name!=="AbortError"){
+        offerExplanationRetry(instruction);
+        setBackendState('bad','Kiro could not connect. Your writing is saved.');
+        setVisionState('bad',/temporarily busy/i.test(error?.message||'')?'The tutor service is temporarily busy. Your writing is saved; try again shortly.':'That explanation could not finish. Your writing is saved; please retry.');
+      }
+    }finally{$("askAi").disabled=false;$("askAi").textContent="Explain + draw";}
+  }
+
+  function offerExplanationRetry(instruction){
+    if(!lessonSession)return;
+    lessonSession.topicFinished=false;lessonSession.pendingExplanation=true;lessonSession.pendingRequest=instruction;
+    nextTopicBtn.hidden=false;nextTopicBtn.disabled=false;nextTopicBtn.textContent='Retry explanation →';
+    scheduleBoardSave();
+  }
+
+  async function startLesson(instruction, topicTitle=instruction) {
+    studentWait.cancel();metTerms.clear();lastCheckIn=null;lessonPlan=null;
+    const generation=++lessonGeneration;
+    clearTimeout(autoVisionTimer);
+    if(activeVisionController){try{activeVisionController.abort();}catch{} activeVisionController=null;}
+    stopVoice("Preparing explanation…");
+    freezeVisibleAnimation();
+    if(activeExplainController)activeExplainController.abort();
+    lessonSession={generation,originalInstruction:instruction,chapterTitle:String(topicTitle),
+      topics:[{id:"continuous",title:String(topicTitle),objective:""}],index:0,topicFinished:false};
+    $("visibleTopic").textContent=String(topicTitle);
+    updateLessonUi();
+    // A single direct AI performance. There is no outline request, slide plan,
+    // stage cursor, or second topic waiting behind this board.
+    await teachCurrentTopic();
+  }
+
+  async function askVoiceFollowup(text,{continuation=false,requestedPractice=false,annotation=null,record=true,recognition=null}={}) {
+    const spoken=String(text||"").trim();if(!spoken)return;
+    if(!boardLoaded)return;
+    sessionSignals.clarificationTurns++;
+    const followupEpoch=++followupRequestEpoch;
+    if(/don\'t understand|dont understand|confus|again|slower|what do you mean|why|^idk$|^ok(?:ay)?$|^i don.t know$/i.test(spoken)){adaptiveDelivery.support=Math.min(3,adaptiveDelivery.support+1);adaptiveDelivery.speechRate=Math.max(.86,adaptiveDelivery.speechRate-.04);}else if(/faster|skip/i.test(spoken)){adaptiveDelivery.support=Math.max(0,adaptiveDelivery.support-1);adaptiveDelivery.speechRate=Math.min(1.04,adaptiveDelivery.speechRate+.03);}
+    await interruptTeaching('Preparing the next thought…');
+    if(followupEpoch!==followupRequestEpoch)return;
+    const epoch=++requestEpoch;
+    if(record){showCaption('student',spoken,true);void recordLearnerSignal(requestedPractice?'preference':'utterance',spoken,{confirmed:!recognition,...(recognition?{recognition}:{})});}
+    promptInput.value=spoken;
+    if(!lessonSession){await startLesson(spoken);return;}
+    const generation=lessonSession.generation;
+    const topicIndex=lessonSession.index;
+    const topic=lessonSession.topics[topicIndex];
+    lessonSession.topicFinished=false;
+    nextTopicBtn.hidden=true;
+    stopVoice("Thinking…");
+    if(conversationActivated&&voiceReady&&record)window.parent.postMessage({type:'tutango:voice-ack'},location.origin);
+    freezeVisibleAnimation();
+    if(activeExplainController)activeExplainController.abort();
+    activeExplainController=new AbortController();
+    const pointing=/\b(?:this|that|here|circled|marked|symbol|my (?:writing|work|answer))\b/i.test(spoken);
+    const selected=annotation|| (pointing&&activeBoardSelection&&scene.some(item=>item.id===activeBoardSelection.strokeId)?activeBoardSelection:null);
+    const recentInk=scene.filter(item=>item.author==='user').at(-1);
+    const inspectInk=pointing&&Boolean(recentInk);
+    const lessonContext={...((kiroFeatures.allowContinue||kiroFeatures.responseAdaptation)?{learnerTurnId:crypto.randomUUID()}:{}),chapterTitle:lessonSession.chapterTitle,currentIndex:lessonSession.index,totalTopics:lessonSession.topics.length,currentTopic:topic,spokenFollowup:!continuation,continuation,requestedPractice,coveredGoals:lessonSession.coveredGoals||[],remainingGoals:lessonSession.remainingGoals||[],conversation:conversation.slice(-12),knownTerms:[...metTerms],lastCheckIn,resumeAfterAnswer:Boolean(selected||inspectInk),spokenRecognition:recognition};
+    try{
+      setVisionState("busy",`Answering your question about ${topic.title}…`);
+      await streamTeaching(selected||inspectInk?'annotation_explain':'explain',spoken,{signal:activeExplainController.signal,extra:{lessonContext,annotation:selected},topic,generation,topicIndex});
+    }catch(error){if(error?.name!=="AbortError"){offerExplanationRetry(spoken);setVisionState('bad',/temporarily busy/i.test(error?.message||'')?'The tutor service is temporarily busy. Your writing is saved; try again shortly.':'That explanation could not finish. Your writing is saved; please retry.');}}
+  }
+
+  function beginVoiceQuestion() {
+    if(liveMode)stopLive();
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    interruptTeaching('Listening…');
+    sessionSignals.interruptionCount++;
+    if(!SR){if(voiceStatus)voiceStatus.textContent="Voice input unavailable in this browser";return;}
+    sessionSignals.voiceInterruptions++;
+    stopVoice("Listening…");
+    freezeVisibleAnimation();
+    try{activeRecognition?.abort?.();}catch{}
+    const recognition=new SR();activeRecognition=recognition;
+    recognition.lang="en-IN";recognition.interimResults=true;recognition.continuous=false;recognition.maxAlternatives=1;
+    let finalText="";let interimText='';let failed=false;promptInput.value='';
+    recognition.onstart=()=>{voiceQuestionBtn.classList.add("active");if(voiceStatus)voiceStatus.textContent="Listening…";};
+    recognition.onresult=(event)=>{
+      let interim="";
+      for(let i=event.resultIndex;i<event.results.length;i++){const t=event.results[i][0]?.transcript||"";if(event.results[i].isFinal)finalText+=t;else interim+=t;}
+      promptInput.value=(finalText||interim).trim();
+      interimText=interim;showCaption('student',promptInput.value,false);
+      if(voiceStatus)voiceStatus.textContent=interim?"Hearing you…":"Voice captured";
+    };
+    recognition.onerror=(e)=>{failed=true;if(voiceStatus)voiceStatus.textContent=`Microphone unavailable: ${e.error||"unknown"}. You can type below.`;};
+    recognition.onend=()=>{voiceQuestionBtn.classList.remove("active");activeRecognition=null;const text=finalText.trim()||interimText.trim();if(text&&!failed)askVoiceFollowup(text);else if(!failed&&voiceStatus)voiceStatus.textContent="No speech captured. Try again or type below.";};
+    recognition.start();
+  }
+
+
+  async function askAi() {
+    const instruction=promptInput.value.trim();if(!instruction)return;
+    sessionSignals.explainTurns++;
+    sessionSignals.lastRequestAt=new Date().toISOString();
+    sessionSignals.recentRequests.push(instruction.slice(0,300));
+    if(sessionSignals.recentRequests.length>6)sessionSignals.recentRequests.shift();
+    if(lessonSession)await askVoiceFollowup(instruction);else await startLesson(instruction);
+  }
+
+  // ---------- durable lesson, evidence and annotation integration ----------
+  function scope(){return {subject:studentContext?.subject||'',topic:studentContext?.topic||lessonSession?.chapterTitle||''};}
+  function teachingActive(){return Boolean(currentAnimation||activeAudio||window.speechSynthesis?.speaking||(lessonSession&&!lessonSession.topicFinished));}
+  async function sessionApi(path,body,method='POST'){
+    const response=await tutorFetch('/api/v1/whiteboard/'+path,{method,credentials:'same-origin',headers:{'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok){const error=new Error(data.message||data.error||'Could not save this change');error.status=response.status;throw error;}return data;
+  }
+  function showCaption(speaker,text,remember=false){
+    currentCaption=text||'';$('captionSpeaker').textContent=speaker==='student'?'YOU':'KIRO';$('liveCaption').textContent=currentCaption;$('liveCaption').scrollTop=$('liveCaption').scrollHeight;
+    if(!text)return;
+    if(remember&&conversation.at(-1)?.text!==text){conversation.push({speaker,text,at:new Date().toISOString()});conversation=conversation.slice(-180);renderTranscript();}
+  }
+  function renderTranscript(){
+    const root=$('transcript');root.replaceChildren();
+    for(const item of conversation){const p=document.createElement('p'),b=document.createElement('b');b.textContent=item.speaker==='student'?'You: ':'Kiro: ';p.append(b,document.createTextNode(item.text));root.append(p);}
+    root.scrollTop=root.scrollHeight;
+  }
+  async function waitForReading(text){
+    const epoch=teachingPlaybackRunId;let remaining=Math.max(1600,Math.min(14000,text.split(/\s+/).length*190));
+    while(remaining>0&&epoch===teachingPlaybackRunId){await new Promise(resolve=>setTimeout(resolve,100));if(!lessonPlaybackPaused)remaining-=100;}
+  }
+  async function recordLearnerSignal(kind,text,extra={}){
+    if(!scope().topic)return;
+    pendingSignals.push({id:crypto.randomUUID(),kind,text:String(text).slice(0,3000),task:conversation.filter(item=>item.speaker==='tutor').slice(-2).map(item=>item.text).join('\n').slice(0,3000),assistance:'unknown',confirmed:kind!=='annotation',sourceObjectIds:[],...extra});
+    scheduleBoardSave();return flushSignals();
+  }
+  async function flushSignals(){
+    if(signalFlush)return signalFlush;
+    signalFlush=(async()=>{while(pendingSignals.length){try{await sessionApi('signal',{...scope(),signal:pendingSignals[0]});pendingSignals.shift();writeDraft();}catch{break;}}})().finally(()=>{signalFlush=null;});return signalFlush;
+  }
+  function snapshotSession(){
+    const checkpoint=interruptedCheckpoint||playbackCheckpoint;
+    // Stream waiters and cancellation functions are runtime objects, never saved lesson data.
+    let savedCheckpoint=null;
+    if(checkpoint){const {stream,...data}=checkpoint.data;savedCheckpoint={...checkpoint,data};}
+    return {version:1,...(lessonPlan?{lessonPlan}:{}),scene,height:canvas.height,sceneVersion,lessonSession,conversation,knownTerms:[...metTerms],lastCheckIn,savedNotes,savedAnnotationIds:[...savedAnnotationIds],pendingSignals,selection:activeBoardSelection,signals:{...sessionSignals},checkpoint:savedCheckpoint};
+  }
+  function writeDraft(){
+    if(!boardLoaded||!draftKey)return false;
+    if(studentContext?.vaultHosted){window.parent.postMessage({type:"tutango:whiteboard-draft",state:snapshotSession(),revision:savedRevision},location.origin);return true;}
+    const value=JSON.stringify({revision:savedRevision,scope:scope(),at:Date.now(),state:snapshotSession()});let preserved=false;
+    for(const storage of [sessionStorage,localStorage])try{storage.setItem(draftKey,value);preserved=true;}catch{/* The other store or board download can preserve a full copy. */}
+    return preserved;
+  }
+  function readDraft(){
+    if(studentContext?.vaultHosted)return null;
+    const copies=[];for(const storage of [sessionStorage,localStorage])try{
+      const draft=JSON.parse(storage.getItem(draftKey)||'null');
+      const sameScope=draft?.scope?draft.scope.subject===scope().subject&&draft.scope.topic===scope().topic:draft?.state?.lessonSession?.chapterTitle===scope().topic;
+      if(draft?.state?.version===1&&sameScope)copies.push(draft);
+    }catch{}
+    return copies.sort((a,b)=>(b.at||0)-(a.at||0))[0]||null;
+  }
+  function clearDraft(){if(studentContext?.vaultHosted)return;for(const storage of [sessionStorage,localStorage])try{storage.removeItem(draftKey);}catch{}}
+  function scheduleBoardSave(){
+    if(!boardLoaded||!scope().topic)return;
+    writeDraft();
+    $('saveStatus').textContent=saveConflict?'Your local copy is kept on this device. Another tab has different saved work.':'Saving your board…';
+    clearTimeout(saveTimer);saveTimer=setTimeout(()=>void saveBoard(),700);
+  }
+  async function saveBoard(){
+    if(!boardLoaded||!scope().topic||saveConflict)return false;
+    clearTimeout(saveTimer);
+    saveChain=saveChain.catch(()=>undefined).then(async()=>{
+      if(saveConflict)return false;
+      try{
+        const state=snapshotSession();const serialized=JSON.stringify(state);
+        const data=await sessionApi('state',{...scope(),revision:savedRevision,state},'PUT');
+        savedRevision=data.revision;$('saveStatus').textContent='Board saved';
+        if(JSON.stringify(snapshotSession())===serialized)clearDraft();else writeDraft();
+        return true;
+      }catch(error){
+        if(error.status===409){saveConflict=true;writeDraft();$('saveStatus').textContent='Your local copy is kept on this device. Another tab has different saved work.';}
+        else $('saveStatus').textContent='Not saved yet · keep this tab open or download a board backup';
+        return false;
+      }
+    });return saveChain;
+  }
+  function validSceneObject(item){
+    return item&&typeof item.id==='string'&&['ai','user'].includes(item.author)&&item.bbox&&['x','y','w','h'].every(key=>Number.isFinite(item.bbox[key]))&&Array.isArray(item.strokes)&&item.strokes.length<6000&&item.strokes.every(stroke=>Array.isArray(stroke.points)&&stroke.points.length<40000&&stroke.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+  }
+  async function restoreBoard(){
+    $('saveStatus').textContent='Opening your board…';
+    try{
+      let saved;try{saved=await sessionApi('state?'+new URLSearchParams(scope()),null,'GET');}catch(error){const draft=readDraft();if(!draft)throw error;saved={revision:draft.revision,state:draft.state};}
+      savedRevision=saved.revision||0;
+      let state=saved.state;let recovered=false;
+      const draft=readDraft();
+      if(draft){
+        state=draft.state;recovered=true;
+        if(draft.revision!==savedRevision){
+          if(JSON.stringify(draft.state)===JSON.stringify(saved.state)){state=saved.state;recovered=false;clearDraft();}
+          else{earlierDraft={revision:savedRevision,state:saved.state};savedRevision=draft.revision;saveConflict=true;$('exportEarlierBoard').hidden=false;$('exportEarlierBoard').textContent='Download the other saved copy';}
+        }
+      }
+      if(state?.version===1&&Array.isArray(state.scene)&&state.scene.every(validSceneObject)&&Number.isFinite(state.height)){
+        scene=state.scene.map(restoreTextNotation);canvas.height=Math.max(INITIAL_H,Math.min(MAX_H,state.height));sceneVersion=Number(state.sceneVersion)||0;
+        lessonSession=state.lessonSession?.topics?.length?state.lessonSession:null;
+        if(lessonSession){lessonSession.generation=++lessonGeneration;lessonSession.topicFinished=true;}
+        metTerms=new Set(Array.isArray(state.knownTerms)?state.knownTerms.filter(term=>typeof term==='string'):[]);
+        lastCheckIn=state.lastCheckIn||null;lessonPlan=state.lessonPlan||null;
+        conversation=Array.isArray(state.conversation)?state.conversation.filter(item=>typeof item.text==='string').slice(-180):[];
+        savedNotes=Array.isArray(state.savedNotes)?state.savedNotes:[];savedAnnotationIds=new Set(state.savedAnnotationIds||[]);
+        pendingSignals=Array.isArray(state.pendingSignals)?state.pendingSignals:[];
+        activeBoardSelection=state.selection&&scene.some(item=>item.id===state.selection.strokeId)?state.selection:null;
+        if(state.signals)for(const key of ['completedExplanations','turnsSinceQuestion'])sessionSignals[key]=Number(state.signals[key])||0;
+        interruptedCheckpoint=state.checkpoint?.data?.tutorPerformance?.actions?state.checkpoint:null;
+        $('welcome').hidden=scene.length>0||conversation.length>0;
+        updateLessonUi();render();renderTranscript();
+        if(lessonSession){nextTopicBtn.hidden=false;nextTopicBtn.disabled=false;nextTopicBtn.textContent=interruptedCheckpoint||lessonSession?.pendingExplanation&&!lessonSession?.pendingRequest?'Resume explanation →':lessonSession?.pendingRequest?'Retry explanation →':'Continue learning →';}
+        showCaption('tutor','Welcome back. Your board is right where you left it.');
+      }
+      boardLoaded=true;$('beginLesson').disabled=false;$('saveStatus').textContent=saveConflict?'Your local copy is restored. The other saved copy is available in Saved ideas.':recovered?'Recovered your unsaved work':savedRevision?'Board restored':'Ready for your first idea';
+      void refreshNotes(false);void flushSignals();if(recovered)scheduleBoardSave();
+      if(!lessonSession)setVisionState('','Tap the sound icon to begin. You can write here too.');
+      if(conversationActivated&&voiceReady&&!lessonSession)void startLesson(promptInput.value,scope().topic);
+    }catch(error){$('beginLesson').disabled=true;$('saveStatus').textContent='Your saved board could not be loaded. Reload to retry.';saveConflict=true;setVisionState('bad','Could not open your saved board. Reload to retry, so existing work stays safe.');}
+  }
+  function offerAnnotation(candidate){
+    annotationCandidate=candidate;$('annotationCard').hidden=false;
+    $('annotationHeading').textContent=candidate.confidence>=.85?'You marked an idea':'Check what I read';
+    $('annotationTarget').textContent=candidate.target.label;
+    $('annotationText').value=candidate.note?.text||'';
+  }
+  function showLocalAnnotation(group){
+    activeBoardSelection=null;
+    const shape=detectMarkupShape(group);if(!shape)return;
+    const targets=candidateTargetsFromAnalysis(null).filter(item=>item.id!==group.id&&scene.some(object=>object.id===item.id&&object.author==='ai'));
+    const target=targetForMarkup({...shape,bbox:group.bbox},targets);if(!target)return;
+    const contained=targets.filter(item=>containsBox(group.bbox,item.bbox,18));
+    const certain=['circle','box'].includes(shape.kind)&&!target.ambiguous&&(target.source==='scene-region'||(contained.length===1&&contained[0].id===target.id));
+    const candidate={strokeId:group.id,sceneVersion,confidence:certain?.93:shape.confidence,intent:'important',target:{...target,bbox:toNormalizedBox(target.bbox)}};
+    activeBoardSelection=candidate;
+    if(certain){void saveAnnotation(candidate,'important');}else offerAnnotation(candidate);
+  }
+  function showRecognizedAnnotation(analysis,resolved){
+    const candidate=resolved.actionable[0];
+    if(candidate){
+      const target=scene.find(item=>item.id===candidate.target?.id);const ink=scene.filter(item=>item.author==='user').at(-1);
+      if(!target||!ink)return;
+      offerAnnotation({...candidate,strokeId:ink.id,sceneVersion,confidence:Math.min(candidate.confidence||0,...analysis.items.filter(item=>isAnnotationNoteText(item.content)).map(item=>item.confidence||0))});return;
+    }
+    const handwriting=analysis.items.filter(item=>['text','equation','annotation_note'].includes(item.type)&&item.content&&item.bbox).find(item=>scene.some(group=>group.author==='user'&&overlaps(group.bbox,normalizeBoxAny(item.bbox),8)));
+    if(handwriting){const ink=scene.filter(item=>item.author==='user').at(-1);offerAnnotation({strokeId:ink.id,sceneVersion,confidence:handwriting.confidence||0,intent:'attempt',target:{id:ink.id,label:handwriting.content,bbox:handwriting.bbox},note:{text:handwriting.content}});}
+  }
+  async function saveAnnotation(candidate,category='important'){
+    if(!candidate||candidate.sceneVersion!==sceneVersion){setVisionState('','The board changed. Mark the idea again so I can link it correctly.');return;}
+    const key=candidate.strokeId+':'+candidate.target.id;if(savedAnnotationIds.has(key))return;
+    const b=candidate.target.bbox;const note=annotationCandidate===candidate?$('annotationText').value.trim():'';
+    try{
+      const result=await sessionApi('notes',{...scope(),strokeId:candidate.strokeId,targetId:candidate.target.id,text:candidate.target.label,note,category,bounds:{x:Math.max(0,Math.min(1,b.x)),y:Math.max(0,Math.min(1,b.y)),width:Math.max(.001,Math.min(1,b.w)),height:Math.max(.001,Math.min(1,b.h))}});
+      savedNotes.push(result.annotation);savedAnnotationIds.add(key);$('annotationCard').hidden=true;
+      setVisionState('good',category==='review'?'Saved for review in your notebook.':'Kept in your important notes.');scheduleBoardSave();
+      window.parent.postMessage({type:'tutango:whiteboard-note-saved'},location.origin);
+      void recordLearnerSignal('annotation',note||`Marked for ${category}: ${candidate.target.label}`,{confirmed:true,sourceObjectIds:[candidate.strokeId,candidate.target.id]});
+      if(!$('notebook').hidden)renderNotes();
+    }catch(error){setVisionState('bad','Could not save the note. Your annotation is still on the board.');offerAnnotation(candidate);}
+  }
+  function renderNotes(){
+    $('notesTab').classList.add('active');$('memoryTab').classList.remove('active');$('notebookContent').replaceChildren();
+    $('notebookStatus').textContent=savedNotes.length?'These ideas are also in Highlights & Notes in your library.':'Circle an idea on the board to keep it here.';
+    for(const item of savedNotes){const card=document.createElement('article'),label=document.createElement('small'),p=document.createElement('p'),note=document.createElement('p');label.textContent=item.category;p.textContent=item.selector?.exact||'';note.textContent=item.note||'';card.append(label,p,note);$('notebookContent').append(card);}
+  }
+  async function refreshNotes(display=true){
+    if(display)renderNotes();
+    try{const result=await sessionApi('notes?'+new URLSearchParams(scope()),null,'GET');savedNotes=result.annotations||[];if(display&&!$('notebook').hidden&&$('notesTab').classList.contains('active'))renderNotes();}
+    catch{if(display)$('notebookStatus').textContent='Showing your saved copy. Reopen the notebook when you’re connected to refresh it.';}
+  }
+  async function renderMemory(){
+    $('memoryTab').classList.add('active');$('notesTab').classList.remove('active');$('notebookContent').replaceChildren();$('notebookStatus').textContent='Opening your learning observations…';
+    try{
+      const memory=await sessionApi('memory?'+new URLSearchParams(scope()),null,'GET');
+      $('notebookStatus').textContent='These are tentative observations, not scores. Remove anything that doesn’t fit. Recent words stay available while Kiro reflects in the background.';
+      for(const item of memory.insights.filter(item=>!item.dismissed).reverse()){
+        const card=document.createElement('article'),label=document.createElement('small'),p=document.createElement('p'),help=document.createElement('p'),button=document.createElement('button');
+        label.textContent=item.concept+' · '+item.status;p.textContent=item.observation;help.textContent=item.implication;button.textContent='That doesn’t fit me';button.className='btn';
+        button.onclick=async()=>{try{await sessionApi('memory/'+encodeURIComponent(item.id),scope(),'PATCH');card.remove();}catch{$('notebookStatus').textContent='That change could not be saved. Please try again.';}};
+        card.append(label,p,help);for(const quote of item.quotes||[]){const q=document.createElement('blockquote');q.textContent=quote.exact;card.append(q);}card.append(button);$('notebookContent').append(card);
+      }
+      if(!memory.insights.some(item=>!item.dismissed))for(const item of memory.observations.slice(-5).reverse()){const p=document.createElement('p');p.textContent=item.text;$('notebookContent').append(p);}
+    }catch{$('notebookStatus').textContent='Your observations could not be loaded. Try again.';}
+  }
+  function downloadLesson(){
+    const text=['# '+scope().topic,'',...scene.filter(item=>!item.semantic?.partial).map(item=>item.semantic?.text||item.semantic?.title||'').filter(Boolean),'','## Your saved ideas',...savedNotes.map(item=>'- '+item.selector?.exact+(item.note?' — '+item.note:'')),'','## Conversation',...conversation.map(item=>(item.speaker==='student'?'You: ':'Kiro: ')+item.text)].join('\n\n');
+    const url=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Tutango-'+scope().topic.replace(/[^a-z0-9 -]/gi,'').slice(0,70)+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function downloadBoard(earlier=false){
+    const backup={format:'tutango-whiteboard-backup',version:1,scope:scope(),savedAt:new Date().toISOString(),...(earlier&&earlierDraft?earlierDraft:{revision:savedRevision,state:snapshotSession()})};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Tutango-'+scope().topic.replace(/[^a-z0-9 -]/gi,'').slice(0,70)+(earlier?'-earlier':'')+'-board.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function sendLearnerMessage(){
+    const input=$('learnerMessage'),text=input.value.trim();if(!text)return;input.value='';
+    if(liveMode){showCaption('student',text,true);void recordLearnerSignal('utterance',text);window.parent.postMessage({type:'tutango:live-text',text},location.origin);return;}
+    await askVoiceFollowup(text);
+  }
+
+  function stopLive(message='Live conversation ended. You can keep typing here.'){
+    liveMode=false;liveToolEpoch++;freezeVisibleAnimation();
+    $('liveConversation').setAttribute('aria-pressed','false');$('liveConversation').textContent='Live conversation';
+    window.parent.postMessage({type:'tutango:live-stop'},location.origin);
+    if(message)setVisionState('',message);scheduleBoardSave();
+  }
+  async function handleLiveTool(data){
+    const epoch=liveToolEpoch;let result;
+    try{
+      if(!liveMode)throw new Error('Live conversation is closed.');
+      if(data.name==='read_board')result={scene:compactSceneState(),capabilities:rendererCapabilities(),confirmedNotes:savedNotes.map(item=>({text:item.selector?.exact,note:item.note})),conversation:conversation.slice(-12),remainingGoals:lessonSession?.remainingGoals||[],studentInk:scene.some(item=>item.author==='user')?'Unrecognized ink is not verified work. Ask the learner to use Read my writing when needed.':null};
+      else if(data.name==='draw_on_board'){
+        const json=data.args?.blocksJson;
+        if(typeof json!=='string'||json.length>50000)throw new Error('A board step must be small.');
+        const blocks=JSON.parse(json);
+        if(!Array.isArray(blocks)||!blocks.length||blocks.length>3||blocks.some(b=>!b||!['text','diagram'].includes(b.type)||(b.type==='text'&&(!b.text||String(b.text).length>700))||(b.type==='diagram'&&(!Array.isArray(b.commands)||!b.commands.length||b.commands.length>80))))throw new Error('Use 1–3 valid, compact board blocks.');
+        const {groups}=materializePlan({blocks});
+        if(groups.length!==blocks.length)throw new Error('The board step could not be drawn.');
+        await animateGroupsNaturalAsync(groups,{targetMs:1800});
+        if(epoch!==liveToolEpoch||!liveMode)throw new Error('Drawing interrupted. Read the board again before referring to it.');
+        scheduleBoardSave();result={visible:true,objects:groups.map(g=>({id:g.id,semantic:g.semantic}))};
+      }else throw new Error('Unknown board tool.');
+    }catch(error){result={error:error.message};}
+    window.parent.postMessage({type:'tutango:live-tool-result',id:data.id,result},location.origin);
+  }
+
+  $('beginLesson').disabled=true;
+  $('beginLesson').addEventListener('click',()=>{if(!boardLoaded)return;$('welcome').hidden=true;primeSpeech();void startLesson(promptInput.value,scope().topic);});
+  $('sendMessage').addEventListener('click',()=>void sendLearnerMessage());
+  $('learnerMessage').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();void sendLearnerMessage();}});
+  $('simplerExplanation').addEventListener('click',()=>void askVoiceFollowup('Explain the last idea more slowly, using a simpler concrete example. Show the missing reasoning.'));
+  $('practiceHere').addEventListener('click',()=>void askVoiceFollowup('Give me one short task about the idea we just explored. Let me work on it before showing the answer.',{requestedPractice:true}));
+  $('showTranscript').addEventListener('click',()=>{$('transcript').hidden=!$('transcript').hidden;$('showTranscript').setAttribute('aria-expanded',String(!$('transcript').hidden));$('showTranscript').textContent=$('transcript').hidden?'Conversation':'Hide conversation';});
+  $('openNotebook').addEventListener('click',()=>{$('notebook').hidden=false;$('openNotebook').setAttribute('aria-expanded','true');void refreshNotes();$('closeNotebook').focus();});
+  $('closeNotebook').addEventListener('click',()=>{$('notebook').hidden=true;$('openNotebook').setAttribute('aria-expanded','false');$('openNotebook').focus();});
+  $('notesTab').addEventListener('click',()=>void refreshNotes());$('memoryTab').addEventListener('click',()=>void renderMemory());
+  $('exportNotes').addEventListener('click',downloadLesson);
+  $('exportBoard').addEventListener('click',()=>downloadBoard());
+  $('exportEarlierBoard').addEventListener('click',()=>downloadBoard(true));
+  $('readMyWriting').addEventListener('click',async()=>{await interruptTeaching('Reading your writing…');void analyzeBoard({autoExplain:false});});
+  $('keepAnnotation').addEventListener('click',()=>void saveAnnotation(annotationCandidate,'important'));
+  $('reviewAnnotation').addEventListener('click',()=>void saveAnnotation(annotationCandidate,'review'));
+  $('dismissAnnotation').addEventListener('click',()=>{$('annotationCard').hidden=true;annotationCandidate=null;});
+  $('askAnnotation').addEventListener('click',()=>{
+    const candidate=annotationCandidate;if(!candidate)return;
+    if(candidate.sceneVersion!==sceneVersion){setVisionState('','The board changed. Read your writing again.');return;}
+    const text=$('annotationText').value.trim()||candidate.target.label;
+    $('annotationCard').hidden=true;
+    void recordLearnerSignal(candidate.intent==='attempt'?'attempt':'annotation',text,{confirmed:true,sourceObjectIds:[candidate.strokeId,candidate.target.id]});
+    void askVoiceFollowup(`I marked this part: ${candidate.target.label}. My note or confirmed writing: ${text}. Please explain this particular step and respond to my working.`,{annotation:candidate,record:false});
+  });
+  $('liveConversation').addEventListener('click',()=>{
+    if(liveMode){stopLive();return;}if(!boardLoaded)return;
+    interruptTeaching('Connecting live conversation…');try{activeRecognition?.abort();}catch{}
+    liveMode=true;$('liveConversation').setAttribute('aria-pressed','true');$('liveConversation').textContent='End live';
+    window.parent.postMessage({type:'tutango:live-start'},location.origin);
+  });
+  window.addEventListener('online',()=>{void flushSignals();void saveBoard();});
+  window.addEventListener('pagehide',()=>{writeDraft();stopLive('');try{activeRecognition?.abort();}catch{};stopVoice();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){writeDraft();void saveBoard();}});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){$('notebook').hidden=true;$('openNotebook').setAttribute('aria-expanded','false');$('annotationCard').hidden=true;}});
+
+  // ---------- events ----------
+  $("askAi").addEventListener("click",()=>{askAi().catch(error=>{setVisionState("bad",`Explain failed: ${error?.message||error}. Your board was left unchanged; check the connection and press Explain + draw to retry.`);setBackendState("bad",`Explain failed: ${error?.message||error}`);$("askAi").disabled=false;$("askAi").textContent="Retry Explain + draw";});});
+  promptInput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();askAi();}});
+  nextTopicBtn.addEventListener("click",async()=>{
+    if(!lessonSession)return;
+    if(interruptedCheckpoint){const checkpoint=interruptedCheckpoint;interruptedCheckpoint=null;await renderLessonPlan(checkpoint.data,checkpoint.topic,{append:true,startIndex:checkpoint.index});return;}
+    if(lessonSession.pendingRequest){const request=lessonSession.pendingRequest;lessonSession.pendingRequest=null;await askVoiceFollowup(request,{continuation:true,record:false});return;}
+    if(lessonSession.pendingExplanation){await askVoiceFollowup('Resume the explanation from the last complete thought I actually received. Finish the missing connection before advancing; keep unfinished lesson goals.',{continuation:true,record:false});return;}
+    const remaining=kiroFeatures.lessonPlan&&lessonPlan?TutangoTeachingTurns.remainingLessonGoals(lessonPlan):lessonSession.remainingGoals||[];
+    await askVoiceFollowup(remaining.length?`Continue the next unfinished idea: ${remaining[0]}. Explain the next connected step and why it works, on our existing board. Keep the remaining lesson goals.`:'Work through a different concrete example of this topic, explaining each necessary step and why it works.',{continuation:true,record:false});
+  });
+  pauseVoiceBtn.addEventListener("click",()=>pauseLessonPlayback("Paused • press Resume when ready"));
+  resumeVoiceBtn.addEventListener("click",()=>resumeLessonPlayback());
+  replayVoiceBtn.addEventListener("click",()=>{sessionSignals.replayCount++;adaptiveDelivery.support=Math.min(3,adaptiveDelivery.support+1);adaptiveDelivery.speechRate=Math.max(.86,adaptiveDelivery.speechRate-.03);replaySpokenHistory();});
+  stopVoiceBtn.addEventListener("click",()=>{if(liveMode)stopLive();interruptTeaching('Paused here. Ask a question, or resume when you’re ready.');});
+  voiceEnabledInput.addEventListener("change",()=>{if(!voiceEnabledInput.checked)stopVoice("Voice off");else{if(voiceStatus)voiceStatus.textContent="Voice on";refreshTtsInfo();}});
+  voiceHistorySelect.addEventListener("change",()=>{jumpVoiceBtn.disabled=!voiceHistorySelect.value;});
+  jumpVoiceBtn.addEventListener("click",()=>{const item=spokenSegmentHistory.find(x=>x.id===voiceHistorySelect.value);if(item)playHistoricalSegment(item);});
+  refreshTtsInfo();
+  voiceSelect?.addEventListener("change",()=>{stopVoice("Voice changed");if(voiceStatus)voiceStatus.textContent=voiceSelect.value?`Voice: ${voiceSelect.value}`:"Automatic voice";});
+  voiceQuestionBtn.addEventListener("click",beginVoiceQuestion);
+  $("referenceDemo").addEventListener("click",()=>{
+    const {groups}=materializePlan(localReferencePlan());
+    animateGroups(groups,()=>setVisionState("good","Reference-style demo finished. Write anywhere; the next AI block will avoid your ink."));
+  });
+  $("analyzeNow").addEventListener("click",()=>analyzeBoard());
+  $("markerTool").addEventListener("click",()=>{setTool("marker");$('annotationTools').hidden=true;$('annotationToggle').setAttribute('aria-expanded','false');});
+  $("selectTool").addEventListener("click",()=>setTool("select"));
+  $("eraserTool").addEventListener("click",()=>setTool("eraser"));
+
+  $("undoBtn").addEventListener("click",()=>{
+    if(!history.length)return;
+    if(liveMode)stopLive();interruptTeaching('Undid the last board change.');
+    const prev=JSON.parse(history.pop());scene=prev.scene||[];semanticAnalysis=prev.semanticAnalysis||null;
+    if(!scene.some(item=>item.id===activeBoardSelection?.strokeId)){activeBoardSelection=null;annotationCandidate=null;$('annotationCard').hidden=true;}
+    if(prev.height&&prev.height!==canvas.height)canvas.height=prev.height;
+    sceneVersion++;render();scheduleBoardSave();
+  });
+
+  $("clearBtn").addEventListener("click",()=>{
+    if(liveMode)stopLive();
+    interruptTeaching('Board cleared. Undo restores it.');interruptedCheckpoint=null;playbackCheckpoint=null;
+    stopVoice("Voice stopped");
+    saveHistory();scene=[];reservations=[];semanticAnalysis=null;activeStroke=null;drag=null;
+    currentAnimation=null;cancelAnimationFrame(rafId);sceneVersion++;canvas.height=INITIAL_H;
+    understandingList.innerHTML="";setVisionState("","Board cleared. Undo restores it.");render();scheduleBoardSave();
+  });
+
+  document.querySelectorAll(".swatch").forEach(btn=>btn.addEventListener("click",()=>{
+    userColor=btn.dataset.color||"ink";
+    document.querySelectorAll(".swatch").forEach(x=>x.classList.toggle("active",x===btn));
+  }));
+
+  // Accessible keyboard shortcuts only when the canvas area has focus via click.
+  canvas.tabIndex=0;
+  canvas.addEventListener("keydown",(e)=>{
+    if(e.key.toLowerCase()==="m")setTool("marker");
+    if(e.key.toLowerCase()==="v")setTool("select");
+    if(e.key.toLowerCase()==="e")setTool("eraser");
+  });
+
+  async function probeBackendHealth(){
+    try{
+      const response=await fetch(`/api/health?probe=1&t=${Date.now()}`,{cache:"no-store"});
+      const data=await response.json().catch(()=>({}));
+      const badge=$("buildBadge");
+      if(badge&&data?.buildId)badge.textContent=`Build: ${data.buildId}`;
+      if(response.ok&&data?.omniRouteReachable){
+        setBackendState("good",`AI connected • ${data.resolvedModel||data.requestedModel||"model ready"}.`);
+        return data;
+      }
+      const detail=data?.error||data?.message||`Health HTTP ${response.status}`;
+      setBackendState("bad",`AI backend configuration problem: ${detail}`);
+      return data;
+    }catch(error){
+      setBackendState("bad",`Cannot reach local backend: ${error.message}`);
+      return null;
+    }
+  }
+
+  // Integration hooks for Tutango / a larger tutor app.
+  // Inject the output of the EXISTING evidence-backed Learning Twin/adaptation pipeline;
+  // do not put an API key here. The backend remains responsible for provider credentials.
+  window.AIWhiteboard={
+    getScene:()=>JSON.parse(JSON.stringify(scene)),
+    getCompactScene:()=>JSON.parse(JSON.stringify(compactSceneState())),
+    getSnapshot:()=>snapshotDataUrl(),
+    getUnderstanding:()=>semanticAnalysis?JSON.parse(JSON.stringify(semanticAnalysis)):null,
+    getAnnotations:()=>{
+      const resolved=resolveBoardAnnotations(semanticAnalysis);
+      return JSON.parse(JSON.stringify(resolved.annotations));
+    },
+    explainFocusedAnnotation:()=>maybeExplainActionableAnnotation({force:true}),
+    getCapabilities:()=>JSON.parse(JSON.stringify(rendererCapabilities())),
+    getStudentContext:()=>studentContext?JSON.parse(JSON.stringify(studentContext)):null,
+    getLessonState:()=>lessonSession?JSON.parse(JSON.stringify(lessonSession)):null,
+    setStudentContext:(context)=>{studentContext=context?JSON.parse(JSON.stringify(context)):null;setBackendState("",studentContext?"Personalization context attached. It will be used by the backend on the next AI turn.":"No learner context attached; AI explanations will be generic until one is provided.");},
+    setBackendUrl:(url)=>{if(typeof url==="string"&&url.trim()){backendUrl=url.trim();window.AI_WHITEBOARD_BACKEND_URL=backendUrl;backendFailureUntil=0;setBackendState("","Backend endpoint configured; credentials must remain server-side.");}},
+    explain:(instruction,topicTitle)=>{promptInput.value=String(instruction||"");return startLesson(promptInput.value,topicTitle||promptInput.value);},
+    analyze:()=>analyzeBoard(),
+    nextTopic:()=>nextTopicBtn.click(),
+    speakCurrent:()=>lastNarrationText?speakNarration(lastNarrationText):Promise.resolve(),
+    stopVoice:()=>stopVoice(),
+    addPlan:(plan)=>{const {groups}=materializePlan(plan);animateGroups(groups);},
+    clear:()=>$("clearBtn").click()
+  };
+
+  let activeTutangoScope="";
+  window.addEventListener("message",(event)=>{
+    if(event.origin!==location.origin||event.source!==window.parent)return;
+    const type=event.data?.type;
+
+    if(type==='tutango:voice-bridge-ready'){window.parent.postMessage({type:'tutango:voice-warm'},location.origin);return;}
+    if(type==='tutango:voice-status'){
+      if(event.data.state==='ready'){voiceReady=true;voiceEnabledInput.checked=!soundMuted;if(boardLoaded&&!lessonSession)void startLesson(promptInput.value,scope().topic);else resumeStudentWait();}
+      if(event.data.detail)setVisionState(event.data.state==='error'?'bad':'',event.data.detail);
+      if(event.data.state==='error'){voiceReady=false;voiceEnabledInput.checked=false;$('kiroSound').setAttribute('aria-label','Retry voice conversation');}
+      if(event.data.state==='misfire'&&interruptedCheckpoint)void askVoiceFollowup('Continue from the last words actually delivered. The interruption contained no confirmed learner words; do not infer confusion.',{record:false});
+      return;
+    }
+    if(type==='tutango:voice-seconds'){
+      // Keep the meter until the cancellation acknowledgement. The active job
+      // can already have been removed when its final heard prefix arrives.
+      const delivery=speechDefinitions.get(event.data.id);if(delivery?.turn){const seconds=Number(event.data.seconds)||0;delivery.turn.spokenSeconds+=Math.max(0,seconds-delivery.seconds);delivery.seconds=Math.max(delivery.seconds,seconds);}return;
+    }
+    if(type==='tutango:voice-budget'){
+      const job=deviceSpeechJobs.get(event.data.id);if(job?.turn){job.turn.audioCap=true;freezeVisibleAnimation();}return;
+    }
+    if(type==='tutango:voice-started'){deviceSpeechJobs.get(event.data.id)?.start(Number(event.data.duration)||0);return;}
+    if(type==='tutango:voice-stopped'){voiceStopWaiters.get(event.data.id)?.();return;}
+    if(type==='tutango:voice-progress'){
+      const current=deviceSpeechJobs.has(event.data.id),stopped=stoppedSpeechJobs.has(event.data.id);
+      if(current){
+        showCaption('tutor',String(event.data.text||''));
+        if(activeAudio?.id===event.data.id){
+          const total=deviceSpeechJobs.get(event.data.id).text.trim().split(/\s+/).length;
+          activeAudio.progress=event.data.final?1:String(event.data.text||'').trim().split(/\s+/).filter(Boolean).length/total;
+        }
+        if(tutorFocus)render();
+      }
+      const definitions=speechDefinitions.get(event.data.id);
+      if((current||stopped)&&event.data.text)commitHeardTerms(String(event.data.text),definitions?.terms,definitions?.turn);
+      if((current||stopped)&&event.data.text&&(event.data.final||event.data.interrupted))rememberDelivery(String(event.data.text),{interrupted:Boolean(event.data.interrupted)});
+      if(stopped&&(event.data.final||event.data.interrupted))stoppedSpeechJobs.delete(event.data.id);
+      return;
+    }
+    if(type==='tutango:voice-ended'){deviceSpeechJobs.get(event.data.id)?.finish(event.data.error);return;}
+    if(type==='tutango:kiro-flags'){kiroFeatures=event.data.flags||{};return;}
+    if(type==='tutango:voice-caption'){studentWait.cancel();if(event.data.text)showCaption('student',String(event.data.text));return;}
+    if(type==='tutango:voice-interrupt'){studentWait.cancel();sessionSignals.voiceInterruptions++;sessionSignals.interruptionCount++;interruptTeaching('Listening to you…');return;}
+    if(type==='tutango:voice-metrics'){const metric=event.data.metric||{};if(metric.phase==='input-commit')window.TutangoLatency?.begin('novel',Number.isFinite(metric.monotonicEpochAt)?metric.monotonicEpochAt-performance.timeOrigin:performance.now());else window.TutangoLatency?.voice(metric);return;}
+    if(type==='tutango:voice-utterance'){
+      const words=String(event.data.text||'').trim();if(!words)return;
+      if(annotationCandidate&&!$('annotationCard').hidden){
+        if(/^(?:it says|i wrote|that should (?:say|be))\s+/i.test(words)){
+          const corrected=words.replace(/^(?:it says|i wrote|that should (?:say|be))\s+/i,'').trim().slice(0,3000);
+          annotationCandidate.target.label=corrected;annotationCandidate.note={text:corrected};$('annotationText').value=corrected;$('annotationTarget').textContent=corrected;
+          setVisionState('','Updated what I read. Say “explain this” or “keep this.”');return;
+        }
+        if(/^(?:that(?:’s|'s| is) right|yes|explain this)(?:[.!])?$/i.test(words)){$('askAnnotation').click();return;}
+        if(/^(?:keep|save)(?: this| it)?(?:[.!])?$/i.test(words)){$('keepAnnotation').click();return;}
+        if(/^(?:review(?: this)? later|save for review)(?:[.!])?$/i.test(words)){$('reviewAnnotation').click();return;}
+        if(/^(?:dismiss|ignore|cancel)(?: this| it)?(?:[.!])?$/i.test(words)){$('dismissAnnotation').click();return;}
+      }
+      if(/^(?:please )?(?:mute|be quiet|stop talking)(?: kiro)?[.!]?$/i.test(words)){setKiroMuted(true);return;}
+      if(/^(?:please )?(?:unmute|speak again)(?: kiro)?[.!]?$/i.test(words)){setKiroMuted(false);return;}
+      if(/^(?:please )?(?:read|check|look at) my (?:writing|work|answer)[.!]?$/i.test(words)){void analyzeBoard({autoExplain:false});return;}
+      if(/^(?:please )?undo(?: that)?[.!]?$/i.test(words)){$('undoBtn').click();return;}
+      void askVoiceFollowup(words,{recognition:event.data.recognition||{source:'browser'}});return;
+    }
+    if(type==='tutango:whiteboard-theme'){applyHomeTheme(event.data.theme);return;}
+    if(type==='tutango:live-status'){
+      const {state,detail}=event.data;if(detail){setVisionState(state==='error'?'bad':'',detail);voiceStatus.textContent=detail;}
+      if(state==='off'||state==='error'){liveMode=false;liveToolEpoch++;freezeVisibleAnimation();$('liveConversation').setAttribute('aria-pressed','false');$('liveConversation').textContent='Live conversation';}return;
+    }
+    if(type==='tutango:live-caption'){
+      if(!liveMode)return;const {speaker,text,final}=event.data;showCaption(speaker,String(text||''),Boolean(final));
+      if(final){if(speaker==='student')void recordLearnerSignal('utterance',text);scheduleBoardSave();}return;
+    }
+    if(type==='tutango:live-interrupt'){liveToolEpoch++;freezeVisibleAnimation();setVisionState('','Listening to you…');scheduleBoardSave();return;}
+    if(type==='tutango:live-tool'){void handleLiveTool(event.data);return;}
+    if(type!=="tutango:whiteboard-start")return;
+    const {subject,topic,grade,scopeId}=event.data;
+    applyHomeTheme(event.data.theme);
+    if(typeof event.data.voiceEnabled === "boolean")setKiroMuted(!event.data.voiceEnabled);
+    if(typeof topic!=="string"||!topic.trim()||typeof subject!=="string"||!subject.trim())return;
+    if(activeTutangoScope===scopeId)return;
+    activeTutangoScope=String(scopeId||`${subject}|${topic}`);
+    draftKey='tutango-board-draft:'+activeTutangoScope;
+    studentContext={profile:{grade:Number(grade)||10,language:event.data.language==='hi'?'hi':'en'},subject:subject.trim(),topic:topic.trim(),vaultHosted:Boolean(event.data.vaultHosted),reducedMotion:Boolean(event.data.reducedMotion)};
+    $("visibleTopic").textContent=topic.trim();
+    const request=`Explain ${topic.trim()} in ${subject.trim()} for this student as one continuous, personal whiteboard lesson. Build the understanding from a concrete situation, explain why each step works, and work through a real example. Never divide this into slides, pages, or a checklist.`;
+    promptInput.value=request;
+    void restoreBoard();
+  });
+  $("exitTutor").addEventListener("click",async()=>{
+    $('exitTutor').disabled=true;stopLive('');await interruptTeaching('Saving your place…');
+    const local=writeDraft();
+    let timer;const saved=await Promise.race([saveBoard(),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),2500);})]);clearTimeout(timer);
+    if(!saved&&!local&&boardLoaded)downloadBoard();
+    $('notebook').hidden=true;
+    if(window.parent===window)location.href='/#/learn';else window.parent.postMessage({type:'tutango:whiteboard-exit',saved,recovery:!saved&&local},location.origin);
+  });
+  $("retryLesson").addEventListener("click",()=>{
+    if(lessonSession)void askVoiceFollowup('Explain the last idea in a different way. Use another concrete example and address the reasoning that might be unclear.');else if(boardLoaded&&!saveConflict){$('welcome').hidden=true;void startLesson(promptInput.value,scope().topic);}
+  });
+  window.parent.postMessage({type:"tutango:whiteboard-ready"},location.origin);
+
+
+  function applyHomeTheme(theme){
+    if(!theme?.tokens)return;
+    const names={ink:'text','ink-muted':'muted',primary:'accent','primary-soft':'accent-soft',surface:'panel',canvas:'ui-bg',border:'border',focus:'ux-focus',font:'ux-font'};
+    for(const [key,value] of Object.entries(theme.tokens))if(names[key]&&typeof value==='string')document.documentElement.style.setProperty('--'+names[key],value);
+    document.documentElement.style.colorScheme=theme.dark?'dark':'light';
+    paperColor=theme.tokens.surface|| (theme.dark?'#142039':'#ffffff');
+    document.documentElement.style.setProperty('--board-bg',paperColor);
+    Object.assign(COLORS,TutangoBoardPalette.colors(theme));
+    for(const name of ['green','blue','orange','yellow','red','purple','teal','pink'])document.documentElement.style.setProperty('--ink-'+name,COLORS[name]);
+    render();
+  }
+  function setKiroMuted(muted){
+    studentWait.cancel();
+    soundMuted=muted;voiceEnabledInput.checked=voiceReady&&!muted;
+    $('kiroSound').classList.toggle('is-muted',muted);
+    $('kiroSound').setAttribute('aria-pressed',String(!muted));
+    $('kiroSound').setAttribute('aria-label',muted?'Unmute Kiro':'Mute Kiro');
+    $('kiroSound').title=muted?'Unmute Kiro':'Mute Kiro';
+    window.parent.postMessage({type:'tutango:voice-mute',muted},location.origin);
+    if(muted)stopVoice('Kiro is muted. You can still speak or write.');
+    else resumeStudentWait();
+  }
+  $('kiroSound').addEventListener('click',()=>{
+    if(!boardLoaded)return;
+    if(!conversationActivated||!voiceReady){
+      conversationActivated=true;setKiroMuted(false);
+      setVisionState('','Getting ready to listen…');
+      window.parent.postMessage({type:'tutango:voice-start'},location.origin);
+    }else {
+      setKiroMuted(!soundMuted);
+      if(!soundMuted)window.parent.postMessage({type:'tutango:voice-start'},location.origin);
+    }
+  });
+  const annotationDock=$('annotationDock'),annotationButton=$('annotationToggle');
+  let toolDrag=null;
+  const positionTools=()=>{
+    const rect=annotationDock.getBoundingClientRect();
+    const header=document.querySelector('.topbar').offsetHeight,captions=document.querySelector('.conversation-dock').offsetHeight;
+    const above=rect.top-header-12,below=innerHeight-captions-rect.bottom-12;
+    const showBelow=below>above;
+    annotationDock.classList.toggle('tools-below',showBelow);
+    annotationDock.classList.remove('tools-right');
+    const panel=$('annotationTools'),width=Math.min(280,innerWidth-24);
+    const left=Math.max(12,Math.min(innerWidth-width-12,rect.right-width));
+    Object.assign(panel.style,{left:(left-rect.left)+'px',right:'auto',maxHeight:Math.max(44,(showBelow?below:above)-13)+'px'});
+  };
+  annotationButton.addEventListener('pointerdown',event=>{
+    const rect=annotationDock.getBoundingClientRect();
+    toolDrag={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,moved:false};
+    annotationButton.setPointerCapture(event.pointerId);
+  });
+  annotationButton.addEventListener('pointermove',event=>{
+    if(!toolDrag||toolDrag.id!==event.pointerId)return;
+    const dx=event.clientX-toolDrag.x,dy=event.clientY-toolDrag.y;
+    if(Math.hypot(dx,dy)>6)toolDrag.moved=true;
+    if(!toolDrag.moved)return;
+    const header=document.querySelector('.topbar').offsetHeight;
+    const captions=document.querySelector('.conversation-dock').offsetHeight;
+    const left=Math.max(12,Math.min(innerWidth-64,toolDrag.left+dx));
+    const top=Math.max(header+12,Math.min(innerHeight-captions-64,toolDrag.top+dy));
+    Object.assign(annotationDock.style,{left:left+'px',top:top+'px',right:'auto',bottom:'auto'});positionTools();
+  });
+  annotationButton.addEventListener('pointerup',event=>{
+    if(!toolDrag)return;
+    annotationButton.dataset.dragged=String(toolDrag.moved);
+    annotationButton.releasePointerCapture?.(event.pointerId);toolDrag=null;
+  });
+  annotationButton.addEventListener('click',()=>{
+    if(annotationButton.dataset.dragged==='true'){annotationButton.dataset.dragged='false';return;}
+    const open=$('annotationTools').hidden;positionTools();$('annotationTools').hidden=!open;
+    if(open&&tool==='pan')setTool('marker');
+    annotationButton.setAttribute('aria-expanded',String(open));
+  });
+  window.addEventListener('resize',()=>{
+    if(annotationDock.style.left){
+      const rect=annotationDock.getBoundingClientRect(),header=document.querySelector('.topbar').offsetHeight,captions=document.querySelector('.conversation-dock').offsetHeight;
+      annotationDock.style.left=Math.max(12,Math.min(innerWidth-rect.width-12,rect.left))+'px';
+      annotationDock.style.top=Math.max(header+12,Math.min(innerHeight-captions-rect.height-12,rect.top))+'px';
+    }
+    positionTools();
+  });
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){$('annotationTools').hidden=true;annotationButton.setAttribute('aria-expanded','false');}});
+
+  setBackendState("busy","Checking AI connection…");
+  fetch("/api/v1/whiteboard/health?probe=1",{credentials:"same-origin"})
+    .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||`HTTP ${r.status}`);return d;})
+    .then(d=>setBackendState("good",`AI ready • ${d.resolvedModel||d.requestedModel||"model"} • ${d.apiStyle||"auto"}`))
+    .catch(e=>setBackendState("bad",`AI setup problem: ${e.message}`));
+  if (voiceStatus) voiceStatus.textContent="Finding a voice…";
+  else if(voiceStatus && (window.speechSynthesis?.getVoices?.()||[]).length===0) voiceStatus.textContent="Voice loading…";
+  if (!(window.SpeechRecognition||window.webkitSpeechRecognition)) {
+    voiceQuestionBtn.title="Voice recognition is not supported in this browser. Open Tutango in Chrome or Edge for voice questions.";
+  }
+  boardView=window.TutangoBoardViewport.create(canvas,document.querySelector('.canvas-wrap'),{
+    getMode:()=>tool,onInkStart:beginInk,onInkMove:moveInk,onInkEnd:finishPointer,
+    onInkCancel:()=>{activeStroke=null;drag=null;render();},onResize:render,
+    onZoom:value=>{$('boardZoom').textContent=value+'%';}
+  });
+  $('panTool').addEventListener('click',()=>setTool('pan'));
+  $('zoomIn').addEventListener('click',()=>boardView.setZoom(boardView.zoom*1.2));
+  $('zoomOut').addEventListener('click',()=>boardView.setZoom(boardView.zoom/1.2));
+  $('fitBoard').addEventListener('click',()=>boardView.fit());
+  render();
+})();
+
+</script>
+</body>
+</html>

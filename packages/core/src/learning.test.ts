@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildDailyPlan,
+  cardsForLesson,
+  checkAnswer,
+  createWorkspace,
+  generateQuestions,
+  parseNumber,
+  reviewCard,
+} from "./learning";
+import { lessons } from "./content";
+import { parseWorkspace } from "./validation";
+
+describe("original maths fixtures", () => {
+  it('does not turn a nearby number or overflowed denominator into zero',()=>{expect(checkAnswer('0.000000001','0')).toBe(false);expect(checkAnswer('1/'+ '9'.repeat(400),'0')).toBe(false);expect(parseNumber('1/'+ '9'.repeat(400))).toBe(null);expect(checkAnswer('.5','2/4')).toBe(true);});
+  it.each(lessons.map((l) => [l.id] as const))(
+    "does not repeat an identical item in one practice set: %s",
+    (concept) => {
+      for (let seed = 0; seed < 100; seed++) {
+        const questions = generateQuestions(concept, 20, seed);
+        expect(new Set(questions.map((q) => q.prompt)).size).toBe(20);
+        expect(new Set(questions.map((q) => q.id)).size).toBe(20);
+      }
+    },
+  );
+  it.each(lessons.map((l) => [l.id] as const))(
+    "checks every generated answer independently: %s",
+    (concept) => {
+      for (let seed = 0; seed < 100; seed++)
+        for (const q of generateQuestions(concept, 20, seed)) {
+          const n = q.prompt.match(/\d+/g)!.map(Number);
+          const answer = Number(q.answer);
+          if (concept === "linear-equations")
+            expect(n[0] * answer + n[1]).toBe(n[2]);
+          if (concept === "equivalent-fractions")
+            expect(n[0] * n[2]).toBe(n[1] * answer);
+          if (concept === "quadratic-roots") {
+            expect(answer * answer - n[0] * answer + n[1]).toBe(0);
+            expect(answer).not.toBe(n[2]);
+          }
+        }
+    },
+  );
+  it("verifies the three authored checkpoints", () => {
+    expect(3 ** 2 - 5 * 3 + 6).toBe(
+      Number(lessons[0].beats[4].question!.answer),
+    );
+    expect(2 * 4 + 3).toBe(Number(lessons[1].beats[3].question!.answer));
+    expect(1 / 2).toBe(Number(lessons[2].beats[3].question!.answer) / 8);
+  });
+  it.each([
+    "2,3",
+    "x=4",
+    "0/0",
+    "1/0",
+    "Infinity",
+    "1e999",
+    "",
+    "maybe 4",
+    "9".repeat(400),
+  ])("rejects ambiguous or unsafe numeric parsing: %s", (s) => {
+    expect(parseNumber(s)).toBe(null);
+  });
+  it("accepts exact decimal and rational equivalents", () => {
+    expect(checkAnswer("2/4", "0.5")).toBe(true);
+    expect(checkAnswer("−3", "-3")).toBe(true);
+    expect(checkAnswer("4", "11")).toBe(false);
+  });
+});
+describe("a manageable day and honest revision", () => {
+  it("does not exceed a budget or duplicate existing tasks", () => {
+    const w = createWorkspace();
+    w.profile.dailyMinutes = 15;
+    const tasks = buildDailyPlan(w, "2026-10-01");
+    expect(tasks.reduce((s, t) => s + t.minutes, 0)).toBeLessThanOrEqual(15);
+    w.tasks = tasks;
+    expect(buildDailyPlan(w, "2026-10-01")).toEqual(tasks);
+  });
+  it("preserves an over-budget personal plan without adding more", () => {
+    const w = createWorkspace();
+    w.tasks = [
+      {
+        id: "t",
+        title: "Read",
+        date: "2026-10-01",
+        minutes: 60,
+        done: false,
+        kind: "personal",
+      },
+    ];
+    expect(buildDailyPlan(w, "2026-10-01")).toEqual(w.tasks);
+  });
+  it("schedules Again soon and successful recall later", () => {
+    const now = new Date("2026-10-01T12:00:00Z");
+    const card = cardsForLesson("linear-equations", now)[0];
+    expect(
+      Date.parse(reviewCard(card, "again", now).dueAt) - now.getTime(),
+    ).toBe(600000);
+    expect(reviewCard(card, "good", now).intervalDays).toBe(1);
+    expect(reviewCard(card, "again", now).lapses).toBe(1);
+  });
+  it("accepts a new workspace and rejects malformed imported content", () => {
+    expect(parseWorkspace(createWorkspace())).toEqual(createWorkspace());
+    expect(() =>
+      parseWorkspace({ ...createWorkspace(), cards: [{ dueAt: "never" }] }),
+    ).toThrow(/invalid/);
+    expect(() =>
+      parseWorkspace({
+        ...createWorkspace(),
+        profile: { ...createWorkspace().profile, dailyMinutes: -10 },
+      }),
+    ).toThrow();
+  });
+});

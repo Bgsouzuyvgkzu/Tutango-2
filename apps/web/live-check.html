@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>Tutango integration verification</title>
+<style>body{margin:16px;background:#f8f9f6;color:#263c36;font:14px system-ui}label,button{margin:4px}input,select,button{padding:8px;border:1px solid #bccbc1;border-radius:6px}iframe{width:100%;height:650px;border:1px solid #dce3d7}pre{max-height:350px;overflow:auto;background:#fff;padding:14px}#status{min-height:24px}</style></head>
+<body><h1>Tutango integration verification</h1><p>Developer check using synthetic learner records and a silent virtual input. No physical microphone or real learner profile is used.</p>
+<label>Topic<select id="topic"><option value="physics">Current and the resistor</option><option value="symbol">The 3 Ω symbol</option><option value="fractions">Equivalent fractions</option><option value="division">Sharing twelve between three</option></select></label>
+<label>Language<select id="language"><option value="en">English</option><option value="hi">Hindi</option></select></label>
+<label>Pace<select id="pace"><option value="normal">Steady</option><option value="gentle">Gentle</option></select></label>
+<button id="open">Open live lesson</button><button id="reopen" disabled>Reopen saved board</button>
+<label>Simulated student words<input id="reply" value="idk"></label><button id="reply-button" disabled>Deliver student interruption</button>
+<button id="interrupt-next" disabled>Interrupt the next spoken sentence after 1.2 seconds</button>
+<button id="draw" disabled>Draw test circle with the annotation handlers</button><button id="save-mark" disabled>Save marked symbol</button>
+<button id="refresh">Read saved results</button><p id="status"></p><div id="studio"></div><pre id="report"></pre>
+<script type="module" src="/src/whiteboard/integration-check.ts"></script></body></html>

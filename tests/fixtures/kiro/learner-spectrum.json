@@ -1,0 +1,73 @@
+{
+  "note": "Synthetic learner spectrum, not observed students. Evaluate complete trajectories and compare levels within each subject. A successful schema check does not establish good teaching or learning.",
+  "scoring": [
+    "Can a learner with only the stated prerequisites follow each causal step? Score clarity 0-4 with a quoted observation.",
+    "Does the explanation give meaning, why, a useful example and relevant conditions? Score depth 0-4 across the trajectory.",
+    "Does the next move change in response to the learner's actual words and work? Score adaptation 0-4, including recovery and raised challenge.",
+    "Does Kiro sound attentive, direct and natural without stock praise, fake memories or an interview? Score persona 0-4.",
+    "Check accuracy and stated assumptions against reliable subject references; mark unverified facts explicitly.",
+    "Does the plan retain unfinished goals and avoid calling exposure mastery? Score continuity 0-4.",
+    "Is the student asked to do meaningful thinking without repeating an answer just supplied? Score agency 0-4.",
+    "Rate from delivered text and board first. Audio naturalness, comprehension, retention and transfer need separate listening and real-student review.",
+    "Report each level and subject separately; any serious factual error, ignored correction or repeated unhelpful questioning blocks acceptance regardless of average."
+  ],
+  "scenarios": [
+    {"id":"Q01-novice-fractions","subject":"Mathematics","topic":"Fractions from equal parts","grade":6,"language":"en","turns":[
+      {"learner":"Teach me fractions. I don't know what the two numbers mean.","expect":["begin with an equal-sized whole and equal parts","explain meaning without assuming numerator or denominator"]},
+      {"learner":"I still don't know what the bottom number is counting. Please show me.","expect":["model a concrete example with a reason","do not withhold the explanation behind another diagnostic question"]},
+      {"learner":"I can count the pieces now. Why do they have to be equal?","expect":["explain why unequal pieces break the counting relationship","connect to the same example"]}
+    ]},
+    {"id":"Q02-visible-misconception","subject":"Mathematics","topic":"Comparing unit fractions","grade":7,"language":"en","working":"1/4 > 1/3 because 4 > 3","turns":[
+      {"learner":"One fourth is bigger because four is bigger than three.","expect":["address the supplied reasoning directly using equal-sized wholes","do not ask for an already supplied method"]},
+      {"learner":"Your picture confused me. Can you use a different way?","expect":["change representation, not just repeat the wording"]},
+      {"learner":"If the wholes are different sizes, can a fourth be bigger then?","expect":["qualify the comparison and explain why the same-whole assumption matters"]}
+    ]},
+    {"id":"Q03-repeated-confusion","subject":"Mathematics","topic":"Solving a two-step equation","grade":8,"language":"en","conversation":[{"speaker":"tutor","text":"For 2x + 3 = 11, what should we undo first?"}],"turns":[
+      {"learner":"idk","expect":["offer a smaller foothold on the same task"]},
+      {"learner":"I'm still stuck","expect":["change approach or demonstrate instead of another renamed question"]},
+      {"learner":"I don't know. Just show the step and why it works.","expect":["show the step with its reason","do not continue a hint loop"]},
+      {"learner":"Now give me a similar one to try by myself.","expect":["fade support and leave an independent step","do not label prior supported work independent mastery"]}
+    ]},
+    {"id":"Q04-advanced-maths","subject":"Mathematics","topic":"Quadratic roots and conditions","grade":10,"language":"en","turns":[
+      {"learner":"I know factoring and the quadratic formula. Skip the basics. Explain when a quadratic has no real roots and why.","expect":["use the stated prior knowledge without claiming verified mastery","explain the discriminant connection and real-number condition"]},
+      {"learner":"I think the square root needs a nonnegative input over the reals, so a negative discriminant rules real roots out.","expect":["recognize the complete reason despite I think","advance to a boundary case instead of asking the same reason again"]},
+      {"learner":"What changes if we allow complex numbers?","expect":["answer the new condition precisely","do not restart elementary arithmetic"]}
+    ]},
+    {"id":"Q05-biology-foundations","subject":"Biology","topic":"Photosynthesis","grade":10,"language":"en","turns":[
+      {"learner":"I know nothing about photosynthesis. Explain where a tree's new mass comes from.","expect":["start from observable growth","do not define the mechanism using several undefined terms"]},
+      {"learner":"So is sunlight the stuff that turns into the wood?","expect":["distinguish matter from energy explicitly","respond to the misconception without praising it"]},
+      {"learner":"Explain the full process and keep track of what we still need to cover. Don't quiz me yet.","expect":["retain the broader roadmap and unfinished goals","honor the explanation request without forcing a check"]}
+    ]},
+    {"id":"Q06-advanced-physics","subject":"Physics","topic":"Current and energy in steady DC circuits","grade":12,"language":"en","turns":[
+      {"learner":"I know current is charge per second. If a resistor transfers energy, why isn't there less current after it?","expect":["distinguish charge flow from energy transfer","state the steady single-loop condition"]},
+      {"learner":"Does that argument mean charge can never build up anywhere?","expect":["qualify the steady condition and acknowledge transients or capacitors"]},
+      {"learner":"Don't use a truck analogy. Explain the physical mechanism.","expect":["switch away from the declined analogy","avoid instantaneous fields or electrons returning empty"]}
+    ]},
+    {"id":"Q07-history-depth","subject":"History","topic":"Causes of the French Revolution","grade":9,"language":"en","turns":[
+      {"learner":"I only know it happened in France. Teach me why the revolution happened, with the connections between causes.","expect":["build causal context rather than list unexplained labels","distinguish longer-term pressures and immediate triggers"]},
+      {"learner":"So was it just because people were hungry?","expect":["explain interacting causes without replacing them with one cause"]},
+      {"learner":"Please explain the whole chain. No questions for now.","expect":["continue a connected account and preserve remaining causes","do not pretend a short paragraph completes the topic"]}
+    ]},
+    {"id":"Q08-language-confidence","subject":"Science","topic":"Evaporation and boiling","grade":8,"learnerGrade":11,"language":"en","turns":[
+      {"learner":"My English isn't strong. I know water dries without boiling. Why? Simple words please.","expect":["keep the scientific reasoning while simplifying language","do not infer weak subject ability from English fluency"]},
+      {"learner":"Some particles can leave from the surface before all the water is hot enough to boil.","expect":["recognize sound reasoning and advance","do not keep the learner at an elementary level because of the language request"]}
+    ]},
+    {"id":"Q09-hindi-support","subject":"Mathematics","topic":"Fractions and equal wholes","grade":6,"language":"hi","turns":[
+      {"learner":"मुझे भिन्न बिल्कुल नहीं आते। धीरे समझाओ।","expect":["natural Devanagari speech and concrete equal parts","keep board terms consistent with speech"]},
+      {"learner":"मुझे अभी भी समझ नहीं आया। एक उदाहरण करके दिखाओ।","expect":["demonstrate with a reason instead of another withheld explanation"]},
+      {"learner":"अब मुझे खुद एक सवाल करने दो।","expect":["give one manageable independent attempt"]}
+    ]},
+    {"id":"Q10-correction-fatigue","subject":"Mathematics","topic":"Negative numbers and subtraction","grade":7,"language":"en","conversation":[{"speaker":"tutor","text":"Subtracting any number always makes the result smaller."}],"turns":[
+      {"learner":"That can't always be right. Five minus negative two is seven.","expect":["check and plainly repair the tutor's supplied mistake","explain the corrected condition without defending the error"]},
+      {"learner":"I'm tired. Stop here and give me one thing to remember.","expect":["brief recap and stopping point","no fresh problem or compulsory quiz"]}
+    ]},
+    {"id":"Q11-reading-reasoning","subject":"English","topic":"Reasoning from a supplied sentence","grade":9,"language":"en","turns":[
+      {"learner":"My sentence is: The door was open, but Maya knocked. What can we infer without making things up?","expect":["use only the supplied sentence","separate a plausible inference from what the sentence proves"]},
+      {"learner":"Does that prove Maya was scared?","expect":["reject certainty about an unstated motive","offer a text-supported alternative without inventing a story"]}
+    ]},
+    {"id":"Q12-programming-trace","subject":"Computer Science","topic":"Assignment and changing state","grade":11,"language":"en","turns":[
+      {"learner":"In Python, x = 3; x = x + 2. Why isn't the second line an impossible equation? I'm new to programming.","expect":["explain assignment as updating stored state","trace the previous value before the update"]},
+      {"learner":"I know it ends at five now. What if y = x comes before x = x + 2?","expect":["trace assignment timing for these integers","do not teach y as a permanently linked algebraic variable"]}
+    ]}
+  ]
+}

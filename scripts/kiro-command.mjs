@@ -1,0 +1,14 @@
+import {spawn} from 'node:child_process';
+import {mkdir,writeFile} from 'node:fs/promises';
+const args=process.argv.slice(2),option=name=>args.includes(name)?args[args.indexOf(name)+1]:undefined;
+const out=option('--out'),kind=option('--kind')||'check',flag=option('--flag');
+if(!out||out.includes('..')||/^[a-z]:|^\//i.test(out))throw new Error('Use a new relative output directory.');
+await mkdir(out,{recursive:false});
+const commands={types:'npm run typecheck',check:'npm run check',audit:'npm audit --json',quick:'npm exec vitest run services/api/src/whiteboard/kiro.test.ts services/api/src/whiteboard/live.test.ts packages/core/src/whiteboard/live-reflection.test.ts',browser:'npm run test:e2e'};
+if(!commands[kind])throw new Error('Unknown command kind.');
+const env={...process.env};for(const key of ['KIRO_PROMPT','KIRO_ALLOW_CONTINUE','KIRO_LESSON_PLAN','KIRO_RESPONSE_ADAPTATION','KIRO_ADAPTIVE_SILENCE','KIRO_PRESENTATION','KIRO_LANGUAGE_GUARD','KIRO_CONTEXT_AUDIT'])env[key]=flag==='all'||flag===key?'1':'0';env.KIRO_CONTEXT_SCOPE=flag==='KIRO_CONTEXT_SCOPE'?'minimal':'current';
+const started=Date.now(),child=spawn(commands[kind],{shell:true,env,windowsHide:true});let output='';
+const clean=text=>text.replaceAll(process.cwd(),'<PROJECT_ROOT>').replaceAll(process.cwd().replaceAll('\\','/'),'<PROJECT_ROOT>').replace(/[a-z]:[\\/]Users[\\/][^\r\n"<>]+/gi,'<LOCAL_PATH>').replace(/\/home\/[a-z][^\s"<>]*/gi,'<LOCAL_PATH>');
+for(const pipe of [child.stdout,child.stderr])pipe.on('data',chunk=>{output+=chunk.toString();});
+child.on('error',error=>{output+='\n'+error.code;});
+child.on('close',async code=>{output=clean(output);const testSummary=output.match(/Tests\s+[^\r\n]+/g)||[];await writeFile(out+'/output.log',output,{flag:'wx'});await writeFile(out+'/command.json',JSON.stringify({command:commands[kind],flag:flag||'all-off',exitCode:code,durationMs:Date.now()-started,testSummary},null,2),{flag:'wx'});console.log(JSON.stringify({kind,flag:flag||'all-off',exitCode:code,testSummary}));process.exitCode=code??1;});
