@@ -7,9 +7,10 @@ import {streamLiveTurn} from './live';
 afterEach(()=>vi.unstubAllGlobals());
 
 describe('the owner’s concrete teaching vision without false retry gates',()=>{
- it('integrates concrete reasoning, meaningful diagrams, rephrasing and depth across beats',()=>{
-  for(const phrase of ['small concrete case','WHY the result follows','EVERY PICTURE MUST MEAN SOMETHING','not a fixed','requested depth'])expect(NATURAL_EXPLANATION_POLICY).toContain(phrase);
-  expect(EXPLANATION_STYLE_EXAMPLES).toContain('average speed');expect(EXPLANATION_STYLE_EXAMPLES).toContain('not a general multiplication proof');
+ it('leaves expression and use of the board to the teacher while requiring useful reasoning',()=>{
+  expect(NATURAL_EXPLANATION_POLICY).toContain('wording, register and rhythm are yours to choose');
+  expect(NATURAL_EXPLANATION_POLICY).toContain('If using the board');
+  expect(NATURAL_EXPLANATION_POLICY).not.toContain('words per line');
  });
  it('keeps familiar/explicitly requested technical vocabulary and formal notation valid',()=>{
   const speech='The derivative and integral describe different relationships. At equilibrium, the rates match.';
@@ -53,7 +54,7 @@ describe('the owner’s concrete teaching vision without false retry gates',()=>
   expect(explanationLanguageGuide('en','No quiz, explain in Hinglish.')).toContain('Hinglish requested');
   expect(explanationLanguageGuide('te','Explain in Hinglish.')).toContain('selected te');
   expect(explanationLanguageGuide('en','My name is Rajput.')).toContain('selected en');
-  expect(MULTILINGUAL_EXPLANATION_POLICY).toContain('assessment');
+  expect(MULTILINGUAL_EXPLANATION_POLICY).toContain('task, assistance and unfinished work');
  });
  it('delivers explicitly requested Roman Hinglish through draft AND independent review',async()=>{
   const target=topicTarget('Science','Trapped gas',10),workspace=createWorkspace();workspace.profile.language='hi';

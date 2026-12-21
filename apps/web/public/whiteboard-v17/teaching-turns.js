@@ -127,7 +127,7 @@
       }
       for(const item of actionTerms(action))met.add(termKey(item.term));
     }
-    if(complete&&contract.handoff==='continue'){if(!contract.allowContinue)issues.push('continue is not allowed');if(!actions.length||actions.some(action=>action.kind==='ask'||action.checkIn))issues.push('continue must have teaching only, without ask or checkIn');if(contract.newIdeaCount!==undefined&&contract.newIdeaCount!==1)issues.push('continue requires exactly one declared new idea');}
+    if(complete&&contract.handoff==='continue'){if(!contract.allowContinue)issues.push('continue is not allowed');if(!actions.length||actions.some(action=>action.kind==='ask'||action.checkIn))issues.push('continue must have teaching only, without ask or checkIn');if(!contract.coherent&&contract.newIdeaCount!==undefined&&contract.newIdeaCount!==1)issues.push('continue requires exactly one declared new idea');}
     if(complete&&contract.handoff!=='continue'&&actions.at(-1)?.kind!=='ask')issues.push('every turn ends with one ask and yield');
     if(actions.filter(action=>action.kind==='ask').length>1||actions.slice(0,-1).some(action=>action.kind==='ask'))issues.push('nothing may follow the student check-in');
     // Natural teaching is reviewed semantically. Cosmetic sentence length,

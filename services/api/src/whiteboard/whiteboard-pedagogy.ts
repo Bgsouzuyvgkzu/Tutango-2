@@ -57,7 +57,7 @@ export function inspectTeachingPerformance(actions: TeachingAction[], options: T
       if(!resolve(action.focus))issues.push('focus must refer to one real earlier block or visible scene object');
       if(action.focus.at&&!phraseRange(action.speech,action.focus.at))issues.push('focus at must be a unique phrase actually spoken in this thought');
     }
-    if(sentences.some(sentence=>wordsIn(sentence).length>60))issues.push('a run-on sentence needs rewriting at natural sentence boundaries; do not cut it into word-count fragments');
+    if(!options.coherent&&sentences.some(sentence=>wordsIn(sentence).length>60))issues.push('a run-on sentence needs rewriting at natural sentence boundaries; do not cut it into word-count fragments');
     if(/\\(?:frac|text|begin|sqrt)\b|\*\*|^\s*(?:[-*]\s|#{1,3}\s)/m.test(action.speech))issues.push('speech must be spoken language, not markup or a list read aloud');
     for(const block of blocks){
       if(block.appendTo){
@@ -77,7 +77,7 @@ export function inspectTeachingPerformance(actions: TeachingAction[], options: T
   }
   const speech = actions.map(item => item.speech || '').join(' ');
   const words = speech.trim().split(/\s+/).filter(Boolean).length;
-  if (/\b(?:draw (?:a |the )?connections?|recall this|understand this|use the sentence that mentions|you already (?:know|understand)|as you (?:already )?understood)\b/i.test(speech)) issues.push('generic or presumptuous teaching');
+  if (!options.coherent&&/\b(?:draw (?:a |the )?connections?|recall this|understand this|use the sentence that mentions|you already (?:know|understand)|as you (?:already )?understood)\b/i.test(speech)) issues.push('generic or presumptuous teaching');
   if (options.shortTurn) issues.push(...turnIssues([...(options.priorActions||[]),...actions],options.knownTerms||[],Boolean(options.completeTurn),{scriptLanguage:options.scriptLanguage,studentRequest:options.studentRequest,coherent:options.coherent,limits:options.limits}));
   if (!options.shortTurn && !options.followup && (words < 220 || actions.length < 8)) issues.push('a substantial explanation is missing');
   const asks = actions.filter(item => item.kind === 'ask');

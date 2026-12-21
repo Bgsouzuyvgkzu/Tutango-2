@@ -63,7 +63,7 @@ export async function* streamReviewedPipeline(config:LiveGateway,input:LiveReque
   for(let attempt=0;attempt<2;attempt++){
    controller.signal.throwIfAborted();const reviewStart=performance.now();reviewCalls++;
    const context={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,
-    actualLearnerContext:input.learnerContext,actuallyDelivered:input.lessonContext?.conversation,sources,
+    actualLearnerContext:input.learnerContext,visibleBoard:input.board.objects,actuallyDelivered:input.lessonContext?.conversation,sources,
     lessonPlan:input.lessonPlan,intent:pending.intent,repeatedConfusion:pending.idkCountOnTask,limits,allowContinue:true,actionDefaults:REVIEW_ACTION_DEFAULTS,
     knownTerms:[...known,...newTerms(approved,known)],approvedPrefix:finalAudit?undefined:compactReviewActions(approved),
     actions:compactReviewActions(candidates??approved),proposedCoverage:terminal?.data.lessonPlan,finalAudit,finalBatch,

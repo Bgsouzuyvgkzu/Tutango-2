@@ -10,9 +10,9 @@ Work on Tutango by chatting with Codex from a phone while the home PC is off. Pr
 
 | Source | Verified location or identity | Treatment |
 |---|---|---|
-| Folder open in this chat | `C:/Users/visal/OneDrive/Desktop/Srikar's LAB/OneDrive/Documents/ChatGPT/Tutango` | Preserve independently. React/Vite, Fastify API, encrypted browser vault and Supabase sync. Git history plus many uncommitted and untracked changes; no Git remote configured. |
-| Other app project | `C:/Users/visal/Documents/Codex/2026-08-07/hey-chat-i-want-to-build` | Preserve independently and compare before choosing the main app. Contains source, curriculum, requirements, deployment resources, Git history and uncommitted changes. Express API and a broader learning platform. |
-| Teaching research project | `C:/Users/visal/OneDrive/Desktop/TUTOR PERSONA` | Preserve corpus, provenance, audit results, checkpoints and source-usage constraints. No Git repository reported by the project inventory. |
+| Folder open in this chat | `Tutango` | Preserve independently. React/Vite, Fastify API, encrypted browser vault and Supabase sync. Git history plus many uncommitted and untracked changes; no Git remote configured at the time of inventory. |
+| Other app project | `hey-chat-i-want-to-build` | Preserve independently and compare before choosing the main app. Contains source, curriculum, requirements, deployment resources, Git history and uncommitted changes. Express API and a broader learning platform. |
+| Teaching research project | `TUTOR PERSONA` | Preserve corpus, provenance, audit results, checkpoints and source-usage constraints. No Git repository reported by the project inventory. |
 | Earlier chats | App inventory and thread-reading tools | Relevant history is readable through supported tools. Completeness, older pages and attachment retrieval remain to be audited. |
 | GitHub | Connected account `Bgsouzuyvgkzu`; private `TuTaGo` and `EduDNA` repositories visible | GitHub metadata reports size zero for both. Confirm repository contents and branches before selecting a destination; do not infer upload completeness from metadata. |
 

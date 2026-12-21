@@ -1,0 +1,15 @@
+# Teaching freedom
+
+The product owner clarified that a long list of desirable traits and teaching moves is itself a source of repetitive, predictable AI lessons. The goal is excellent judgment and student learning, with broad boundaries. The reference-teacher research should inform product development and evaluation; it should not become a required runtime sequence or a personality imitation.
+
+The active shared instruction is `TEACHING CHOICES v2` in `services/api/src/whiteboard/teaching-judgment.ts`. It gives the model discretion over approach, voice, depth, wording, examples, sequence and board use, and requires that choices serve the particular learner. Learning, factual integrity, student control, accessibility and trustworthy evidence are the boundaries. No technique catalogue or sample script is injected as teaching instructions.
+
+The modern foreground prompt removes the older-student persona, prescribed openings, concrete-before-formal sequence, fixed note lengths, preferred action/block counts, prescribed 70/140-word pacing targets and timed humor quota. Suggestions from the learner brief are advisory. The modern continuation path no longer requires one declared new idea. The same principle applies to preparation: irrelevant strategy categories may be empty, and the planner receives a planning-specific prompt without the live action wire format.
+
+The reviewer receives the learner's actual selected context and board, and checks the material value of the proposed explanation. It must preserve sound teaching even if another approach would also work. Word-based style hints are retained for offline diagnostic use but no longer supplied to the live segment reviewer. Cosmetic phrase and sentence-length rejections are disabled in the modern validator. Targeted repair should preserve valid wording and method.
+
+The application still has delivery ceilings, valid action/diagram schemas, language support, factual checks, and a real student-task barrier. The legacy prompt-off contract remains available. These are separate from teaching style. The existing handoff mechanism still awaits student input in circumstances documented in the earlier excellence plan; the autonomy/session-director work is not implemented by this change.
+
+Evaluate varied full trajectories for clarity, usefulness, depth, contextual adaptation and independent learning. Do not use phrase matching or the presence of a particular teaching technique as a measure of excellence. Authored-response tests can verify diversity is permitted by software; only live and human evaluation can establish that actual explanations are varied and effective.
+
+Verification: TypeScript and all 358 tests passed (35 files); the shared browser and core turn helper copies match. The measured base modern system prompt decreased from 10,729 to 7,416 characters, including technical renderer instructions. The two paired live probes in `outputs/teaching-freedom-20261130-live` could not deliver teaching; live-model diversity remains unverified.

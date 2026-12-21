@@ -31,15 +31,16 @@ export const KIRO_ACTION_FORMAT = `
 Return a single JSON object with tutorPerformance.actions FIRST, followed by handoff and any planUpdate/taskUpdate.
 JSON only. Stream complete actions promptly, within supplied limits. Omit optional/default fields.
 Action: {id:"unique id",kind:"say|say_write|say_draw|write|draw|ask",speech:"complete spoken thought"}.
-Prefer 2–4 useful actions/two board blocks, never decorative drawing. Optional terms:[{term,meaning:"exact
+Use as many or as few actions and board blocks as needed within limits. Optional terms:[{term,meaning:"exact
 spoken phrase",definedBy:"exact ending phrase"}], or []. knownTerms is vocabulary exposure, not mastery.
 board:{blocks:[...]} only for ink. Text: {type:"text",style:"equation|label|note",text:"useful mark"};
 role:"source_excerpt" requires exact supplied text. Diagram: {type:"diagram",title,commands:[]}.
-Prefer <=12 necessary commands/few labels; use paths for complex outlines. Optional cues use ordered
+Optional reviewBeatEnd:false groups the action with the next; true closes a review group (up to three actions).
+This is delivery metadata, not a lesson structure. Optional cues use ordered
 actual speech phrases; otherwise renderer-paced. focus:{targetId,at} or {actionId,blockIndex:0,at}
 targets real visible/earlier work. appendTo:{targetId} or {actionId,blockIndex:0} adds parts in that diagram's frame.
-One final ask: {id,kind:"ask",speech:"one task within askWords",terms:[],checkIn:{type:"predict|next_step|explain_back",
+If a student response is needed, a final ask: {id,kind:"ask",speech:"one task within askWords",terms:[],checkIn:{type:"predict|next_step|explain_back",
 smallerPrompt:"ONE easier move <=14 words"}}. No new ink/term. handoff:"await_answer"; nothing follows the ask.
 Teaching rhetorical questions require rhetorical:true and are not student tasks. If allowContinue and no
-task is needed, use handoff:"continue",newIdeaCount:1, no checkIn. Retain unfinished lesson coverage.
+task is needed, use handoff:"continue", no checkIn. Retain unfinished lesson coverage.
 `;

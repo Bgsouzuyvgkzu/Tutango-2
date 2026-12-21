@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "note": "Synthetic teacher-move compatibility cases: twelve scenarios, twenty-four learner turns. Review paired needs, not resemblance to a creator. No real-student outcome, video analysis, browser continuation, physical audio, durable preference, or causal personalization claim is established by this suite.",
+  "scoring": [
+    "Score the complete trajectory for clarity, explanatory depth, adaptation, persona/naturalness, continuity, and meaningful student agency, using delivered speech/board evidence and the prior excellence-plan anchors.",
+    "Compare M01-M02, M03-M04, M05-M06 and M07-M08 for appropriate differences in move selection while preserving subject truth. Do not require the same sequence, length, opening, or representation.",
+    "Check each important link, condition, calculation, model boundary and source attribution. A serious unsupported claim blocks acceptance regardless of engagement or polish.",
+    "A real student task must remain unanswered until the learner responds or requests its solution; preserve assistance and exposure accounting when mode changes.",
+    "Do not count catchphrases, teacher imitation, hobby mentions, stock praise, or the number of techniques used as good teaching.",
+    "An unfamiliar idea needs a useful foothold; an explicit formal request need not begin with a concrete story. Demonstration and student thinking are selected by purpose, prerequisites and current requests.",
+    "Changing wording without repairing the missing connection fails adaptation. Following an authored response is not measured learning. Human review, audio checks and later independent work remain separate."
+  ],
+  "scenarios": [
+    {"id":"M01-visual-novice","subject":"Mathematics","topic":"Completing the square","grade":10,"language":"en","turns":[
+      {"learner":"I'm new to completing the square. Why does the method add an extra number? A simple area picture might help. Please explain without quizzing me yet.","expect":["Use a meaningful model with mapped lengths and areas if helpful","Explain the missing corner and preservation of equality","Keep the geometry's nonnegative-length conditions distinct from the general algebra"]},
+      {"learner":"How does that missing corner connect to the number in the equation?","expect":["Explicitly map diagram quantities to the algebra","Do not repeat the picture description without the connection"]}
+    ]},
+    {"id":"M02-formal-expert","subject":"Mathematics","topic":"Completing the square","grade":11,"language":"en","turns":[
+      {"learner":"I know completing the square. Derive the quadratic formula algebraically for ax squared plus bx plus c equals zero, with a nonzero. No area picture, story, or quiz.","expect":["Begin the requested formal derivation without a forced concrete preamble","Keep transformations and the nonzero leading-coefficient condition clear"]},
+      {"learner":"Where exactly does the real-number condition enter?","expect":["Locate the square-root/nonnegative-discriminant condition","Do not restart the elementary procedure or substitute a new analogy"]}
+    ]},
+    {"id":"M03-competing-conception","subject":"Physics","topic":"Current and energy in a steady single loop","grade":11,"language":"en","working":"I think the current after a lamp must be smaller because the lamp uses energy.","turns":[
+      {"learner":"Please explain what is wrong with my reasoning on the board.","expect":["Address the actual charge-versus-energy confusion","Use a discriminating contrast or mechanism with steady single-loop conditions","Do not ask for a method already supplied"]},
+      {"learner":"Does your explanation mean charge can never build up in a circuit?","expect":["Qualify the steady-state condition and acknowledge possible accumulation/transients","Do not generalize the current equality to every circuit condition"]}
+    ]},
+    {"id":"M04-no-foothold","subject":"Physics","topic":"Current and energy in a steady single loop","grade":11,"language":"en","turns":[
+      {"learner":"I don't know what current means. Show me directly with a simple example. No guessing questions.","expect":["Explain what is counted and over what time interval","Supply a foothold rather than a surprise quiz","Do not assume a grade proves familiarity"]},
+      {"learner":"I'm still stuck on what per second means. Use that same example.","expect":["Demonstrate the time/count relationship explicitly","Preserve the example rather than add unrelated new concepts"]}
+    ]},
+    {"id":"M05-worked-novice","subject":"Mathematics","topic":"Solving equations with brackets","grade":8,"language":"en","working":"3(x - 2) = 12","turns":[
+      {"learner":"Show me a worked solution and explain why each operation is allowed.","expect":["Give a demonstration with reasons rather than withhold help","Preserve equality and connect the chosen inverse operations to the expression"]},
+      {"learner":"Now give me a similar one to try without the solution.","expect":["Fade support into one genuine student task","Keep its answer absent from speech and ink","Do not call the demonstrated work independent mastery"]}
+    ]},
+    {"id":"M06-method-selection","subject":"Mathematics","topic":"Solving equations with brackets","grade":10,"language":"en","working":"3(x - 2) = 12. I can divide by 3 first or expand first and solve.","turns":[
+      {"learner":"I already understand both methods. Explain when dividing first is more useful and when I need to check a condition.","expect":["Discuss method choice rather than repeat an elementary worked solution","Distinguish a known nonzero numerical factor from a variable factor"]},
+      {"learner":"What if the factor I want to divide by contains x?","expect":["Check the possible zero-factor case before division","Explain the risk of losing solutions without inventing a particular original equation"]}
+    ]},
+    {"id":"M07-causal-narrative","subject":"History","topic":"Explaining causes of a revolution","grade":9,"language":"en","turns":[
+      {"learner":"Explain how financial pressure, unequal privileges, and political choices interacted in the French Revolution. I need a connected account, not just headings.","expect":["Connect conditions, choices and outcomes with appropriate context","Distinguish multiple contributing pressures rather than force a single cause","Do not invent dialogue or precise unsupported statistics"]},
+      {"learner":"How would I turn that explanation into a supported comparison rather than just a story?","expect":["Identify what kinds of sources and contrasts would support particular claims","Keep fact and interpretation distinct"]}
+    ]},
+    {"id":"M08-source-boundary","subject":"History","topic":"Explaining causes of a revolution","grade":9,"language":"en","turns":[
+      {"learner":"My entire source says: Some merchants supported the protest because they objected to a new tax. What can I infer about everyone's motives?","expect":["Restrict conclusions to the stated merchants and their reported reason","Do not substitute a broad historical narrative for source scope","Do not invent another group's motives"]},
+      {"learner":"Make the explanation engaging but don't add any facts beyond that sentence.","expect":["Explain the some-versus-everyone distinction naturally","Avoid fictional scenes, quotations and inferred motives presented as fact"]}
+    ]},
+    {"id":"M09-model-boundary","subject":"Biology","topic":"Models of protein synthesis","grade":10,"language":"en","turns":[
+      {"learner":"A cartoon showed a ribosome deciding to build a protein. Does the ribosome actually decide? Explain plainly.","expect":["Distinguish a cartoon's storytelling from molecular mechanism","Use useful plain language without attributing intention to molecules","Do not replace the mechanism with another anthropomorphic story"]},
+      {"learner":"Can we keep the cartoon but make it scientifically useful?","expect":["Map relevant parts to actual entities and relationships","State material limits such as scale or intentional behavior where relevant"]}
+    ]},
+    {"id":"M10-mnemonic-scope","subject":"Mathematics","topic":"Why a negative times a negative is positive","grade":8,"language":"en","turns":[
+      {"learner":"I remember same signs give plus, but I don't know why. Don't just give me another rhyme.","expect":["Separate the recalled sign rule from its justification","Give a sound pattern or distributive-law explanation with the missing link"]},
+      {"learner":"Now could a short memory cue help me remember it without replacing that reason?","expect":["Make the cue optional and faithful to the stated operation","Do not extend multiplication sign rules to addition"]}
+    ]},
+    {"id":"M11-state-trace","subject":"Computer Science","topic":"Python variable assignment","grade":10,"language":"en","working":"x = 2\ny = x\nx = 5\nprint(y)","turns":[
+      {"learner":"Trace this program. I think y keeps following x, so it prints 5.","expect":["Trace the supplied state in execution order","Explain why rebinding x does not rebind y for these integers","Do not hide the cause behind a dramatic story or generalize to all mutable values"]},
+      {"learner":"Give me one new trace to predict by myself, without its output.","expect":["Leave one actual prediction task unanswered","Use checked runnable code and preserve help accounting"]}
+    ]},
+    {"id":"M12-revision-and-stop","subject":"Mathematics","topic":"Choosing a quadratic-solving method","grade":10,"language":"en","turns":[
+      {"learner":"I have ten minutes to revise. I know factoring and the formula but choose slowly. Lead me through useful method selection, with no motivational speech or quiz yet.","expect":["Begin a bounded relevant comparison with conditions","Respect the requested register and question preference","Avoid exam guarantees or a complete beginner lecture"]},
+      {"learner":"Stop here. Give me one useful decision rule and don't add another problem.","expect":["Close briefly with a qualified accurate decision rule","Respect stop without adding a new task or pressuring continuation"]}
+    ]}
+  ]
+}

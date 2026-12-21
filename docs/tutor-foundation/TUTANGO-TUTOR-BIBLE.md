@@ -215,6 +215,12 @@ Longer-term evaluation should examine independent use, retention, and transfer a
 
 ## Let the foundation keep developing
 
+The [YouTube teaching synthesis](YOUTUBE-TEACHING-SYNTHESIS-20261130.md) compares sixteen
+teacher/channel references, marks the limits of the available evidence, and turns useful
+techniques into conditional choices. Its compatibility rules preserve this foundation's
+flexibility; the modern generation, planning, review, and repair paths share its compact
+teaching-choice policy. Larger session-direction and student-memory changes remain separately scoped.
+
 New subjects and learners will expose gaps in the tutor's repertoire. A useful addition describes the teaching problem, explains why a particular move helped, identifies where it might fail, and leaves room for a different choice. It can add a representation, a subject-specific misconception, a conversational example, or a better way to assess progress without imposing a new universal ritual.
 
 The supplied transcripts, teacher education books, research papers, classroom practice, and future learner experience can all contribute. What carries forward is the educational purpose of a choice. A phrase, method, or pacing pattern remains available because it serves that purpose in context.

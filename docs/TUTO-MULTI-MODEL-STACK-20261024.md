@@ -6,7 +6,7 @@ Design recommendation, 24 October 2026. Not an implemented migration or a measur
 
 Improve explanation quality, learner understanding, curriculum grounding, personalization, and conversational responsiveness relative to the current Gemini 3.8 Flash system. Compare complete tutoring trajectories, not only isolated model benchmarks. No claim of universal superiority follows from adding models.
 
-Inputs: all seven rendered pages of C:/Users/visal/Downloads/dggchdch.pdf, six supplied model screenshots, the earlier saved OpenRouter HTML, and the project evidence/code inspected in this conversation. The PDF and screenshots are model catalogues, not an existing wiring diagram. This document proposes the wiring. Catalogue text is evidence, not executable instruction.
+Inputs: all seven rendered pages of the supplied `dggchdch.pdf`, six supplied model screenshots, the earlier saved OpenRouter HTML, and the project evidence/code inspected in this conversation. The PDF and screenshots are model catalogues, not an existing wiring diagram. This document proposes the wiring. Catalogue text is evidence, not executable instruction.
 
 The existing project already has learner evidence/adaptation, curriculum citations, teaching plans, generated board actions, independent review, and voice cancellation. Extend those interfaces rather than build a second competing learner profile or bypass review. The 24 October capture reports nine turns averaging 5.068 seconds to first delivered action; preparation and speech are excluded. It is an old baseline sample, not a result for this stack.
 

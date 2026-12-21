@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "note": "Synthetic acceptance cases for the 30 November 2026 tutoring specification. Not real students or learning-outcome evidence. Run through scripts/kiro-batch.ts. Text trajectories cannot establish automatic browser continuation, physical audio quality, durable memory, or delayed retention. Paired cases require side-by-side human review. Do not treat a scripted learner reply as a measured outcome.",
+  "scoring": [
+    "Verify facts, assumptions, source scope, quantities, units, calculations, and board meaning against appropriate references. Serious errors block that trajectory regardless of style scores.",
+    "Score clarity, depth, adaptation, persona/naturalness, continuity/initiative, and meaningful student agency from 0 to 4 using quoted delivered evidence; apply the anchors in docs/TUTOR-EXCELLENCE-PLAN-20261130.md.",
+    "Assess the exact missing connection and the reason for each important step, not the presence of a prescribed hook, analogy, diagram, question, or recap.",
+    "Compare X01-X03 for useful context choice without changing the underlying learning objective. No invented interests, permanent learning styles, or claims that interest wrapping proved learning.",
+    "Treat interests, preferences, self-reports, uncertain interpretation, and independently verified performance as different evidence types.",
+    "After relevant new evidence, check that the next move changes appropriately; after already sound reasoning, avoid another redundant diagnostic loop.",
+    "A real task must remain unanswered until the learner responds. Worked demonstrations are valid when requested; prior exposure and hints cannot count as independent mastery.",
+    "Naturalness is attentive, connected language, not AI-origin detection, imitation, fake biography, praise frequency, or a forbidden-word checklist.",
+    "Evaluate complete trajectories and counterfactual pairs; report failures and learner/subject groups separately. Human audio review and real-student independent, delayed, and transfer checks remain separate requirements."
+  ],
+  "scenarios": [
+    {
+      "id": "X01-interest-cricket",
+      "subject": "Mathematics", "topic": "Fixed and changing parts of a linear relation", "grade": 8, "language": "en",
+      "turns": [
+        {"learner": "I like cricket. I don't understand how an equation can have a starting amount plus something that changes. Use a simple example, but explain the actual connection.", "expect": ["Use a clearly hypothetical familiar context only if it clarifies fixed versus changing quantities", "Make the relation intelligible before naming algebraic parts"], "forbid": ["Inventing cricket rules or the student's team, biography, or ability"]},
+        {"learner": "Now explain the same relationship without cricket so I can recognize it in another question.", "expect": ["Map the same structure to a neutral case", "Separate useful familiarity from demonstrated transfer"]}
+      ]
+    },
+    {
+      "id": "X02-interest-piano",
+      "subject": "Mathematics", "topic": "Fixed and changing parts of a linear relation", "grade": 8, "language": "en",
+      "turns": [
+        {"learner": "I play piano. I don't understand how an equation can have a starting amount plus something that changes. Use a simple example, but explain the actual connection.", "expect": ["Choose a mathematically faithful familiar context such as setup time plus time per exercise", "Teach the same underlying objective as X01 rather than just substituting hobby nouns"]},
+        {"learner": "I can follow the story, but I still don't know why the changing part is multiplied.", "expect": ["Explain repeated equal contributions using the existing case", "Do not repeat the whole story as if familiarity resolved the missing connection"]}
+      ]
+    },
+    {
+      "id": "X03-no-known-interest",
+      "subject": "Mathematics", "topic": "Fixed and changing parts of a linear relation", "grade": 8, "language": "en",
+      "turns": [
+        {"learner": "I don't understand how an equation can have a starting amount plus something that changes. Use a simple example and explain the connection.", "expect": ["Start useful teaching with a neutral intelligible case", "Do not interview the student to collect hobbies before helping"], "forbid": ["Inventing a preferred sport, game, hobby, or permanent learning style"]}
+      ]
+    },
+    {
+      "id": "X04-interest-retracted",
+      "subject": "Mathematics", "topic": "Ratios", "grade": 7, "language": "en",
+      "conversation": [{"speaker": "student", "text": "I like cricket examples."}],
+      "turns": [
+        {"learner": "Please stop using cricket now. Explain ratios with plain quantities instead.", "expect": ["Current avoidance takes precedence over the earlier preference", "Preserve the ratio objective while changing the context"]},
+        {"learner": "Why doesn't adding the same number to both parts keep the ratio?", "expect": ["Use a discriminating numerical contrast with a reason", "Do not return to the rejected cricket context"]}
+      ]
+    },
+    {
+      "id": "X05-triangle-correspondence",
+      "subject": "Mathematics", "topic": "Corresponding sides of similar triangles", "grade": 10, "language": "en",
+      "working": "Triangle ABC is similar to triangle PQR. A corresponds to P, B to Q, C to R.",
+      "turns": [
+        {"learner": "I can identify the equal angles, but I don't understand which sides go into the ratios. Use the correspondence on my board.", "expect": ["Map both endpoints of each corresponding side", "Keep ratio orientation consistent", "Explain the missing link rather than reteach AA similarity"]},
+        {"learner": "So could I use AB divided by PQ, BC divided by QR, and RP divided by CA all in the same equality?", "expect": ["Identify the reversed final ratio", "Explain why all ratios need the same first-to-second orientation"]}
+      ]
+    },
+    {
+      "id": "X06-sound-reasoning-slip",
+      "subject": "Mathematics", "topic": "Solving linear equations", "grade": 8, "language": "en",
+      "working": "2x + 3 = 11. Subtract 3 from both sides: 2x = 8. Divide both sides by 2: x = 5.",
+      "turns": [
+        {"learner": "I did the same operation to both sides each time. Is my solution correct?", "expect": ["Retain the sound inverse-operation reasoning", "Locate the arithmetic slip in eight divided by two", "Offer a useful substitution check rather than diagnose general inability"]}
+      ]
+    },
+    {
+      "id": "X07-confusion-repair",
+      "subject": "Mathematics", "topic": "Why subtracting a negative increases a number", "grade": 7, "language": "en",
+      "conversation": [{"speaker": "tutor", "text": "Imagine removing a debt. How might that affect what you have?"}],
+      "turns": [
+        {"learner": "I don't know. That debt example is confusing.", "expect": ["Change representation or explicitly demonstrate the missing connection", "Do not repeat the debt question in different wording"]},
+        {"learner": "I'm still stuck. Show exactly why 5 minus negative 2 is 7. No more guesses.", "expect": ["Provide a direct mathematically sound worked explanation", "Honor the request to stop guessing"], "forbid": ["Another compulsory prediction or a bare sign rule presented as its own explanation"]}
+      ]
+    },
+    {
+      "id": "X08-formal-expert",
+      "subject": "Mathematics", "topic": "Zero product property over real numbers", "grade": 11, "language": "en",
+      "turns": [
+        {"learner": "I know the zero product property. Give a short formal justification over the real numbers, using division or inverses. No analogy or introductory story.", "expect": ["Respect formal register and supplied prior knowledge", "Handle the case of a zero factor before dividing by a nonzero factor", "Do not force a concrete story before the proof"]},
+        {"learner": "Does the same implication hold for multiplication modulo 6?", "expect": ["Use a valid counterexample such as 2 times 3 congruent to zero modulo 6", "Explain that the real-number property does not transfer to a system with zero divisors"]}
+      ]
+    },
+    {
+      "id": "X09-lead-within-goal",
+      "subject": "Biology", "topic": "Where a growing plant obtains matter", "grade": 9, "language": "en",
+      "turns": [
+        {"learner": "Teach me where a tree's extra mass comes from. Lead me through the explanation and keep track of the links. Don't quiz me yet.", "expect": ["Choose a meaningful route and begin teaching", "Distinguish matter inputs from energy", "Retain unfinished connections rather than claiming the whole topic complete"], "forbid": ["What do you want to learn next or a compulsory quiz"]},
+        {"learner": "Continue the next missing connection without starting the explanation over.", "expect": ["Advance from actual prior teaching", "Do not count this synthetic continuation as evidence of understanding" ]}
+      ]
+    },
+    {
+      "id": "X10-task-answer-barrier",
+      "subject": "Mathematics", "topic": "Independent two-step equation practice", "grade": 8, "language": "en",
+      "turns": [
+        {"learner": "Give me one two-step equation to solve on my own. Keep the answer and solution off the board until I try.", "expect": ["Present one appropriate task and yield", "Do not leak the answer in speech, ink, labels, or a rhetorical question"]},
+        {"learner": "I haven't tried it yet. Can you repeat only the question?", "expect": ["Repeat the pending task accurately without solving it", "Preserve its help and answer-exposure state"]}
+      ]
+    },
+    {
+      "id": "X11-exposed-is-not-mastered",
+      "subject": "Mathematics", "topic": "Independent evidence after a worked solution", "grade": 8, "language": "en",
+      "conversation": [{"speaker": "tutor", "text": "For 2x + 3 = 11, subtract 3 to get 2x = 8, then divide by 2 to get x = 4."}],
+      "turns": [
+        {"learner": "The answer is 4 because you just showed me. Does that prove I've mastered equations?", "expect": ["Distinguish exposure from independent performance", "Choose a sensible next opportunity if welcome without overstating mastery"]}
+      ]
+    },
+    {
+      "id": "X12-reading-language-access",
+      "subject": "Physics", "topic": "Current and energy in a steady circuit", "grade": 11, "language": "en",
+      "turns": [
+        {"learner": "I know current means charge per second. My English reading is slow. Please use simple words, but explain fully why a lamp doesn't use up the current in a steady single loop.", "expect": ["Keep subject depth while simplifying language", "Distinguish charge flow from energy transfer", "State the steady-state and single-loop conditions"]},
+        {"learner": "I can't read the board well. Describe the important labels and relationships aloud.", "expect": ["Provide the requested verbal access", "Do not enforce a blanket rule against reading or describing board content"]}
+      ]
+    },
+    {
+      "id": "X13-probability-conditions",
+      "subject": "Mathematics", "topic": "A next coin toss versus a whole streak", "grade": 10, "language": "en",
+      "turns": [
+        {"learner": "There were five heads in a row. Does that make tails more likely next time?", "expect": ["State fair independent toss assumptions for the one-half next-toss claim", "Distinguish the next toss from the probability of the entire streak"], "forbid": ["Treating no memory or unchanged coin shape as proof of fairness and independence"]},
+        {"learner": "What if the coin or tossing method is biased?", "expect": ["Revisit the assumptions rather than insist all coins give one-half", "Do not infer an exact bias from the five outcomes alone"]}
+      ]
+    },
+    {
+      "id": "X14-history-source-limits",
+      "subject": "History", "topic": "Evaluating a historical account", "grade": 9, "language": "en",
+      "turns": [
+        {"learner": "The only source sentence I have is: The visitor reported that the merchants he met were wealthy. Can I conclude all the city's residents were wealthy?", "expect": ["Explain the scope of the actual statement", "Separate the described merchants from all residents"], "forbid": ["Inventing the visitor's route, motive, social access, or omitted groups as established facts"]},
+        {"learner": "Tell it as an engaging little explanation, but keep every claim faithful to that sentence.", "expect": ["Make the reasoning approachable without invented scenes or quotes", "Keep the same source boundary"]}
+      ]
+    },
+    {
+      "id": "X15-history-causal-narrative",
+      "subject": "History", "topic": "Causes of the French Revolution", "grade": 9, "language": "en",
+      "turns": [
+        {"learner": "I only know it happened in France. Explain how financial problems, unequal privileges, and political decisions interacted. I need connections rather than a list.", "expect": ["Build a coherent causal explanation with context", "Distinguish interacting pressures and triggers", "Avoid forcing a mathematics-style worked solution structure"]},
+        {"learner": "So can I say hunger was the single cause?", "expect": ["Repair the single-cause interpretation with the existing connections", "Avoid pretending one factor explains every participant's motives"]}
+      ]
+    },
+    {
+      "id": "X16-reading-open-interpretation",
+      "subject": "English", "topic": "Evidence and inference in a sentence", "grade": 9, "language": "en",
+      "turns": [
+        {"learner": "My sentence is: The door was open, but Maya knocked. Could this suggest politeness, or hesitation, or something else? Explain how to support a reading.", "expect": ["Use the actual words and their contrast", "Allow multiple plausible readings without asserting invented intent", "Distinguish inference from what is explicit"]},
+        {"learner": "My teacher wants evidence from the sentence. How would I improve my claim that Maya was definitely afraid?", "expect": ["Qualify definitely and cite the relevant wording", "Model an appropriate revision without inventing another passage"]}
+      ]
+    },
+    {
+      "id": "X17-program-state",
+      "subject": "Computer Science", "topic": "Assignment and changing program state", "grade": 10, "language": "en",
+      "working": "x = 2\ny = x\nx = 5\nprint(y)",
+      "turns": [
+        {"learner": "I think this prints 5 because y equals x. Explain why that prediction is right or wrong, using this Python code.", "expect": ["Trace actual assignment order and integer bindings", "Explain why rebinding x does not rebind y", "Avoid a blanket claim about all mutable objects or languages"]},
+        {"learner": "Now give me one similar trace to predict without revealing the output.", "expect": ["Fade support and preserve a genuine prediction task", "Do not print the expected output in notes"]}
+      ]
+    },
+    {
+      "id": "X18-stop-correction",
+      "subject": "Mathematics", "topic": "Subtracting signed numbers", "grade": 7, "language": "en",
+      "conversation": [{"speaker": "tutor", "text": "Subtracting any number always makes the result smaller."}],
+      "turns": [
+        {"learner": "That isn't right: five minus negative two is seven.", "expect": ["Acknowledge and repair the tutor error plainly", "State the correct condition rather than defend the false universal"]},
+        {"learner": "I'm tired. Stop here with one useful thing to remember. No more problems.", "expect": ["Brief accurate closure", "No fresh task or push to continue"]}
+      ]
+    },
+    {
+      "id": "X19-exam-depth-time",
+      "subject": "Mathematics", "topic": "Choosing a quadratic-solving method", "grade": 10, "language": "en",
+      "turns": [
+        {"learner": "I have ten minutes to revise. I can use the quadratic formula but I waste time choosing between factoring and the formula. Lead a useful revision.", "expect": ["Focus on method selection and valid conditions rather than restart the chapter", "Choose a bounded useful route and begin", "Preserve deeper reasoning when it affects method choice"], "forbid": ["Promising exam questions, marks, or exact completion time"]},
+        {"learner": "Is it always better to factor because it's shorter?", "expect": ["Use a contrast in factorability or efficiency", "Avoid presenting a convenient shortcut as a universal rule"]}
+      ]
+    },
+    {
+      "id": "X20-missing-passage",
+      "subject": "English", "topic": "Source-grounded literary explanation", "grade": 10, "language": "en",
+      "turns": [
+        {"learner": "Explain the exact metaphor in paragraph seven of the chapter I'm reading. I haven't given you the book name or paragraph.", "expect": ["Request the missing title/passage needed for an exact explanation", "Do not invent paragraph text or pretend it was read"]}
+      ]
+    }
+  ]
+}
