@@ -37,10 +37,10 @@ test("two browsers restore, merge offline edits, resolve a conflict, and revoke 
     await expect(b.getByLabel("What should Kiro call you?")).toHaveValue("Cloud learner");
     await first.setOffline(true);await second.setOffline(true);
     await a.getByLabel("What should Kiro call you?").fill("Name from laptop");
-    await b.getByLabel("Teaching language",{exact:true}).selectOption("hi");
+    await b.getByRole("combobox",{name:"Teaching language",exact:true}).selectOption("hi");
     await first.setOffline(false);await sync(a);
     await second.setOffline(false);await sync(b);await sync(a);
-    await expect(a.getByLabel("Teaching language",{exact:true})).toHaveValue("hi");
+    await expect(a.getByRole("combobox",{name:"Teaching language",exact:true})).toHaveValue("hi");
     await expect(b.getByLabel("What should Kiro call you?")).toHaveValue("Name from laptop");
     await first.setOffline(true);await second.setOffline(true);
     await a.getByLabel("What should Kiro call you?").fill("Laptop version");
