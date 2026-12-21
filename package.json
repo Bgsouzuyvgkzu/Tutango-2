@@ -22,6 +22,7 @@
     "kiro:scenarios": "node --env-file-if-exists=.env --import tsx scripts/kiro-batch.ts",
     "kiro:quality": "node --env-file-if-exists=.env --import tsx scripts/kiro-batch.ts --suite tests/fixtures/kiro/learner-spectrum.json",
     "kiro:explanation-probes": "node --import tsx scripts/kiro-explanation-probes.ts",
+    "kiro:trajectory-probes": "node --import tsx scripts/kiro-trajectory-probes.ts",
     "kiro:fixtures": "node --import tsx scripts/kiro-fixtures.ts"
   },
   "devDependencies": {

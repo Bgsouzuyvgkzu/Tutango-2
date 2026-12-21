@@ -29,6 +29,7 @@ jobs:
       - run: npm run test:e2e
       - run: npm run test:cloud
       - run: npm run kiro:explanation-probes -- --out outputs/ci-explanation-probes
+      - run: npm run kiro:trajectory-probes -- --out outputs/ci-trajectory-probes
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -37,4 +38,5 @@ jobs:
             playwright-report/
             test-results/
             outputs/ci-explanation-probes/
+            outputs/ci-trajectory-probes/
           if-no-files-found: ignore

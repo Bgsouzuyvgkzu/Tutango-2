@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "note": "Hand-authored two-turn protocol trajectories. These are synthetic software fixtures, not provider-quality, human-review, or learner-outcome evidence.",
+  "scenarios": [
+    {
+      "id": "math-correspondence",
+      "subject": "Mathematics",
+      "topic": "Corresponding sides of similar triangles",
+      "grade": 10,
+      "language": "en",
+      "working": "Triangle ABC is similar to triangle PQR. A corresponds to P, B to Q, C to R.",
+      "turns": [
+        {
+          "learner": "Just explain how the correspondence tells me which sides belong in the same ratio. No quiz.",
+          "action": {
+            "id": "math-1",
+            "kind": "say",
+            "speech": "Match both endpoints: AB joins A and B, so it corresponds to PQ, which joins P and Q. In the same way, BC matches QR and CA matches RP.",
+            "terms": []
+          },
+          "expect": [
+            "AB",
+            "PQ",
+            "BC",
+            "QR",
+            "CA",
+            "RP"
+          ],
+          "forbid": [
+            "AA proves"
+          ]
+        },
+        {
+          "learner": "Just explain why AB over PQ, BC over QR, and RP over CA cannot all be one equality.",
+          "action": {
+            "id": "math-2",
+            "kind": "say",
+            "speech": "The first two ratios compare the first triangle with the second, but RP over CA reverses that direction. Use CA over RP so every numerator comes from the first triangle.",
+            "terms": []
+          },
+          "expect": [
+            "reverses",
+            "CA over RP",
+            "every numerator"
+          ],
+          "forbid": [
+            "new theorem"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history-source-scope",
+      "subject": "History",
+      "topic": "Evaluating a historical account",
+      "grade": 9,
+      "language": "en",
+      "turns": [
+        {
+          "learner": "The only source says: The visitor reported that the merchants he met were wealthy. Just explain whether that proves every resident was wealthy.",
+          "action": {
+            "id": "history-1",
+            "kind": "say",
+            "speech": "It does not prove that. The sentence reports only the merchants this visitor met, so its evidence does not cover every resident of the city.",
+            "terms": []
+          },
+          "expect": [
+            "does not prove",
+            "merchants this visitor met",
+            "every resident"
+          ],
+          "forbid": [
+            "route",
+            "motive",
+            "poor neighbourhood"
+          ]
+        },
+        {
+          "learner": "Just make that reasoning engaging without inventing anything outside the sentence.",
+          "action": {
+            "id": "history-2",
+            "kind": "say",
+            "speech": "Picture the claim as a small window, not the whole city: it shows the merchants named in the report. The window can support a claim about those meetings, but not a claim about everyone.",
+            "terms": []
+          },
+          "expect": [
+            "small window",
+            "those meetings",
+            "not a claim about everyone"
+          ],
+          "forbid": [
+            "disguised",
+            "palace",
+            "market district"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "english-supported-inference",
+      "subject": "English",
+      "topic": "Evidence and inference in a sentence",
+      "grade": 9,
+      "language": "en",
+      "turns": [
+        {
+          "learner": "My sentence is: The door was open, but Maya knocked. Just explain how it can support more than one reading.",
+          "action": {
+            "id": "english-1",
+            "kind": "say_write",
+            "speech": "The word “but” highlights a contrast: the open door made entry possible, while Maya still chose to knock. That choice can support politeness or hesitation, but the sentence does not settle which one.",
+            "terms": [],
+            "board": {
+              "blocks": [
+                {
+                  "type": "text",
+                  "role": "source_excerpt",
+                  "text": "The door was open, but Maya knocked.",
+                  "cue": {
+                    "startAt": "The word",
+                    "finishBy": "chose to knock"
+                  }
+                }
+              ]
+            }
+          },
+          "expect": [
+            "contrast",
+            "politeness or hesitation",
+            "does not settle"
+          ],
+          "forbid": [
+            "definitely afraid"
+          ],
+          "sourceExcerpt": "The door was open, but Maya knocked."
+        },
+        {
+          "learner": "Just explain how I should revise the claim that Maya was definitely afraid.",
+          "action": {
+            "id": "english-2",
+            "kind": "say",
+            "speech": "Replace “definitely afraid” with “may have hesitated.” Then point to the contrast between the open door and her choice to knock as evidence, while admitting that politeness also fits.",
+            "terms": []
+          },
+          "expect": [
+            "may have hesitated",
+            "as evidence",
+            "politeness also fits"
+          ],
+          "forbid": [
+            "author intended"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hindi-fraction-meaning",
+      "subject": "Mathematics",
+      "topic": "Equivalent fractions",
+      "grade": 7,
+      "language": "hi",
+      "turns": [
+        {
+          "learner": "मुझे समझ नहीं आता कि एक बटा दो और दो बटा चार बराबर कैसे हो सकते हैं। बस कारण समझाओ, सवाल मत पूछो।",
+          "action": {
+            "id": "hindi-1",
+            "kind": "say",
+            "speech": "दोनों में पूरी चीज़ का आधा हिस्सा लिया गया है। टुकड़ों की संख्या बदली है, लेकिन चुनी हुई कुल मात्रा नहीं बदली।",
+            "terms": []
+          },
+          "expect": [
+            "आधा हिस्सा",
+            "टुकड़ों की संख्या",
+            "कुल मात्रा"
+          ],
+          "forbid": [
+            "सही कहा"
+          ]
+        },
+        {
+          "learner": "अब बस यह समझाओ कि हर और अंश दोनों को एक ही संख्या से गुणा करना क्यों ठीक है।",
+          "action": {
+            "id": "hindi-2",
+            "kind": "say",
+            "speech": "हर पुराने टुकड़े को उतने ही छोटे बराबर टुकड़ों में बाँटा जाता है, और चुने हुए टुकड़े भी उसी अनुपात में बढ़ते हैं। इसलिए पूरी चीज़ का चुना हुआ हिस्सा वही रहता है।",
+            "terms": []
+          },
+          "expect": [
+            "बराबर टुकड़ों",
+            "उसी अनुपात",
+            "हिस्सा वही रहता"
+          ],
+          "forbid": [
+            "बस नियम याद"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "program-state-trace",
+      "subject": "Computer Science",
+      "topic": "Assignment and changing program state",
+      "grade": 10,
+      "language": "en",
+      "working": "x = 2\ny = x\nx = 5\nprint(y)",
+      "turns": [
+        {
+          "learner": "Just explain why this Python code prints 2 rather than 5.",
+          "action": {
+            "id": "code-1",
+            "kind": "say",
+            "speech": "Python runs these assignments in order. When y equals x runs, y receives the value 2; changing x to 5 later does not go back and change y.",
+            "terms": []
+          },
+          "expect": [
+            "in order",
+            "y receives the value 2",
+            "does not go back"
+          ],
+          "forbid": [
+            "all objects behave"
+          ]
+        },
+        {
+          "learner": "Just give me the next connection: when would changing one name affect what another name sees?",
+          "action": {
+            "id": "code-2",
+            "kind": "say",
+            "speech": "That can happen when both names refer to the same mutable object and the object itself is changed. It is different from rebinding x to a new integer, so the exact operation and value type matter.",
+            "terms": []
+          },
+          "expect": [
+            "same mutable object",
+            "different from rebinding",
+            "operation and value type"
+          ],
+          "forbid": [
+            "always changes"
+          ]
+        }
+      ]
+    }
+  ]
+}
