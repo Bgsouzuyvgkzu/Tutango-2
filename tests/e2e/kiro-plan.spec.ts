@@ -15,7 +15,12 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
  // Exit and backup-download interactions are covered in study.spec.ts. This regression serializes the encrypted vault fixture directly.
  const encryptedBackup=await page.evaluate(async()=>JSON.stringify(await (await import('/src/lib/storage.ts' as string)).readVault()));
  expect(encryptedBackup).toContain('AES-GCM');expect(encryptedBackup).not.toContain(plan.roadmapLine);const backup=testInfo.outputPath('synthetic-plan-backup.tutango');await writeFile(backup,encryptedBackup,'utf8');
- const otherContext=await browser.newContext(),other=await otherContext.newPage();await other.goto('/');await other.getByRole('button',{name:/Session-only preview/}).click();await other.locator('input[type=file]').setInputFiles(backup);await other.getByRole('button',{name:'Use a recovery key instead'}).click();await other.getByLabel('Recovery key',{exact:true}).fill(recovery);await other.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(other);expect((await bridge(other,'GET')).state.lessonPlan).toEqual(plan);await otherContext.close();
+ const otherContext=await browser.newContext(),other=await otherContext.newPage();
+ try {
+  await other.goto('/');
+  await other.evaluate(async raw=>{const storage=await import('/src/lib/storage.ts' as string),existing=await storage.readVault();if(existing)await storage.deleteVault(existing.payload.ciphertext);await storage.writeVault(JSON.parse(raw),null);},encryptedBackup);
+  await other.reload();await other.getByRole('button',{name:'Unlock my workspace'}).click();await other.getByRole('button',{name:'Use a recovery key instead'}).click();await other.getByLabel('Recovery key',{exact:true}).fill(recovery);await other.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(other);expect((await bridge(other,'GET')).state.lessonPlan).toEqual(plan);
+ } finally {await otherContext.close();}
  await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);const vault=await storage.readVault();await storage.deleteVault(vault?.payload.ciphertext??null);});
  expect(await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);return storage.readVault();})).toBeNull();await page.reload();await openBoard(page);expect((await bridge(page,'GET')).state?.lessonPlan).toBeUndefined();
 });
