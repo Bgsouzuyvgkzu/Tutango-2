@@ -10,7 +10,7 @@ if(!args.includes('--out')||!out||out.includes('..')||/^[/\\]|^[a-z]:/i.test(out
 await mkdir(out,{recursive:false});
 const fixturePath='tests/fixtures/kiro/authored-trajectories.json';
 const fixtureText=await readFile(fixturePath,'utf8'),suite=JSON.parse(fixtureText);
-const response=(document:unknown)=>new Response('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify(document)}}]})+'\\n\\ndata: [DONE]\\n\\n',{headers:{'content-type':'text/event-stream'}});
+const response=(document:unknown)=>new Response('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify(document)}}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
 const results:any[]=[];
 const originalFetch=globalThis.fetch;
 try{
@@ -54,6 +54,6 @@ try{
 const coverage={scenarios:suite.scenarios.length,turns:results.length,subjects:[...new Set(suite.scenarios.map((scenario:any)=>scenario.subject))].sort(),languages:[...new Set(suite.scenarios.map((scenario:any)=>scenario.language))].sort()};
 const record={synthetic:true,authoredProviderReplay:true,realLearners:false,humanSemanticReview:'not-performed',learningOutcomes:'not-measured',fixture:{path:fixturePath,sha256:createHash('sha256').update(fixtureText).digest('hex'),version:suite.version},coverage,results};
 await writeFile(out+'/results.json',JSON.stringify(record,null,2),{flag:'wx'});
-await writeFile(out+'/summary.md','# Authored trajectory replay\\n\\nSynthetic software evidence only. No live provider, human semantic review, audio review, or learner outcome was measured.\\n\\n| Scenario | Turn | Subject | Language | Pass |\\n|---|---:|---|---|---|\\n'+results.map(row=>`| ${row.scenario} | ${row.turn} | ${row.subject} | ${row.language} | ${row.pass} |`).join('\\n')+'\\n',{flag:'wx'});
+await writeFile(out+'/summary.md','# Authored trajectory replay\n\nSynthetic software evidence only. No live provider, human semantic review, audio review, or learner outcome was measured.\n\n| Scenario | Turn | Subject | Language | Pass |\n|---|---:|---|---|---|\n'+results.map(row=>`| ${row.scenario} | ${row.turn} | ${row.subject} | ${row.language} | ${row.pass} |`).join('\n')+'\n',{flag:'wx'});
 console.info(JSON.stringify({...coverage,passed:results.filter(row=>row.pass).length,failed:results.filter(row=>!row.pass).map(row=>row.scenario+'-t'+row.turn)}));
 if(results.some(row=>!row.pass))process.exitCode=1;
