@@ -32,7 +32,7 @@ async function replay(subject:string,topic:string,instruction:string,action:any)
   return new Response('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
  };
  let failed=false;
- try{for await(const event of streamLiveTurn({baseUrl:'http://127.0.0.1:20128/v1',apiKey:'synthetic-probe',model:'authored-replay',turnState:newKiroTurnState(),kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,contextScope:'current'}},input,new AbortController().signal))events.push(event);}catch{failed=true;}finally{globalThis.fetch=realFetch;}
+ try{for await(const event of streamLiveTurn({baseUrl:'http://127.0.0.1:20128/v1',apiKey:'synthetic-probe',model:'authored-replay',qualityReview:false,turnState:newKiroTurnState(),kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,contextScope:'current'}},input,new AbortController().signal))events.push(event);}catch{failed=true;}finally{globalThis.fetch=realFetch;}
  return {failed,requests:requests.length,context:JSON.parse(requests[0]?.messages[1].content??'{}'),actions:events.filter(event=>event.event==='action').map(event=>event.data.action)};
 }
 const circuit={id:'physical-reason',kind:'say',speech:'In this steady loop, charge does not keep collecting inside the resistor. The current stays equal on both sides.',terms:[]};
