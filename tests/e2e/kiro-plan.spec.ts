@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {topicTarget} from '@tutango/core';
+import {writeFile} from 'node:fs/promises';
 test.use({trace:'off',video:'off',screenshot:'off'});
 const target=topicTarget('Mathematics','Plan persistence verification',10);
 const plan={topicId:target.id,roadmapLine:'A picture, then a reason.',createdTurn:1,revision:1,beats:[{id:1,idea:'A picture',status:'current'},{id:2,idea:'A reason',status:'todo'},{id:3,idea:'Try one',status:'todo'}]};
@@ -11,11 +12,10 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
  await page.getByLabel('Your passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await page.getByLabel('Confirm passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await page.getByRole('button',{name:'Create encrypted vault'}).click();const recovery=await page.locator('.recovery-key').innerText();await page.getByRole('button',{name:'I’ve saved my recovery key'}).click();
  await openBoard(page);const current=await bridge(page,'GET');await bridge(page,'PUT',{revision:current.revision,state:{...(current.state??{version:1,scene:[],height:840}),lessonPlan:plan}});
  await page.reload();await page.getByRole('button',{name:'Unlock my workspace'}).click();await page.getByLabel('Your passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await page.getByRole('button',{name:'Unlock workspace',exact:true}).click();await expect(page.frameLocator('iframe').locator('#board')).toBeVisible();expect((await bridge(page,'GET')).state.lessonPlan).toEqual(plan);
- // Lesson exit is covered independently in study.spec.ts. Keep this regression focused on encrypted plan persistence.
- await page.evaluate(()=>{location.hash='#/learn';});
- const settings=page.getByRole('button',{name:'Settings & privacy',exact:true}).first();await expect(settings).toBeVisible();await settings.click();
- const exportBackup=page.getByRole('button',{name:'Export encrypted backup',exact:true});await expect(exportBackup).toBeVisible();const downloadEvent=page.waitForEvent('download');await exportBackup.click();const backup=testInfo.outputPath('synthetic-plan-backup.tutango');await(await downloadEvent).saveAs(backup);
+ // Exit and backup-download interactions are covered in study.spec.ts. This regression serializes the encrypted vault fixture directly.
+ const encryptedBackup=await page.evaluate(async()=>JSON.stringify(await (await import('/src/lib/storage.ts' as string)).readVault()));
+ expect(encryptedBackup).toContain('AES-GCM');expect(encryptedBackup).not.toContain(plan.roadmapLine);const backup=testInfo.outputPath('synthetic-plan-backup.tutango');await writeFile(backup,encryptedBackup,'utf8');
  const otherContext=await browser.newContext(),other=await otherContext.newPage();await other.goto('/');await other.getByRole('button',{name:/Session-only preview/}).click();await other.locator('input[type=file]').setInputFiles(backup);await other.getByRole('button',{name:'Use a recovery key instead'}).click();await other.getByLabel('Recovery key',{exact:true}).fill(recovery);await other.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(other);expect((await bridge(other,'GET')).state.lessonPlan).toEqual(plan);await otherContext.close();
- await page.getByRole('button',{name:'Delete local workspace',exact:true}).click();await page.getByLabel('Type DELETE to confirm').fill('DELETE');await page.getByRole('dialog').getByRole('button',{name:'Delete local workspace',exact:true}).click();
+ await page.evaluate(()=>{location.hash='#/learn';});const settings=page.getByRole('button',{name:'Settings & privacy',exact:true}).first();await expect(settings).toBeVisible();await settings.click();await page.getByRole('button',{name:'Delete local workspace',exact:true}).click();await page.getByLabel('Type DELETE to confirm').fill('DELETE');await page.getByRole('dialog').getByRole('button',{name:'Delete local workspace',exact:true}).click();
  expect(await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);return storage.readVault();})).toBeNull();await openBoard(page);expect((await bridge(page,'GET')).state?.lessonPlan).toBeUndefined();
 });
