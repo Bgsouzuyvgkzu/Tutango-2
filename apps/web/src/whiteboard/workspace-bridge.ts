@@ -159,7 +159,15 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
       const path = url.pathname.slice('/api/v1/whiteboard/'.length), method = message.method;
       const body = message.body ? JSON.parse(message.body) as Record<string, unknown> : {};
       if (!['GET', 'POST', 'PUT', 'PATCH'].includes(method)) throw new Error('Unsupported board operation.');
-      if (path === 'ai/stream' || path === 'ai') {
+      if(path==='director'){
+        if(method!=='POST')throw new Error('Unsupported director update.');
+        const active=await connect();controller.signal.throwIfAborted();
+        const response=await fetch(api('/api/tutor/director-state'),{method:'POST',headers:{'content-type':'application/json',Authorization:`Bearer ${active.token}`},signal:controller.signal,
+          body:JSON.stringify({...body,grantId:active.id})});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(data.error??'Session delivery state was not acknowledged.');
+        post({type:'tutango:host-response',id,status:200,data});
+      }else if (path === 'ai/stream' || path === 'ai') {
         preparationController?.abort();
         clearTimeout(reviewTimer);reviewController?.abort();
         if (method !== 'POST') throw new Error('Unsupported teaching request.');
@@ -206,3 +214,4 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
     void grant?.then(revoke).catch(() => {});
   };
 }
+
