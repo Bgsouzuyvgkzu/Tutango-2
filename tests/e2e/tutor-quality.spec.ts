@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('Continue learning follows unfinished lesson steps through the real host and renderer',async({page})=>{
+test('one automatic continuation follows the unfinished lesson plan through the real host and renderer',async({page})=>{
  test.setTimeout(60000);
  const errors:string[]=[],requests:any[]=[];
  page.on('pageerror',error=>errors.push(error.message));
@@ -29,10 +29,8 @@ test('Continue learning follows unfinished lesson steps through the real host an
   (document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;
   await (window as any).AIWhiteboard.explain('Explain fractions without a quiz.');
  });
- await expect(board.locator('#nextTopic')).toHaveText('Continue learning →');
+ await expect.poll(()=>requests.length,{timeout:10000}).toBe(2);
  await expect(board.locator('#saveStatus')).toHaveText('Board saved');
- await board.locator('#nextTopic').click();
- await expect.poll(()=>requests.length).toBe(2);
  expect(requests[1].instruction).toContain('Why it works: Compare the pieces');
  expect(requests[1].instruction).toContain('Keep the remaining lesson goals');
  expect(requests[1].lessonPlan.beats[1].steps[1].status).toBe('current');
