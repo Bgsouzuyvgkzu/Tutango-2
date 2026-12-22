@@ -2393,7 +2393,7 @@ kbd {
     automaticContinuationUsed=true;
     await Promise.resolve();
     const current=sessionDirector.current();
-    if(!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex||document.visibilityState==='hidden'||!navigator.onLine||lessonPlaybackPaused||current.floor!=='tutor'||current.pendingTaskId)return;
+    if(!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex||document.visibilityState==='hidden'||!navigator.onLine||lessonPlaybackPaused||current.floor!=='tutor'||current.pendingTaskId||current.revision!==acknowledged.revision||current.deliveredPrefixRevision!==acknowledged.deliveredPrefixRevision)return;
     const remaining=kiroFeatures.lessonPlan&&lessonPlan?TutangoTeachingTurns.remainingLessonGoals(lessonPlan):lessonSession.remainingGoals||[];
     const instruction=remaining.length?`Continue the next unfinished idea: ${remaining[0]}. Explain one connected step and why it works, on our existing board. Keep the remaining lesson goals.`:'Work through one different concrete example of this topic, explaining the necessary step and why it works.';
     void askVoiceFollowup(instruction,{continuation:true,record:false});
