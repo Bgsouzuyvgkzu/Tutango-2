@@ -183,8 +183,9 @@ test('visible pause preserves the heard prefix and resumes coordinated speech an
  });
  const frame=await openBoard(page,directorStates),board=page.frameLocator('iframe');
  await page.emulateMedia({reducedMotion:'no-preference'});
- await frame.evaluate(()=>{(document.getElementById('voiceEnabled') as HTMLInputElement).checked=true;});
  await page.evaluate(()=>{const iframe=document.querySelector('iframe') as HTMLIFrameElement;iframe.contentWindow?.postMessage({type:'tutango:voice-status',state:'ready'},location.origin);});
+ await frame.locator('#kiroSound').click();
+ await expect.poll(()=>frame.evaluate(()=>(document.getElementById('voiceEnabled') as HTMLInputElement).checked)).toBe(true);
  await frame.evaluate(()=>(window as any).AIWhiteboard.explain('Compare these two cases without changing the system boundary.'));
  await expect(board.getByRole('button',{name:'Pause Kiro'})).toBeVisible();
  await expect(board.locator('#liveCaption')).toContainText('Keep the system boundary fixed');
