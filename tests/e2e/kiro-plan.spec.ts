@@ -16,12 +16,13 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
  // Exit and backup-download interactions are covered in study.spec.ts. This regression serializes the encrypted vault fixture directly.
  const encryptedBackup=await page.evaluate(async()=>JSON.stringify(await (await import('/src/lib/storage.ts' as string)).readVault()));
  expect(encryptedBackup).toContain('AES-GCM');expect(encryptedBackup).not.toContain(plan.roadmapLine);const backup=testInfo.outputPath('synthetic-plan-backup.tutango');await writeFile(backup,encryptedBackup,'utf8');
- const otherContext=await browser.newContext(),other=await otherContext.newPage();
+ const otherContext=await browser.newContext(),seedPage=await otherContext.newPage();
  try {
-  // Navigation establishes the fresh device origin; the post-seed reload below
-  // is the readiness boundary that must expose the recovery-key controls.
-  await other.goto('/');await seedVault(other,encryptedBackup);
-  await other.reload();await other.getByRole('button',{name:'Unlock my workspace'}).click();await other.getByRole('button',{name:'Use a recovery key instead'}).click();await other.getByLabel('Recovery key',{exact:true}).fill(recovery);await other.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(other);expect((await bridge(other,'GET')).state.lessonPlan).toEqual(plan);
+  // Establish the fresh-device origin and seed the exported ciphertext without
+  // racing an application reload. A new page is the recovery app restart.
+  await seedPage.goto('/');await seedVault(seedPage,encryptedBackup);await seedPage.close();
+  const recovered=await otherContext.newPage();
+  await recovered.goto('/');await recovered.getByRole('button',{name:'Unlock my workspace'}).click();await recovered.getByRole('button',{name:'Use a recovery key instead'}).click();await recovered.getByLabel('Recovery key',{exact:true}).fill(recovery);await recovered.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(recovered);expect((await bridge(recovered,'GET')).state.lessonPlan).toEqual(plan);
  } finally {await otherContext.close();}
  await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);const vault=await storage.readVault();await storage.deleteVault(vault?.payload.ciphertext??null);});
  expect(await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);return storage.readVault();})).toBeNull();await page.reload();await openBoard(page);expect((await bridge(page,'GET')).state?.lessonPlan).toBeUndefined();
