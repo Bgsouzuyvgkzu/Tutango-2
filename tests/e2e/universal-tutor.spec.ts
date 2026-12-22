@@ -147,6 +147,68 @@ test('partial playback cannot commit a plan claiming the remaining lesson is cov
 });
 
 
+test('visible pause preserves the heard prefix and resumes coordinated speech and drawing once',async({page})=>{
+ const directorStates:any[]=[];
+ await page.addInitScript(()=>{
+  if(window!==window.top)return;
+  const harness={complete:false,speechId:'',prefix:'',full:''};
+  (window as any).__tutangoPauseVoice=harness;
+  window.addEventListener('message',event=>{
+   const type=event.data?.type;
+   if(type!=='tutango:voice-speak'&&type!=='tutango:voice-cancel')return;
+   event.stopImmediatePropagation();
+   const target=event.source as Window;
+   if(type==='tutango:voice-cancel'){
+    if(harness.speechId&&harness.prefix)target.postMessage({type:'tutango:voice-progress',id:harness.speechId,text:harness.prefix,interrupted:true},location.origin);
+    target.postMessage({type:'tutango:voice-stopped',id:event.data.id},location.origin);
+    return;
+   }
+   harness.speechId=String(event.data.id);
+   harness.full=String(event.data.text||'');
+   const words=harness.full.split(/\s+/);
+   harness.prefix=words.slice(0,Math.max(4,Math.ceil(words.length*.7))).join(' ');
+   target.postMessage({type:'tutango:voice-started',id:harness.speechId,duration:8},location.origin);
+   setTimeout(()=>{
+    if(harness.complete){
+     target.postMessage({type:'tutango:voice-progress',id:harness.speechId,text:harness.full,final:true},location.origin);
+     target.postMessage({type:'tutango:voice-ended',id:harness.speechId},location.origin);
+    }else target.postMessage({type:'tutango:voice-progress',id:harness.speechId,text:harness.prefix},location.origin);
+   },40);
+  },true);
+ });
+ await page.route('**/api/tutor/stream',route=>{
+  const action={id:'pause-action',kind:'say_draw',speech:'Keep the system boundary fixed so the comparison tells us what changed inside.',terms:[],coordination:'together',board:{blocks:[{type:'diagram',title:'What stays fixed',preferredWidth:440,preferredHeight:220,commands:[{kind:'line',x:.5,y:.1,x2:.5,y2:.85,color:'blue'},{kind:'rect',x:.05,y:.1,w:.9,h:.75,color:'blue'},{kind:'text',x:.1,y:.3,w:.3,text:'Same boundary',style:'label'},{kind:'text',x:.58,y:.3,w:.3,text:'Compare change',style:'label'}]}]}};
+  const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action})+event('yield',{handoff:'continue',reason:'continue',segmentComplete:true,contract:{allowContinue:true}})});
+ });
+ const frame=await openBoard(page,directorStates),board=page.frameLocator('iframe');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.evaluate(()=>{const iframe=document.querySelector('iframe') as HTMLIFrameElement;iframe.contentWindow?.postMessage({type:'tutango:voice-status',state:'ready'},location.origin);});
+ await frame.locator('#kiroSound').click();
+ await expect.poll(()=>frame.evaluate(()=>(document.getElementById('voiceEnabled') as HTMLInputElement).checked)).toBe(true);
+ await frame.evaluate(()=>{void (window as any).AIWhiteboard.explain('Compare these two cases without changing the system boundary.');});
+ await expect(board.getByRole('button',{name:'Pause Kiro'})).toBeVisible();
+ await expect(board.locator('#liveCaption')).toContainText('Keep the system boundary fixed');
+ await page.waitForTimeout(250);
+ await board.getByRole('button',{name:'Pause Kiro'}).click();
+ await expect(board.getByRole('button',{name:'Resume Kiro'})).toBeVisible();
+ await expect.poll(()=>directorStates.at(-1)?.floor).toBe('paused');
+ expect(directorStates.at(-1).deliveredPrefixRevision).toBe(0);
+ await expect.poll(()=>frame.evaluate(()=>(window as any).AIWhiteboard.getScene().some((item:any)=>item.semantic?.partial))).toBe(true);
+ await expect(frame.locator('#transcript')).toContainText('Keep the system boundary fixed');
+ await page.evaluate(()=>{(window as any).__tutangoPauseVoice.complete=true;});
+ await board.getByRole('button',{name:'Resume Kiro'}).click();
+ await expect(board.locator('#playbackToggle')).toBeHidden({timeout:15000});
+ await expect.poll(()=>directorStates.at(-1)?.deliveredPrefixRevision).toBe(1);
+ const result=await frame.evaluate(()=>{
+  const scene=(window as any).AIWhiteboard.getScene();
+  return{partial:scene.some((item:any)=>item.semantic?.partial),completed:scene.filter((item:any)=>item.semantic?.title==='What stays fixed').length,director:(window as any).AIWhiteboard.getDirectorState()};
+ });
+ expect(result).toMatchObject({partial:false,completed:1,director:{floor:'tutor',deliveredPrefixRevision:1}});
+ const revisions=directorStates.map(state=>state.revision);
+ expect(revisions).toEqual([...revisions].sort((a,b)=>a-b));
+});
+
 test('the real grant API blocks a continuation after the browser loses its delivered-prefix acknowledgment',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
