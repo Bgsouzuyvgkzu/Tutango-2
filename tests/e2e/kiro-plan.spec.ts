@@ -20,7 +20,7 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
  try {
   // A fresh browser context performs a separate full application boot. Give that
   // readiness boundary the same explicit budget as the host-bridge bootstrap below.
-  await other.goto('/');await expect(other.locator('#main')).toBeVisible({timeout:15000});
+  await other.goto('/');await expect(other.getByRole('button',{name:'Unlock my workspace'})).toBeVisible({timeout:15000});
   await seedVault(other,encryptedBackup);
   await other.reload();await other.getByRole('button',{name:'Unlock my workspace'}).click();await other.getByRole('button',{name:'Use a recovery key instead'}).click();await other.getByLabel('Recovery key',{exact:true}).fill(recovery);await other.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(other);expect((await bridge(other,'GET')).state.lessonPlan).toEqual(plan);
  } finally {await otherContext.close();}
