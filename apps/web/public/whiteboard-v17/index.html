@@ -360,7 +360,7 @@ kbd {
     </div>
     <footer class="conversation-dock">
       <div class="caption-line"><span id="captionSpeaker" class="caption-speaker">KIRO</span><p id="liveCaption" aria-live="off">Speak or write. We’ll work through this together.</p></div>
-      <div class="conversation-actions"><div id="sessionStatus" role="status" aria-live="polite">Opening your board…</div><button id="nextTopic" class="btn" type="button" hidden>Continue learning →</button></div>
+      <div class="conversation-actions"><div id="sessionStatus" role="status" aria-live="polite">Opening your board…</div><button id="playbackToggle" class="btn" type="button" hidden aria-pressed="false">Pause Kiro</button><button id="nextTopic" class="btn" type="button" hidden>Continue learning →</button></div>
     </footer>
     <aside id="notebook" class="notebook" hidden aria-label="Saved ideas">
       <div class="notebook-heading"><h2>Saved ideas</h2><button id="closeNotebook" class="icon-button" type="button" aria-label="Close saved ideas">×</button></div>
@@ -415,6 +415,7 @@ kbd {
   const lessonTopicTitle = $("lessonTopicTitle");
   const lessonObjective = $("lessonObjective");
   const nextTopicBtn = $("nextTopic");
+  const playbackToggleBtn = $("playbackToggle");
   const voiceEnabledInput = $("voiceEnabled");
   const voiceSelect = $("voiceSelect");
   const pauseVoiceBtn = $("pauseVoice");
@@ -2160,7 +2161,16 @@ kbd {
   // ---------- lesson sequencing + voice ----------
 
   function primeSpeech(){}
-  function setPauseUi(paused){lessonPlaybackPaused=Boolean(paused);}
+  function setPauseUi(paused){
+    lessonPlaybackPaused=Boolean(paused);
+    playbackToggleBtn.setAttribute('aria-pressed',String(lessonPlaybackPaused));
+    playbackToggleBtn.textContent=lessonPlaybackPaused?'Resume Kiro':'Pause Kiro';
+  }
+  function discardPartialTutorWork(){
+    const complete=scene.filter(item=>!item.semantic?.partial);
+    if(complete.length===scene.length)return;
+    scene=complete;sceneVersion++;render();scheduleBoardSave();
+  }
   function waitUntilResumed(){if(!lessonPlaybackPaused)return Promise.resolve();return new Promise(resolve=>pauseWaiters.push(resolve));}
   function pauseLessonPlayback(message='Paused • press Resume when ready'){
     if(lessonPlaybackPaused)return;
@@ -2171,7 +2181,7 @@ kbd {
     if(!lessonPlaybackPaused)return;
     await acknowledgeDirector(sessionDirector.resume());setPauseUi(false);
     for(const resolve of pauseWaiters.splice(0))resolve();
-    if(interruptedCheckpoint){const checkpoint=interruptedCheckpoint;interruptedCheckpoint=null;await renderLessonPlan(checkpoint.data,checkpoint.topic,{append:true,startIndex:checkpoint.index});}
+    if(interruptedCheckpoint){const checkpoint=interruptedCheckpoint;interruptedCheckpoint=null;discardPartialTutorWork();await renderLessonPlan(checkpoint.data,checkpoint.topic,{append:true,startIndex:checkpoint.index});}
   }
   function stopReviewAudio(){}
   function refreshSpokenHistoryUi(){}
@@ -2333,6 +2343,7 @@ kbd {
     tutorFocus=null;
     activeExplainController?.abort();activeVisionController?.abort();activeAnnotationExplainController?.abort();
     const stopped=stopVoice(reason);freezeVisibleAnimation();
+    if(!lessonPlaybackPaused)playbackToggleBtn.hidden=true;
     if(lessonSession)lessonSession.topicFinished=true;
     nextTopicBtn.hidden=!lessonSession;nextTopicBtn.disabled=false;nextTopicBtn.textContent=interruptedCheckpoint||lessonSession?.pendingExplanation&&!lessonSession?.pendingRequest?'Resume explanation →':lessonSession?.pendingRequest?'Retry explanation →':'Continue learning →';
     setVisionState('',reason);scheduleBoardSave();
@@ -2373,6 +2384,7 @@ kbd {
     if(!partial)sessionSignals.completedExplanations++;
     sessionSignals.turnsSinceQuestion=data.handoff==='await_answer'?0:sessionSignals.turnsSinceQuestion+1;
     playbackCheckpoint=null;
+    if(!lessonPlaybackPaused)playbackToggleBtn.hidden=true;
     nextTopicBtn.hidden=data.handoff==='await_answer';nextTopicBtn.disabled=false;
     nextTopicBtn.textContent=interruptedCheckpoint||partial?'Resume explanation →':lessonSession.remainingGoals.length?'Continue learning →':'Explore another example →';
     setVisionState(partial?'':'good',partial?'That step stopped early. Resume from the last complete thought.':data.handoff==='await_answer'?'Your turn. Speak or write on the board.':'Kiro is listening. Speak or write whenever you like.');
@@ -2389,6 +2401,7 @@ kbd {
     const deliveryLimits=data.limits||(kiroFeatures.prompt?TutangoTeachingTurns.COHERENT_LIMITS:TutangoTeachingTurns.LIMITS);
     window.parent.postMessage({type:'tutango:voice-turn',turnId:turn.id,maximum:deliveryLimits.spokenSeconds,teaching:deliveryLimits.teachingSeconds},location.origin);
     if(!actions.length)throw new Error("AI returned no natural tutor actions");
+    playbackToggleBtn.hidden=false;setPauseUi(false);
     const playbackId=++teachingPlaybackRunId;
     if(!append){resetBoardForTopic();spokenSegmentHistory=[];spokenSegmentCounter=0;refreshSpokenHistoryUi();}
     lastNarrationText=actions.map(a=>a.speech).filter(Boolean).join(" ").trim();
@@ -2881,12 +2894,13 @@ kbd {
   promptInput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();askAi();}});
   nextTopicBtn.addEventListener("click",async()=>{
     if(!lessonSession)return;
-    if(interruptedCheckpoint){const checkpoint=interruptedCheckpoint;interruptedCheckpoint=null;await renderLessonPlan(checkpoint.data,checkpoint.topic,{append:true,startIndex:checkpoint.index});return;}
+    if(interruptedCheckpoint){const checkpoint=interruptedCheckpoint;interruptedCheckpoint=null;discardPartialTutorWork();await renderLessonPlan(checkpoint.data,checkpoint.topic,{append:true,startIndex:checkpoint.index});return;}
     if(lessonSession.pendingRequest){const request=lessonSession.pendingRequest;lessonSession.pendingRequest=null;await askVoiceFollowup(request,{continuation:true,record:false});return;}
     if(lessonSession.pendingExplanation){await askVoiceFollowup('Resume the explanation from the last complete thought I actually received. Finish the missing connection before advancing; keep unfinished lesson goals.',{continuation:true,record:false});return;}
     const remaining=kiroFeatures.lessonPlan&&lessonPlan?TutangoTeachingTurns.remainingLessonGoals(lessonPlan):lessonSession.remainingGoals||[];
     await askVoiceFollowup(remaining.length?`Continue the next unfinished idea: ${remaining[0]}. Explain the next connected step and why it works, on our existing board. Keep the remaining lesson goals.`:'Work through a different concrete example of this topic, explaining each necessary step and why it works.',{continuation:true,record:false});
   });
+  playbackToggleBtn.addEventListener("click",()=>{if(lessonPlaybackPaused)void resumeLessonPlayback();else pauseLessonPlayback("Paused here. Your place is saved; resume when you’re ready.");});
   pauseVoiceBtn.addEventListener("click",()=>pauseLessonPlayback("Paused • press Resume when ready"));
   resumeVoiceBtn.addEventListener("click",()=>resumeLessonPlayback());
   replayVoiceBtn.addEventListener("click",()=>{sessionSignals.replayCount++;adaptiveDelivery.support=Math.min(3,adaptiveDelivery.support+1);adaptiveDelivery.speechRate=Math.max(.86,adaptiveDelivery.speechRate-.03);replaySpokenHistory();});
