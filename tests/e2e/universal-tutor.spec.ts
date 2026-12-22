@@ -185,8 +185,7 @@ test('the real grant API blocks a continuation after the browser loses its deliv
  await frame.evaluate(()=>(window as any).AIWhiteboard.explain('Explain the comparison without a quiz.'));
  await expect(board.locator('#nextTopic')).toHaveText('Resume explanation →');
  await expect.poll(()=>rejectedState?.deliveredPrefixRevision).toBe(1);
- await page.unroute('**/api/tutor/director-state',directorRoute);
-
+ // Keep the lost-acknowledgment condition active through Resume's preflight update.
  await board.locator('#nextTopic').click();
  await expect.poll(()=>continuationBody).toContain('"continuationBlockedBy":"stale-context"');
  expect(streamCalls).toBe(2);
