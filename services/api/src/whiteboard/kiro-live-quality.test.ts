@@ -12,8 +12,22 @@ const target=topicTarget('Mathematics','Fractions',6);
 const request:LiveRequest={grantId:crypto.randomUUID(),target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Explain this next step.',board:{objects:[],snapshot:''},lessonContext:{knownTerms:[],conversation:[],learnerTurnId:crypto.randomUUID()}};
 const gateway={qualityReview:false,baseUrl:'http://127.0.0.1:20128/v1',apiKey:'synthetic-only',model:'authored-transport',turnState:newKiroTurnState(),kiro:{prompt:true,allowContinue:true,responseAdaptation:true,lessonPlan:true,contextScope:'current'} as const};
 const response=(document:unknown)=>new Response('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify(document)}}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
-async function collect(){const events=[];for await(const event of streamLiveTurn({...gateway,turnState:newKiroTurnState()},request,new AbortController().signal))events.push(event);return events;}
+async function collect(input:LiveRequest=request){const events=[];for await(const event of streamLiveTurn({...gateway,turnState:newKiroTurnState()},input,new AbortController().signal))events.push(event);return events;}
 afterEach(()=>vi.unstubAllGlobals());
+
+describe('session director continuation barrier',()=>{
+ it('waits at an existing learner task without calling the provider or inventing another action',async()=>{
+  const provider=vi.fn();vi.stubGlobal('fetch',provider);
+  const events=await collect({...request,director:{version:1,trigger:'continuation',floor:'learner',pendingTaskId:'task-1'}});
+  expect(provider).not.toHaveBeenCalled();
+  expect(events.filter(event=>event.event==='action')).toHaveLength(0);
+  expect(events).toEqual([{event:'yield',data:expect.objectContaining({
+   handoff:'await_answer',reason:'director-blocked',segmentComplete:true,
+   contract:{directorVersion:1,floor:'learner',continuationBlockedBy:'pending-task'},
+   meta:expect.objectContaining({actions:0,words:0,providerStages:[]}),
+  })}]);
+ });
+});
 
 describe('regressions taken from actual Claude teaching responses',()=>{
  it('rejects the recorded claim that the bottom number counts cuts',()=>{

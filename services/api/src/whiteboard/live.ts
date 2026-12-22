@@ -24,9 +24,22 @@ import {streamReviewedPipeline} from './review-pipeline';
 import {teacherRequest,numericUsage,promptPrefixHash,type HedgeOptions,type TransportMetrics} from './tutor-transport';
 import { validateStreamAction, validateOrRepairAction } from './whiteboard-action';
 
+export const sessionDirectorSchema=z.object({
+ version:z.literal(1),trigger:z.enum(['learner','continuation']),floor:z.enum(['tutor','learner','paused','closed']),
+ pendingTaskId:z.string().trim().min(1).max(180).optional(),
+}).strict();
+export type SessionDirector=z.infer<typeof sessionDirectorSchema>;
+export type ContinuationBlockReason='pending-task'|'learner-floor'|'paused'|'closed';
+export function continuationBlockReason(director:SessionDirector):ContinuationBlockReason|undefined{
+ if(director.pendingTaskId)return 'pending-task';
+ if(director.floor==='learner')return 'learner-floor';
+ if(director.floor==='paused'||director.floor==='closed')return director.floor;
+}
+
 export const liveRequestSchema = z.object({
   grantId: z.string().uuid(), target: liveTargetSchema, learnerContext: liveContextSchema,
   action: z.enum(['explain', 'annotation_explain', 'analyze']), instruction: z.string().max(5000),
+  director:sessionDirectorSchema.optional(),
   board: z.object({
     objects: z.array(z.record(z.string(), z.unknown())).max(120).default([]),
     snapshot: z.string().max(2_000_000).default(''), selection: z.unknown().optional(), snapshotRegion: z.unknown().optional(),
@@ -319,6 +332,16 @@ const streamLiveTurnInternal:LiveGenerator=async function* (config,input,signal)
 };
 /** Metrics contain numbers, stage names and a static-prefix digest, never learner text. */
 export const streamLiveTurn:LiveGenerator=async function* (config,input,signal){
+ if(input.director?.trigger==='continuation'){
+  const blockedBy=continuationBlockReason(input.director);
+  if(blockedBy){
+   signal.throwIfAborted();
+   yield{event:'yield',data:{summary:'Kiro is waiting for the learner.',handoff:'await_answer',reason:'director-blocked',segmentComplete:true,
+    contract:{directorVersion:1,floor:input.director.floor,continuationBlockedBy:blockedBy},
+    meta:{model:config.model,actions:0,words:0,providerStages:[],cacheObservation:'unreported'}}};
+   return;
+  }
+ }
  const samples:ProviderSample[]=[];
  const measured={...config,hedge:config.hedge?{...config.hedge,firstBeat:!input.lessonContext?.conversation?.some((entry:any)=>entry?.speaker==='tutor')&&!input.lessonContext?.continuation}:undefined,
   metricSink:(sample:ProviderSample)=>{samples.push(sample);config.metricSink?.(sample);}};
