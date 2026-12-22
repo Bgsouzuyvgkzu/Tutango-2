@@ -101,6 +101,7 @@ test('an interrupted segment stays unfinished and Resume requests the missing co
  await board.locator('#nextTopic').click();
  await expect.poll(()=>requests.length).toBe(2);
  expect(requests[1].instruction).toContain('last complete thought');expect(requests[1].instruction).not.toContain('different concrete example');
+ expect(requests[1].director).toMatchObject({version:1,trigger:'continuation',floor:'tutor'});
 });
 
 test('a service failure leaves an enabled Retry button and retains the original question',async({page})=>{
