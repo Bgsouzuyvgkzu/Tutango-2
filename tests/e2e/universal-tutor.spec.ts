@@ -177,7 +177,7 @@ test('visible pause preserves the heard prefix and resumes coordinated speech an
   },true);
  });
  await page.route('**/api/tutor/stream',route=>{
-  const action={id:'pause-action',kind:'say_draw',speech:'Keep the system boundary fixed so the comparison tells us what changed inside.',terms:[],coordination:'together',board:{blocks:[{type:'diagram',title:'What stays fixed',preferredWidth:440,preferredHeight:220,commands:[{kind:'line',x:.5,y:.1,x2:.5,y2:.85,color:'blue'},{kind:'rect',x:.05,y:.1,w:.9,h:.75,color:'blue'},{kind:'text',x:.1,y:.3,w:.3,text:'Same boundary',style:'label'},{kind:'text',x:.58,y:.3,w:.3,text:'Compare change',style:'label'}]}]}};
+  const action={id:'pause-action',kind:'say_draw',speech:'Keep the system boundary fixed so the comparison tells us what changed inside.',terms:[],coordination:'together',board:{blocks:[{type:'diagram',title:'What stays fixed',preferredWidth:440,preferredHeight:220,commands:[{kind:'line',x:.497,y:.1,x2:.503,y2:.1,color:'blue'},{kind:'line',x:.5,y:.1,x2:.5,y2:.85,color:'blue'},{kind:'rect',x:.05,y:.1,w:.9,h:.75,color:'blue'},{kind:'text',x:.1,y:.3,w:.3,text:'Same boundary',style:'label'},{kind:'text',x:.58,y:.3,w:.3,text:'Compare change',style:'label'}]}]}};
   const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
   return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action})+event('yield',{handoff:'continue',reason:'continue',segmentComplete:true,contract:{allowContinue:true}})});
  });
@@ -189,7 +189,8 @@ test('visible pause preserves the heard prefix and resumes coordinated speech an
  await frame.evaluate(()=>{void (window as any).AIWhiteboard.explain('Compare these two cases without changing the system boundary.');});
  await expect(board.getByRole('button',{name:'Pause Kiro'})).toBeVisible();
  await expect(board.locator('#liveCaption')).toContainText('Keep the system boundary fixed');
- await page.waitForTimeout(250);
+ // Wait for the deliberately tiny first mark to complete; the longer drawing remains in progress.
+ await page.waitForTimeout(750);
  await board.getByRole('button',{name:'Pause Kiro'}).click();
  await expect(board.getByRole('button',{name:'Resume Kiro'})).toBeVisible();
  await expect.poll(()=>directorStates.at(-1)?.floor).toBe('paused');
