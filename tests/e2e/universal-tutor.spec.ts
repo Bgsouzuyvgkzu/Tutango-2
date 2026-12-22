@@ -151,10 +151,13 @@ test('the real grant API blocks a continuation after the browser loses its deliv
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
  await page.route('**/api/tutor/prepare-plan',route=>route.fulfill({status:503,json:{error:'No authored preparation in this acceptance.'}}));
- let streamCalls=0;
+ let streamCalls=0,continuationBody='';
  const streamRoute=async(route:Route)=>{
   streamCalls++;
-  if(streamCalls>1)return route.fallback();
+  if(streamCalls>1){
+   const response=await route.fetch();continuationBody=await response.text();
+   return route.fulfill({response,body:continuationBody});
+  }
   const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
   return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action:{id:'delivered-prefix',kind:'say',speech:'Keep the starting condition fixed before comparing results.',terms:[]}})+event('yield',{handoff:'continue',reason:'provider-stop',segmentComplete:false,contract:{allowContinue:true}})});
  };
@@ -184,13 +187,8 @@ test('the real grant API blocks a continuation after the browser loses its deliv
  await expect.poll(()=>rejectedState?.deliveredPrefixRevision).toBe(1);
  await page.unroute('**/api/tutor/director-state',directorRoute);
 
- const continuation=page.waitForResponse(response=>{
-  if(new URL(response.url()).pathname!=='/api/tutor/stream')return false;
-  try{return response.request().postDataJSON()?.director?.trigger==='continuation';}catch{return false;}
- });
  await board.locator('#nextTopic').click();
- const response=await continuation;
- expect(await response.text()).toContain('"continuationBlockedBy":"stale-context"');
+ await expect.poll(()=>continuationBody).toContain('"continuationBlockedBy":"stale-context"');
  expect(streamCalls).toBe(2);
  expect(rejectedState).toMatchObject({deliveredPrefixRevision:1,floor:'tutor'});
 });
