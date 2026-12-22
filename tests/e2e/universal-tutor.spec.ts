@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page,type Route} from '@playwright/test';
 
 async function openBoard(page:Page,directorStates:any[]=[]){
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -152,7 +152,7 @@ test('the real grant API blocks a continuation after the browser loses its deliv
  await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
  await page.route('**/api/tutor/prepare-plan',route=>route.fulfill({status:503,json:{error:'No authored preparation in this acceptance.'}}));
  let streamCalls=0;
- const streamRoute=async(route:Parameters<Page['route']>[1] extends (route:infer R)=>unknown?R:never)=>{
+ const streamRoute=async(route:Route)=>{
   streamCalls++;
   if(streamCalls>1)return route.fallback();
   const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -169,7 +169,7 @@ test('the real grant API blocks a continuation after the browser loses its deliv
  await frame.evaluate(()=>{(document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;});
 
  let rejectedState:any;
- const directorRoute=async(route:Parameters<Page['route']>[1] extends (route:infer R)=>unknown?R:never)=>{
+ const directorRoute=async(route:Route)=>{
   const state=route.request().postDataJSON();
   if(state.deliveredPrefixRevision>0){
    rejectedState=state;
