@@ -18,12 +18,12 @@ afterEach(()=>vi.unstubAllGlobals());
 describe('session director continuation barrier',()=>{
  it('waits at an existing learner task without calling the provider or inventing another action',async()=>{
   const provider=vi.fn();vi.stubGlobal('fetch',provider);
-  const events=await collect({...request,director:{version:1,trigger:'continuation',floor:'learner',pendingTaskId:'task-1'}});
+  const events=await collect({...request,director:{version:1,revision:3,deliveredPrefixRevision:2,trigger:'continuation',floor:'learner',pendingTaskId:'task-1'}});
   expect(provider).not.toHaveBeenCalled();
   expect(events.filter(event=>event.event==='action')).toHaveLength(0);
   expect(events).toEqual([{event:'yield',data:expect.objectContaining({
    handoff:'await_answer',reason:'director-blocked',segmentComplete:true,
-   contract:{directorVersion:1,floor:'learner',continuationBlockedBy:'pending-task'},
+   contract:{directorVersion:1,directorRevision:3,deliveredPrefixRevision:2,floor:'learner',continuationBlockedBy:'pending-task'},
    meta:expect.objectContaining({actions:0,words:0,providerStages:[]}),
   })}]);
  });
@@ -137,3 +137,4 @@ describe('preserving a connected explanation through delivery',()=>{
   expect(events.at(-1)?.data.meta).toMatchObject({repairedActions:0});
  });
 });
+

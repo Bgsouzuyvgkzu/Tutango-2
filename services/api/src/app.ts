@@ -15,7 +15,7 @@ import {
 } from "@tutango/core";
 import { askGateway, validateGatewayUrl } from "./omniroute";
 import { z } from 'zod';
-import { liveRequestSchema, streamLiveTurn, analyzeLiveBoard, reflectLiveLearning, type LiveGenerator, type LiveGateway } from './whiteboard/live';
+import { liveRequestSchema, sessionDirectorStateSchema, continuationBlockReason, blockedContinuationEvent, streamLiveTurn, analyzeLiveBoard, reflectLiveLearning, type LiveGenerator, type LiveGateway, type SessionDirectorState } from './whiteboard/live';
 import {prepareTeachingPlan,preparationBasis,type PrivateTeachingPlan} from './whiteboard/kiro-preparation';
 export interface Config {
   kiro?:Partial<KiroFlags>;
@@ -39,6 +39,7 @@ export interface Config {
 interface Grant {
   preparation?:{basis:string;plan:PrivateTeachingPlan;expires:number};
   kiroState?:KiroTurnState;
+  directorState?:SessionDirectorState;
   id: string;
   userId: string;
   conceptId: string;
@@ -266,6 +267,21 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
     grant.controller.abort(); grants.delete(grant.id); return { revoked: true };
   });
   const gateway = (turnState?:KiroTurnState): LiveGateway => ({ planningModel:config.planningModel,hedge:config.hedge,reviewMode:config.reviewMode??'segment',kiro:config.kiro,turnState, baseUrl: config.gatewayUrl!, apiKey: config.gatewayKey!, model: config.model!,reviewModel:config.reviewModel, reasoningEffort: config.reasoningEffort });
+  const directorUpdateSchema=sessionDirectorStateSchema.extend({grantId:z.string().uuid()});
+  app.post('/api/tutor/director-state',async(req,reply)=>{
+    const parsed=directorUpdateSchema.safeParse(req.body);if(!parsed.success)return reply.code(400).send({error:'Invalid session director state.'});
+    const {grantId,...next}=parsed.data;
+    const grant=await authorizedBoard(req.headers.authorization,grantId);if(!grant)return reply.code(403).send({error:'This lesson session has ended.'});
+    const current=grant.directorState;
+    if(current&&next.revision===current.revision){
+      if(JSON.stringify(next)!==JSON.stringify(current))return reply.code(409).send({error:'Session director revision already has different state.'});
+      return{accepted:true,changed:false,revision:current.revision,deliveredPrefixRevision:current.deliveredPrefixRevision};
+    }
+    if(current&&(next.revision<current.revision||next.deliveredPrefixRevision<current.deliveredPrefixRevision))
+      return reply.code(409).send({error:'Session director state is stale.'});
+    grant.directorState=next;
+    return{accepted:true,changed:true,revision:next.revision,deliveredPrefixRevision:next.deliveredPrefixRevision};
+  });
   app.post('/api/tutor/prepare-plan',async(req,reply)=>{
     const parsed=liveRequestSchema.safeParse(req.body);if(!parsed.success)return reply.code(400).send({error:'Invalid preparation context.'});
     const grant=await authorizedBoard(req.headers.authorization,parsed.data.grantId,parsed.data.target);if(!grant)return reply.code(403).send({error:'Lesson session ended.'});
@@ -296,7 +312,16 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       const generate = deps.stream ?? streamLiveTurn;
       const preparation=grant.preparation;
       parsed.data.lessonContext={...parsed.data.lessonContext,serverReviewedPlan:preparation&&preparation.expires>Date.now()&&preparation.basis===preparationBasis(parsed.data)?preparation.plan:undefined};
-      for await (const event of generate(gateway(grant.kiroState??=newKiroTurnState()), parsed.data, controller.signal)) {
+      let events:ReturnType<LiveGenerator>;
+      if(parsed.data.director?.trigger==='continuation'){
+        const requested=parsed.data.director,current=grant.directorState;
+        const stale=!current||requested.revision!==current.revision||requested.deliveredPrefixRevision!==current.deliveredPrefixRevision;
+        const authoritative={...(current??requested),trigger:'continuation' as const};
+        parsed.data.director=authoritative;
+        const blockedBy=stale?'stale-context':continuationBlockReason(authoritative);
+        events=blockedBy?(async function*(){yield blockedContinuationEvent(authoritative,blockedBy);})():generate(gateway(grant.kiroState??=newKiroTurnState()),parsed.data,controller.signal);
+      }else events=generate(gateway(grant.kiroState??=newKiroTurnState()),parsed.data,controller.signal);
+      for await (const event of events) {
         if (controller.signal.aborted || reply.raw.destroyed) break;
         reply.raw.write(`event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`);
         if (event.event === 'yield') break;
@@ -346,3 +371,4 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
   });
   return app;
 }
+
