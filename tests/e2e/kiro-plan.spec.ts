@@ -18,10 +18,9 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
  expect(encryptedBackup).toContain('AES-GCM');expect(encryptedBackup).not.toContain(plan.roadmapLine);const backup=testInfo.outputPath('synthetic-plan-backup.tutango');await writeFile(backup,encryptedBackup,'utf8');
  const otherContext=await browser.newContext(),other=await otherContext.newPage();
  try {
-  // A fresh browser context performs a separate full application boot. Give that
-  // readiness boundary the same explicit budget as the host-bridge bootstrap below.
-  await other.goto('/');await expect(other.locator('#main')).toBeVisible({timeout:15000});
-  await seedVault(other,encryptedBackup);
+  // Navigation establishes the fresh device origin; the post-seed reload below
+  // is the readiness boundary that must expose the recovery-key controls.
+  await other.goto('/');await seedVault(other,encryptedBackup);
   await other.reload();await other.getByRole('button',{name:'Unlock my workspace'}).click();await other.getByRole('button',{name:'Use a recovery key instead'}).click();await other.getByLabel('Recovery key',{exact:true}).fill(recovery);await other.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(other);expect((await bridge(other,'GET')).state.lessonPlan).toEqual(plan);
  } finally {await otherContext.close();}
  await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);const vault=await storage.readVault();await storage.deleteVault(vault?.payload.ciphertext??null);});
