@@ -160,7 +160,8 @@ test('the real grant API blocks a continuation after the browser loses its deliv
  };
  await page.route('**/api/tutor/stream',streamRoute);
  await page.goto('/');
- await expect(page.getByText('Local tutor preview')).toBeVisible();
+ const status=await page.evaluate(async()=>fetch('/api/status').then(response=>response.json()));
+ expect(status).toMatchObject({whiteboard:true,localTutorPreview:true});
  await page.getByRole('button',{name:'Learn with Kiro',exact:true}).first().click();
  const board=page.frameLocator('iframe');
  await expect(board.locator('#board')).toBeVisible();
