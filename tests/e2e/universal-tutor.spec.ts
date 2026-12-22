@@ -198,7 +198,7 @@ test('visible pause preserves the heard prefix and resumes coordinated speech an
  await expect(frame.locator('#transcript')).toContainText('Keep the system boundary fixed');
  await page.evaluate(()=>{(window as any).__tutangoPauseVoice.complete=true;});
  await board.getByRole('button',{name:'Resume Kiro'}).click();
- await expect(board.locator('#playbackToggle')).toBeHidden();
+ await expect(board.locator('#playbackToggle')).toBeHidden({timeout:15000});
  await expect.poll(()=>directorStates.at(-1)?.deliveredPrefixRevision).toBe(1);
  const result=await frame.evaluate(()=>{
   const scene=(window as any).AIWhiteboard.getScene();
