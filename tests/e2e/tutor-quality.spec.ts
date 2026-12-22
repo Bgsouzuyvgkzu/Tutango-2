@@ -6,6 +6,7 @@ test('Continue learning follows unfinished lesson steps through the real host an
  page.on('pageerror',error=>errors.push(error.message));
  await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
  await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000001',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
+ await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
  await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
  await page.route('**/api/tutor/stream',async route=>{
   const request=route.request().postDataJSON();requests.push(request);
@@ -45,3 +46,4 @@ test('Continue learning follows unfinished lesson steps through the real host an
  await page.screenshot({path:'.local/qa/tutor-quality-mobile.png'});
  expect(errors).toEqual([]);
 });
+

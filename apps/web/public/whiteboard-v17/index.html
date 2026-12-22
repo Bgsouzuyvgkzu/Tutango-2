@@ -392,6 +392,7 @@ kbd {
   <script src="./teaching-cues.js"></script>
   <script src="./teaching-turns.js"></script><script src="./latency.js"></script>
   <script src="./speech-text.js"></script>
+  <script src="./session-director.js"></script>
   <output id="tutorTurnMetrics" hidden aria-label="Tutor turn debug log"></output>
   <script src="./board-palette.js"></script>
   <script>
@@ -526,6 +527,10 @@ kbd {
   const tutorTurnLog=[];
   const speechDefinitions=new Map();
   let pendingVoiceStop=Promise.resolve(),followupRequestEpoch=0;
+  const sessionDirector=new TutangoSessionDirector.SessionDirector(state=>sessionApi('director',state));
+  async function acknowledgeDirector(operation){
+    try{return await operation;}catch{setBackendState('','Delivery state is not confirmed yet. A continuation will wait safely until it is.');return null;}
+  }
   const studentWait=new TutangoTeachingTurns.StudentWait(async prompt=>{
     if(!lastCheckIn||teachingActive()||soundMuted||!voiceReady||!conversationActivated||document.visibilityState==='hidden')return;
     const check=lastCheckIn,epoch=requestEpoch;check.offeredSmaller=true;
@@ -1935,9 +1940,11 @@ kbd {
     // This removes several MB of unnecessary multimodal payload from every Explain request.
     const needsVisualSnapshot=action==="analyze"||action==="annotation_explain";
     const visual=action==='annotation_explain'?annotationSnapshot():{snapshot:needsVisualSnapshot?snapshotDataUrl():''};
+    const continuation=Boolean(extra?.lessonContext?.continuation);
     return {
       action,
       instruction,
+      director:sessionDirector.request(continuation?'continuation':'learner'),
       grade:studentContext?.profile?.grade||studentContext?.grade||null,
       personalization:compactPersonalizationContext(),
       sessionContext:{...sessionSignals,recentRequests:[...sessionSignals.recentRequests],adaptiveDelivery:{...adaptiveDelivery}},
@@ -2154,9 +2161,18 @@ kbd {
 
   function primeSpeech(){}
   function setPauseUi(paused){lessonPlaybackPaused=Boolean(paused);}
-  function waitUntilResumed(){return Promise.resolve();}
-  function pauseLessonPlayback(){}
-  async function resumeLessonPlayback(){}
+  function waitUntilResumed(){if(!lessonPlaybackPaused)return Promise.resolve();return new Promise(resolve=>pauseWaiters.push(resolve));}
+  function pauseLessonPlayback(message='Paused • press Resume when ready'){
+    if(lessonPlaybackPaused)return;
+    setPauseUi(true);void acknowledgeDirector(sessionDirector.pause());
+    void interruptTeaching(message);
+  }
+  async function resumeLessonPlayback(){
+    if(!lessonPlaybackPaused)return;
+    await acknowledgeDirector(sessionDirector.resume());setPauseUi(false);
+    for(const resolve of pauseWaiters.splice(0))resolve();
+    if(interruptedCheckpoint){const checkpoint=interruptedCheckpoint;interruptedCheckpoint=null;await renderLessonPlan(checkpoint.data,checkpoint.topic,{append:true,startIndex:checkpoint.index});}
+  }
   function stopReviewAudio(){}
   function refreshSpokenHistoryUi(){}
   function refreshTtsInfo(){return Promise.resolve();}
@@ -2357,7 +2373,7 @@ kbd {
     if(!partial)sessionSignals.completedExplanations++;
     sessionSignals.turnsSinceQuestion=data.handoff==='await_answer'?0:sessionSignals.turnsSinceQuestion+1;
     playbackCheckpoint=null;
-    nextTopicBtn.hidden=false;nextTopicBtn.disabled=false;
+    nextTopicBtn.hidden=data.handoff==='await_answer';nextTopicBtn.disabled=false;
     nextTopicBtn.textContent=interruptedCheckpoint||partial?'Resume explanation →':lessonSession.remainingGoals.length?'Continue learning →':'Explore another example →';
     setVisionState(partial?'':'good',partial?'That step stopped early. Resume from the last complete thought.':data.handoff==='await_answer'?'Your turn. Speak or write on the board.':'Kiro is listening. Speak or write whenever you like.');
     scheduleBoardSave();
@@ -2458,6 +2474,10 @@ kbd {
     logTutorTurn(data.reason||'yield',turn);
     if(kiroFeatures.lessonPlan&&data.lessonPlan&&!incompleteDelivery(data))lessonPlan=data.lessonPlan;
     if(data.handoff==='continue'){lastCheckIn=null;studentWait.cancel();}
+    const pendingTask=actions.findLast?.(action=>action.kind==='ask')??[...actions].reverse().find(action=>action.kind==='ask');
+    if(!await acknowledgeDirector(sessionDirector.delivered(data.handoff==='await_answer'?'await_answer':'continue',pendingTask?.id))){
+      data.segmentComplete=false;data.reason='director-ack-failed';
+    }
     markTopicFinished({...data,handoff:data.handoff||'await_answer'});
     scheduleAutoVision();
   }
@@ -2519,6 +2539,7 @@ kbd {
     if(activeExplainController)activeExplainController.abort();
     lessonSession={generation,originalInstruction:instruction,chapterTitle:String(topicTitle),
       topics:[{id:"continuous",title:String(topicTitle),objective:""}],index:0,topicFinished:false};
+    await acknowledgeDirector(sessionDirector.transition('tutor'));
     $("visibleTopic").textContent=String(topicTitle);
     updateLessonUi();
     // A single direct AI performance. There is no outline request, slide plan,
@@ -2542,6 +2563,7 @@ kbd {
     const topicIndex=lessonSession.index;
     const topic=lessonSession.topics[topicIndex];
     lessonSession.topicFinished=false;
+    await acknowledgeDirector(sessionDirector.transition('tutor'));
     nextTopicBtn.hidden=true;
     stopVoice("Thinking…");
     if(conversationActivated&&voiceReady&&record)window.parent.postMessage({type:'tutango:voice-ack'},location.origin);
@@ -2850,8 +2872,8 @@ kbd {
     window.parent.postMessage({type:'tutango:live-start'},location.origin);
   });
   window.addEventListener('online',()=>{void flushSignals();void saveBoard();});
-  window.addEventListener('pagehide',()=>{writeDraft();stopLive('');try{activeRecognition?.abort();}catch{};stopVoice();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){writeDraft();void saveBoard();}});
+  window.addEventListener('pagehide',()=>{void sessionDirector.close();writeDraft();stopLive('');try{activeRecognition?.abort();}catch{};stopVoice();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){void acknowledgeDirector(sessionDirector.pause());if(teachingActive())void interruptTeaching('Paused while this lesson is hidden.');writeDraft();void saveBoard();}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){$('notebook').hidden=true;$('openNotebook').setAttribute('aria-expanded','false');$('annotationCard').hidden=true;}});
 
   // ---------- events ----------
@@ -2868,7 +2890,7 @@ kbd {
   pauseVoiceBtn.addEventListener("click",()=>pauseLessonPlayback("Paused • press Resume when ready"));
   resumeVoiceBtn.addEventListener("click",()=>resumeLessonPlayback());
   replayVoiceBtn.addEventListener("click",()=>{sessionSignals.replayCount++;adaptiveDelivery.support=Math.min(3,adaptiveDelivery.support+1);adaptiveDelivery.speechRate=Math.max(.86,adaptiveDelivery.speechRate-.03);replaySpokenHistory();});
-  stopVoiceBtn.addEventListener("click",()=>{if(liveMode)stopLive();interruptTeaching('Paused here. Ask a question, or resume when you’re ready.');});
+  stopVoiceBtn.addEventListener("click",()=>{if(liveMode)stopLive();pauseLessonPlayback('Paused here. Ask a question, or resume when you’re ready.');});
   voiceEnabledInput.addEventListener("change",()=>{if(!voiceEnabledInput.checked)stopVoice("Voice off");else{if(voiceStatus)voiceStatus.textContent="Voice on";refreshTtsInfo();}});
   voiceHistorySelect.addEventListener("change",()=>{jumpVoiceBtn.disabled=!voiceHistorySelect.value;});
   jumpVoiceBtn.addEventListener("click",()=>{const item=spokenSegmentHistory.find(x=>x.id===voiceHistorySelect.value);if(item)playHistoricalSegment(item);});
@@ -2950,6 +2972,7 @@ kbd {
     getCapabilities:()=>JSON.parse(JSON.stringify(rendererCapabilities())),
     getStudentContext:()=>studentContext?JSON.parse(JSON.stringify(studentContext)):null,
     getLessonState:()=>lessonSession?JSON.parse(JSON.stringify(lessonSession)):null,
+    getDirectorState:()=>sessionDirector.current(),
     setStudentContext:(context)=>{studentContext=context?JSON.parse(JSON.stringify(context)):null;setBackendState("",studentContext?"Personalization context attached. It will be used by the backend on the next AI turn.":"No learner context attached; AI explanations will be generic until one is provided.");},
     setBackendUrl:(url)=>{if(typeof url==="string"&&url.trim()){backendUrl=url.trim();window.AI_WHITEBOARD_BACKEND_URL=backendUrl;backendFailureUntil=0;setBackendState("","Backend endpoint configured; credentials must remain server-side.");}},
     explain:(instruction,topicTitle)=>{promptInput.value=String(instruction||"");return startLesson(promptInput.value,topicTitle||promptInput.value);},
@@ -3003,7 +3026,7 @@ kbd {
     if(type==='tutango:voice-ended'){deviceSpeechJobs.get(event.data.id)?.finish(event.data.error);return;}
     if(type==='tutango:kiro-flags'){kiroFeatures=event.data.flags||{};return;}
     if(type==='tutango:voice-caption'){studentWait.cancel();if(event.data.text)showCaption('student',String(event.data.text));return;}
-    if(type==='tutango:voice-interrupt'){studentWait.cancel();sessionSignals.voiceInterruptions++;sessionSignals.interruptionCount++;interruptTeaching('Listening to you…');return;}
+    if(type==='tutango:voice-interrupt'){studentWait.cancel();sessionSignals.voiceInterruptions++;sessionSignals.interruptionCount++;void acknowledgeDirector(sessionDirector.pause());interruptTeaching('Listening to you…');return;}
     if(type==='tutango:voice-metrics'){const metric=event.data.metric||{};if(metric.phase==='input-commit')window.TutangoLatency?.begin('novel',Number.isFinite(metric.monotonicEpochAt)?metric.monotonicEpochAt-performance.timeOrigin:performance.now());else window.TutangoLatency?.voice(metric);return;}
     if(type==='tutango:voice-utterance'){
       const words=String(event.data.text||'').trim();if(!words)return;
@@ -3051,6 +3074,7 @@ kbd {
   });
   $("exitTutor").addEventListener("click",async()=>{
     $('exitTutor').disabled=true;stopLive('');await interruptTeaching('Saving your place…');
+    await acknowledgeDirector(sessionDirector.close());
     const local=writeDraft();
     let timer;const saved=await Promise.race([saveBoard(),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),2500);})]);clearTimeout(timer);
     if(!saved&&!local&&boardLoaded)downloadBoard();
@@ -3171,3 +3195,4 @@ kbd {
 </script>
 </body>
 </html>
+

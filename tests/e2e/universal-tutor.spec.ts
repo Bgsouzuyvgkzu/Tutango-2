@@ -1,9 +1,10 @@
 import {test,expect,type Page} from '@playwright/test';
 
-async function openBoard(page:Page){
+async function openBoard(page:Page,directorStates:any[]=[]){
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
  await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000001',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
+ await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();directorStates.push(state);return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
  await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
  await page.goto('/');await page.getByRole('button',{name:'Learn with Kiro',exact:true}).first().click();
  await expect(page.frameLocator('iframe').locator('#board')).toBeVisible();
@@ -13,6 +14,30 @@ async function openBoard(page:Page){
  return frame;
 }
 const picture={response:'',blocks:[{type:'diagram',title:'A connected explanation',preferredWidth:440,preferredHeight:200,commands:[{kind:'rect',x:0,y:.1,w:1,h:.7,color:'blue'},{kind:'line',x:.5,y:.1,x2:.5,y2:.8,color:'blue'},{kind:'text',x:.03,y:.24,w:.4,text:'Starting condition',style:'label'},{kind:'text',x:.56,y:.24,w:.4,text:'Result',style:'label'}]}]};
+
+test('actual task delivery, hidden suspension, and exit are acknowledged monotonically',async({page})=>{
+ const directorStates:any[]=[],requests:any[]=[];
+ await page.route('**/api/tutor/stream',route=>{
+  requests.push(route.request().postDataJSON());
+  const action={id:'task-1',kind:'ask',speech:'Which side keeps the same starting condition?',terms:[],checkIn:{type:'next_step',smallerPrompt:'Point to the starting side.'}};
+  const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action})+event('yield',{handoff:'await_answer',reason:'question',segmentComplete:true,checkIn:action.checkIn,contract:{allowContinue:false}})});
+ });
+ const frame=await openBoard(page,directorStates),board=page.frameLocator('iframe');
+ await frame.evaluate(()=>(window as any).AIWhiteboard.explain('Help me compare these two cases.'));
+ await expect.poll(()=>[...directorStates].reverse().find(state=>state.floor==='learner')?.pendingTaskId).toBe('task-1');
+ const delivered=[...directorStates].reverse().find(state=>state.floor==='learner');
+ expect(delivered).toMatchObject({deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'task-1'});
+ expect(requests[0].director).toMatchObject({version:1,trigger:'learner',floor:'tutor'});
+ await expect(board.locator('#nextTopic')).toBeHidden();
+ await frame.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});
+ await expect.poll(()=>directorStates.at(-1)?.floor).toBe('paused');
+ expect(directorStates.at(-1).deliveredPrefixRevision).toBe(1);
+ await board.locator('#exitTutor').click();
+ await expect.poll(()=>directorStates.some(state=>state.floor==='closed')).toBe(true);
+ const revisions=directorStates.map(state=>state.revision);
+ expect(revisions).toEqual([...revisions].sort((a,b)=>a-b));
+});
 
 test('teaching uses four fifths of the visible board on desktop and mobile without changing saved ink',async({page})=>{
  const frame=await openBoard(page);
@@ -76,6 +101,7 @@ test('an interrupted segment stays unfinished and Resume requests the missing co
  await board.locator('#nextTopic').click();
  await expect.poll(()=>requests.length).toBe(2);
  expect(requests[1].instruction).toContain('last complete thought');expect(requests[1].instruction).not.toContain('different concrete example');
+ expect(requests[1].director).toMatchObject({version:1,trigger:'continuation',floor:'tutor'});
 });
 
 test('a service failure leaves an enabled Retry button and retains the original question',async({page})=>{
@@ -119,3 +145,4 @@ test('partial playback cannot commit a plan claiming the remaining lesson is cov
  await board.locator('#nextTopic').click();await expect(board.locator('#nextTopic')).toHaveText('Resume explanation →');
  expect((await frame.evaluate(()=>(window as any).AIWhiteboard.getLessonState())).remainingGoals).toEqual(['Meaning','Example and conditions']);
 });
+
