@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp, type Config } from "./app";
 import { askGateway, validateGatewayUrl } from "./omniroute";
-import { getLesson } from "@tutango/core";
+import { createWorkspace, getLesson, selectedLiveContext, topicTarget } from "@tutango/core";
+import type { LiveGenerator } from './whiteboard/live';
 
 const config: Config = {
   origin: "http://localhost:5180",
@@ -18,7 +19,7 @@ const answer = {
   uncertainty: "supported" as const,
   suggestedNextStep: "Then divide by two.",
 };
-async function setup(overrides: Partial<Config> = {}) {
+async function setup(overrides: Partial<Config> = {}, dependencies: {stream?:LiveGenerator} = {}) {
   const ask = vi.fn(async () => answer);
   const app = await buildApp(
     { ...config, ...overrides },
@@ -26,6 +27,7 @@ async function setup(overrides: Partial<Config> = {}) {
       authenticate: async (token) =>
         ["student-a", "student-b"].includes(token) ? token : null,
       ask,
+      ...dependencies,
     },
   );
   apps.push(app);
@@ -187,6 +189,38 @@ describe("scoped cloud access", () => {
     );
   });
 });
+describe('grant-bound session director',()=>{
+  it('accepts monotonic acknowledgments and blocks stale or task-crossing continuation before generation',async()=>{
+    const seen:Parameters<LiveGenerator>[1][]=[];
+    const stream=vi.fn(async function*(_config,input:Parameters<LiveGenerator>[1]){seen.push(input);yield{event:'yield' as const,data:{handoff:'continue',segmentComplete:true}};});
+    const {app}=await setup({}, {stream});
+    const target=topicTarget('Mathematics','Fractions',6);
+    const grantResponse=await app.inject({method:'POST',url:'/api/tutor/board-grants',headers:{authorization:'Bearer student-a'},payload:{target,consent:true}});
+    expect(grantResponse.statusCode).toBe(200);
+    const grantId=grantResponse.json().id as string;
+    const state=(revision:number,deliveredPrefixRevision:number,floor:'tutor'|'learner',pendingTaskId?:string)=>({grantId,version:1,revision,deliveredPrefixRevision,floor,...(pendingTaskId?{pendingTaskId}:{})});
+    const update=async(payload:ReturnType<typeof state>)=>app.inject({method:'POST',url:'/api/tutor/director-state',headers:{authorization:'Bearer student-a'},payload});
+    expect((await update(state(1,0,'tutor'))).json()).toMatchObject({accepted:true,changed:true,revision:1});
+    expect((await update(state(1,0,'tutor'))).json()).toMatchObject({accepted:true,changed:false,revision:1});
+    expect((await update(state(2,1,'learner','task-1'))).statusCode).toBe(200);
+    expect((await update(state(1,0,'tutor'))).statusCode).toBe(409);
+
+    const base={grantId,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Continue the explanation.',board:{objects:[],snapshot:''}} as const;
+    const continuation=async(director:object)=>app.inject({method:'POST',url:'/api/tutor/stream',headers:{authorization:'Bearer student-a'},payload:{...base,director}});
+    const stale=await continuation({version:1,revision:1,deliveredPrefixRevision:0,trigger:'continuation',floor:'tutor'});
+    expect(stale.body).toContain('"continuationBlockedBy":"stale-context"');
+    expect(stream).not.toHaveBeenCalled();
+    const forged=await continuation({version:1,revision:2,deliveredPrefixRevision:1,trigger:'continuation',floor:'tutor'});
+    expect(forged.body).toContain('"continuationBlockedBy":"pending-task"');
+    expect(stream).not.toHaveBeenCalled();
+
+    expect((await update(state(3,2,'tutor'))).statusCode).toBe(200);
+    const current=await continuation({version:1,revision:3,deliveredPrefixRevision:2,trigger:'continuation',floor:'paused'});
+    expect(current.body).toContain('"handoff":"continue"');
+    expect(stream).toHaveBeenCalledTimes(1);
+    expect(seen[0].director).toMatchObject({revision:3,deliveredPrefixRevision:2,floor:'tutor',trigger:'continuation'});
+  });
+});
 describe("OmniRoute boundary", () => {
   it.each([
     "http://example.com/v1",
@@ -258,3 +292,4 @@ describe("OmniRoute boundary", () => {
     ).rejects.toThrow(/unapproved source/);
   });
 });
+

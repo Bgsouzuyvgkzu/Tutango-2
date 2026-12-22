@@ -24,16 +24,23 @@ import {streamReviewedPipeline} from './review-pipeline';
 import {teacherRequest,numericUsage,promptPrefixHash,type HedgeOptions,type TransportMetrics} from './tutor-transport';
 import { validateStreamAction, validateOrRepairAction } from './whiteboard-action';
 
-export const sessionDirectorSchema=z.object({
- version:z.literal(1),trigger:z.enum(['learner','continuation']),floor:z.enum(['tutor','learner','paused','closed']),
+export const sessionDirectorStateSchema=z.object({
+ version:z.literal(1),revision:z.number().int().positive(),deliveredPrefixRevision:z.number().int().nonnegative(),floor:z.enum(['tutor','learner','paused','closed']),
  pendingTaskId:z.string().trim().min(1).max(180).optional(),
 }).strict();
+export const sessionDirectorSchema=sessionDirectorStateSchema.extend({trigger:z.enum(['learner','continuation'])});
+export type SessionDirectorState=z.infer<typeof sessionDirectorStateSchema>;
 export type SessionDirector=z.infer<typeof sessionDirectorSchema>;
-export type ContinuationBlockReason='pending-task'|'learner-floor'|'paused'|'closed';
+export type ContinuationBlockReason='stale-context'|'pending-task'|'learner-floor'|'paused'|'closed';
 export function continuationBlockReason(director:SessionDirector):ContinuationBlockReason|undefined{
  if(director.pendingTaskId)return 'pending-task';
  if(director.floor==='learner')return 'learner-floor';
  if(director.floor==='paused'||director.floor==='closed')return director.floor;
+}
+export function blockedContinuationEvent(director:SessionDirector,blockedBy:ContinuationBlockReason):LiveEvent{
+ return{event:'yield',data:{summary:'Kiro is waiting for the learner.',handoff:'await_answer',reason:'director-blocked',segmentComplete:true,
+  contract:{directorVersion:1,directorRevision:director.revision,deliveredPrefixRevision:director.deliveredPrefixRevision,floor:director.floor,continuationBlockedBy:blockedBy},
+  meta:{model:'server-director',actions:0,words:0,providerStages:[],cacheObservation:'unreported'}}};
 }
 
 export const liveRequestSchema = z.object({
@@ -336,9 +343,7 @@ export const streamLiveTurn:LiveGenerator=async function* (config,input,signal){
   const blockedBy=continuationBlockReason(input.director);
   if(blockedBy){
    signal.throwIfAborted();
-   yield{event:'yield',data:{summary:'Kiro is waiting for the learner.',handoff:'await_answer',reason:'director-blocked',segmentComplete:true,
-    contract:{directorVersion:1,floor:input.director.floor,continuationBlockedBy:blockedBy},
-    meta:{model:config.model,actions:0,words:0,providerStages:[],cacheObservation:'unreported'}}};
+   const event=blockedContinuationEvent(input.director,blockedBy);event.data.meta={...(event.data.meta as object),model:config.model};yield event;
    return;
   }
  }
@@ -423,3 +428,4 @@ export async function analyzeLiveBoard(config: LiveGateway, input: LiveRequest, 
   const data = providerJson(text) as {boardUnderstanding: unknown};
   return { boardUnderstanding: analysisSchema.parse(data.boardUnderstanding), summary: '', meta: { model: config.model, verification: 'unconfirmed-handwriting' } };
 }
+
