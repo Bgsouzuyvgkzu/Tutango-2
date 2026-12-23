@@ -12,7 +12,7 @@
       this.state=next;
       const operation=this.tail.catch(()=>{}).then(()=>this.send(structuredClone(next))).then(()=>undefined);
       this.tail=operation.catch(()=>{});
-      return operation.then(()=>this.current());
+      return operation.then(()=>structuredClone(next));
     }
     delivered(handoff,pendingTaskId){return this.transition(handoff==='await_answer'?'learner':'tutor',{pendingTaskId:handoff==='await_answer'?pendingTaskId:undefined,delivered:true});}
     pause(){return this.state.floor==='closed'?Promise.resolve(this.current()):this.transition('paused');}
