@@ -169,6 +169,33 @@ test('one delivered segment continues automatically once and then yields to a re
  await page.waitForTimeout(400);expect(requests).toHaveLength(2);
 });
 
+test('pause during delayed delivered-prefix acknowledgment cannot launch an automatic segment',async({page})=>{
+ const requests:any[]=[],directorStates:any[]=[];
+ let release!:()=>void,waiting=false;
+ const held=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('**/api/tutor/stream',route=>{
+  requests.push(route.request().postDataJSON());
+  const event=(name:string,data:unknown)=>'event: '+name+'\ndata: '+JSON.stringify(data)+'\n\n';
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action:{id:'meaning',kind:'say',speech:'Compare both cases using the same starting point.',terms:[]}})+event('yield',{handoff:'continue',reason:'continue',segmentComplete:true,contract:{allowContinue:true}})});
+ });
+ const frame=await openBoard(page,directorStates),board=page.frameLocator('iframe');
+ await page.route('**/api/tutor/director-state',async route=>{
+  const state=route.request().postDataJSON();
+  directorStates.push(state);
+  if(state.floor==='tutor'&&state.deliveredPrefixRevision===1){waiting=true;await held;}
+  return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});
+ });
+ await frame.evaluate(()=>{void (window as any).AIWhiteboard.explain('Explain the comparison.');});
+ await expect.poll(()=>waiting).toBe(true);
+ await board.getByRole('button',{name:'Pause Kiro'}).click();
+ release();
+ await expect.poll(()=>directorStates.at(-1)?.floor).toBe('paused');
+ await expect(board.getByRole('button',{name:'Resume Kiro'})).toBeVisible();
+ await page.waitForTimeout(500);
+ expect(requests).toHaveLength(1);
+ expect((await frame.evaluate(()=>(window as any).AIWhiteboard.getDirectorState())).floor).toBe('paused');
+});
+
 test('visible pause preserves the heard prefix and resumes coordinated speech and drawing once',async({page})=>{
  const directorStates:any[]=[];
  await page.addInitScript(()=>{
