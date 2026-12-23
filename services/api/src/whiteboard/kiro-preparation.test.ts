@@ -17,7 +17,7 @@ describe('private planning retains reasoning and actual evidence',()=>{
   let count=0;const fetch=vi.fn(async()=>response(count++===0?plan:{status:'pass'}));vi.stubGlobal('fetch',fetch);await expect(prepareTeachingPlan(config,input,new AbortController().signal)).rejects.toThrow();fetch.mockClear();const controller=new AbortController();controller.abort();await expect(prepareTeachingPlan(config,input,controller.signal)).rejects.toThrow();expect(fetch).not.toHaveBeenCalled();
  });
  it('invalidates the preparation when actual selected learner evidence or target changes',()=>{
-  const before=preparationBasis(input);expect(preparationBasis({...input,target:{...target,topic:'A changed topic'}})).not.toBe(before);const changed=structuredClone(input);changed.learnerContext.profile.language='hi';expect(preparationBasis(changed)).not.toBe(before);
+  const before=preparationBasis(input);expect(preparationBasis({...input,target:{...target,topic:'A changed topic'}})).not.toBe(before);expect(preparationBasis({...input,instruction:'Now compare the open and sealed bottle.'})).not.toBe(before);expect(preparationBasis({...input,action:'continue'})).not.toBe(before);expect(preparationBasis({...input,lessonContext:{...input.lessonContext,conversation:[{speaker:'student',text:'The gas escaped.',at:new Date().toISOString()}]}})).not.toBe(before);const changed=structuredClone(input);changed.learnerContext.profile.language='hi';expect(preparationBasis(changed)).not.toBe(before);
  });
  it('gives planner and reviewer the same bounded learner-authored example context',async()=>{
   const observedAt=new Date(),calls:any[]=[];
