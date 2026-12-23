@@ -1,6 +1,6 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {createWorkspace,selectedLiveContext,topicTarget,cleanActionSpeech} from '@tutango/core';
+import {buildLiveBrief,createWorkspace,observe,observeLiveSignal,selectedLiveContext,topicTarget,cleanActionSpeech} from '@tutango/core';
 import {requestVocabulary} from './kiro-vocabulary';
 import {validateStreamAction} from './whiteboard-action';
 import {repairedActionFromText,streamLiveTurn,type LiveRequest} from './live';
@@ -14,6 +14,28 @@ const gateway={qualityReview:false,baseUrl:'http://127.0.0.1:20128/v1',apiKey:'s
 const response=(document:unknown)=>new Response('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify(document)}}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
 async function collect(input:LiveRequest=request){const events=[];for await(const event of streamLiveTurn({...gateway,turnState:newKiroTurnState()},input,new AbortController().signal))events.push(event);return events;}
 afterEach(()=>vi.unstubAllGlobals());
+
+describe('durable example preferences',()=>{
+ const at=new Date('2026-12-23T12:00:00.000Z');
+ const record=(setting:'interest'|'avoidance',value:string,id:string)=>({version:1 as const,id,conceptId:'global',sessionId:'paired-history',occurredAt:at.toISOString(),provenance:{actor:'student' as const,source:'student-setting'},kind:'preference' as const,setting,value});
+ it('gives paired histories different example context without changing their evidence dossier',()=>{
+  const interested=observe(createWorkspace(),[record('interest','cricket','likes-cricket')]);
+  const avoiding=observe(createWorkspace(),[record('avoidance','cricket','avoids-cricket')]);
+  const interestBrief=buildLiveBrief(target,selectedLiveContext(interested,target,at),'Explain equivalent fractions.','paired-interest',at);
+  const avoidanceBrief=buildLiveBrief(target,selectedLiveContext(avoiding,target,at),'Explain equivalent fractions.','paired-avoidance',at);
+  expect(interestBrief.exampleContext).toMatchObject({interests:[{value:'cricket',evidenceId:'likes-cricket',scope:'global'}],avoidances:[]});
+  expect(avoidanceBrief.exampleContext).toMatchObject({interests:[],avoidances:[{value:'cricket',evidenceId:'avoids-cricket',scope:'global'}]});
+  expect(interestBrief.dossier.dimensions).toEqual(avoidanceBrief.dossier.dimensions);
+ });
+ it('stores only explicit confirmed example requests, including Hindi',()=>{
+  const english=observeLiveSignal(createWorkspace(),target,'example-session',{id:'pref-en',kind:'preference',text:'Please use cricket examples.'},at);
+  const hindi=observeLiveSignal(createWorkspace(),target,'example-session',{id:'pref-hi',kind:'preference',text:'क्रिकेट के उदाहरण इस्तेमाल मत करो'},at);
+  const unconfirmed=observeLiveSignal(createWorkspace(),target,'example-session',{id:'pref-heard',kind:'preference',text:'Please use football examples.',recognition:{provider:'synthetic'}},at);
+  expect(selectedLiveContext(english,target,at).observations).toContainEqual(expect.objectContaining({id:'pref-en',kind:'preference',setting:'interest',value:'cricket'}));
+  expect(selectedLiveContext(hindi,target,at).observations).toContainEqual(expect.objectContaining({id:'pref-hi',kind:'preference',setting:'avoidance',value:'क्रिकेट'}));
+  expect(selectedLiveContext(unconfirmed,target,at).observations).toContainEqual(expect.objectContaining({id:'pref-heard',kind:'reflection'}));
+ });
+});
 
 describe('session director continuation barrier',()=>{
  it('waits at an existing learner task without calling the provider or inventing another action',async()=>{
