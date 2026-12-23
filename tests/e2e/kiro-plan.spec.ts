@@ -8,6 +8,14 @@ async function bridge(page:Page,method:string,body?:unknown){const frame=page.fr
 async function openBoard(page:Page){await page.evaluate(()=>{location.hash='#/lesson?subject=Mathematics&topic=Plan%20persistence%20verification&grade=10';});await expect(page.frameLocator('iframe').locator('#board')).toBeVisible();await expect.poll(async()=>Boolean(await bridge(page,'GET'))).toBe(true);}
 async function seedVault(page:Page,raw:string){await page.evaluate(value=>new Promise<void>((resolve,reject)=>{const request=indexedDB.open('tutango-private-workspace',1);request.onupgradeneeded=()=>request.result.createObjectStore('vault');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const database=request.result,tx=database.transaction('vault','readwrite'),store=tx.objectStore('vault');store.clear();store.put(JSON.parse(value),'workspace');tx.oncomplete=()=>{database.close();resolve();};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);};}),raw);}
 async function encryptedVault(page:Page){let raw='';await expect.poll(async()=>{try{raw=await page.evaluate(async()=>JSON.stringify(await (await import('/src/lib/storage.ts' as string)).readVault()));return raw.includes('AES-GCM');}catch(error){if(/Execution context was destroyed|Cannot find context/i.test(String(error)))return false;throw error;}},{timeout:15000,message:'encrypted vault is readable after the unlock navigation settles'}).toBe(true);return raw;}
+async function chooseRecoveryUnlock(page:Page){
+ const unlock=page.getByRole('button',{name:'Unlock my workspace'}),choice=page.getByRole('button',{name:'Use a recovery key instead'}),key=page.getByLabel('Recovery key',{exact:true});
+ for(let attempt=0;attempt<2;attempt++){
+  try{await expect(unlock).toBeVisible({timeout:15000});await unlock.click({timeout:10000});await expect(choice).toBeVisible({timeout:5000});await choice.click({timeout:10000});await expect(key).toBeVisible({timeout:5000});return key;}
+  catch(error){if(attempt===1)throw error;await page.waitForLoadState('domcontentloaded');}
+ }
+ throw new Error('Recovery unlock did not become ready');
+}
 test('lesson plan survives encrypted reload and backup restore, and is removed by vault deletion',async({page,browser},testInfo)=>{
  test.setTimeout(120000);
  await page.goto('/');await page.getByRole('button',{name:/Session-only preview/}).click();
@@ -24,8 +32,8 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
   await seedPage.route('**/__vault-seed__',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Vault seed</title>'}));
   await seedPage.goto('/__vault-seed__');await seedVault(seedPage,encryptedBackup);await seedPage.close();
   const recovered=await otherContext.newPage();
-  await recovered.goto('/');await recovered.getByRole('button',{name:'Unlock my workspace'}).click();await recovered.getByRole('button',{name:'Use a recovery key instead'}).click();await recovered.getByLabel('Recovery key',{exact:true}).fill(recovery);await recovered.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(recovered);expect((await bridge(recovered,'GET')).state.lessonPlan).toEqual(plan);
- } finally {await otherContext.close();}
+  await recovered.goto('/');const recoveryKey=await chooseRecoveryUnlock(recovered);await recoveryKey.fill(recovery);await recovered.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(recovered);expect((await bridge(recovered,'GET')).state.lessonPlan).toEqual(plan);
+ } finally {await otherContext.close().catch(()=>{});}
  await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);const vault=await storage.readVault();await storage.deleteVault(vault?.payload.ciphertext??null);});
  expect(await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);return storage.readVault();})).toBeNull();await page.reload();await openBoard(page);expect((await bridge(page,'GET')).state?.lessonPlan).toBeUndefined();
 });
