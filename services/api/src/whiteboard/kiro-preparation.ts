@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
-import {getLesson} from '@tutango/core';
+import {buildLiveBrief,getLesson} from '@tutango/core';
 import {provider,responseDeltas,buildLiveSystem,KIRO_SYSTEM_GUARDS,type LiveGateway,type LiveRequest} from './live';
 import {KIRO_COHERENT_POLICY} from './kiro-coherent-policy';
 import {kiroFlags} from './kiro-flags';
@@ -14,7 +14,8 @@ export const preparationBasis=(input:LiveRequest)=>createHash('sha256').update(J
  * A strategy is not delivered teaching, a learner answer or a coverage update. */
 export async function prepareTeachingPlan(config:LiveGateway,input:LiveRequest,signal:AbortSignal):Promise<PrivateTeachingPlan>{
  const sources=input.target.checkedConcept?getLesson(input.target.checkedConcept):undefined;
- const evidence={target:input.target,learnerContext:input.learnerContext,actuallyDelivered:input.lessonContext?.conversation,sources,lessonPlan:input.lessonPlan};
+ const exampleContext=buildLiveBrief(input.target,input.learnerContext,input.instruction,input.grantId).exampleContext;
+ const evidence={target:input.target,learnerContext:input.learnerContext,exampleContext,actuallyDelivered:input.lessonContext?.conversation,sources,lessonPlan:input.lessonPlan};
  const system=(kiroFlags(config.kiro).prompt?KIRO_COHERENT_POLICY+'\n'+KIRO_SYSTEM_GUARDS:buildLiveSystem(config))+'\nPRIVATE PLANNING ONLY: no teaching, assessment result or coverage is delivered. Consider whichever strategy serves the learner’s goal. Return only the private plan JSON, not actions.';
  const response=await provider({...config,model:config.planningModel??config.reviewModel??config.model,providerStage:'plan',hedge:undefined},[{role:'system',content:system},{role:'user',content:JSON.stringify({evidence,instruction:'Prepare a useful, revisable strategy for this learner. Return only {goals:[],representations:[],misconceptions:[],nextTeachingMoves:[],assessmentOpportunities:[]}. Leave irrelevant categories empty; no required teaching sequence. Do not invent learner knowledge, sources or future answers. Strategies are not evidence.'})}],false,signal,2400);
  let text='';for await(const delta of responseDeltas(response,signal))text+=delta;
