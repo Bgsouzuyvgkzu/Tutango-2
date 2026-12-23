@@ -84,6 +84,22 @@ function paceRequest(text: string): 'gentle' | 'brisk' | null {
 function smallerSteps(text: string) {
   return /\b(?:smaller steps|one step at a time|break (?:it|this) down)\b/i.test(text) || /(?:छोटे[- ]छोटे\s*(?:कदम|हिस्से)|एक\s*कदम\s*(?:एक\s*बार|में)|एक[- ]एक\s*(?:कदम|चरण))/u.test(text.normalize('NFC'));
 }
+function explicitExamplePreference(text: string): { setting: 'interest' | 'avoidance'; value: string } | null {
+  const clean = text.normalize('NFC').trim();
+  const patterns: { setting: 'interest' | 'avoidance'; expression: RegExp }[] = [
+    { setting: 'avoidance', expression: /^(?:please\s+)?(?:don't|do not)\s+use\s+(?:examples?|analogies?)\s+(?:about|from|with)\s+(.{1,120}?)[.!]?$/i },
+    { setting: 'avoidance', expression: /^(?:please\s+)?(?:don't|do not|avoid)\s+(?:using\s+)?(.{1,120}?)\s+(?:examples?|analogies?)[.!]?$/i },
+    { setting: 'interest', expression: /^(?:please\s+)?use\s+(?:examples?|analogies?)\s+(?:about|from|with)\s+(.{1,120}?)[.!]?$/i },
+    { setting: 'interest', expression: /^(?:please\s+)?use\s+(.{1,120}?)\s+(?:examples?|analogies?)[.!]?$/i },
+    { setting: 'avoidance', expression: /^(.{1,120}?)\s+(?:के|वाले)\s+(?:उदाहरण|मिसालें?)\s+(?:इस्तेमाल|उपयोग)\s+मत\s+(?:करो|कीजिए)[।.!]?$/u },
+    { setting: 'interest', expression: /^(.{1,120}?)\s+(?:के|वाले)\s+(?:उदाहरण|मिसालें?)\s+(?:इस्तेमाल|उपयोग)\s+(?:करो|कीजिए)[।.!]?$/u },
+  ];
+  for (const { setting, expression } of patterns) {
+    const value = clean.match(expression)?.[1]?.trim().replace(/[।.!]+$/u, '');
+    if (value) return { setting, value };
+  }
+  return null;
+}
 /** Rebuilt each turn. The client cannot submit a ready-made ability label or brief. */
 export function buildLiveBrief(target: LiveTarget, context: LiveContext, instruction: string, sessionId: string, now = new Date()) {
   const journal: Journal = { version: 1, observations: context.observations };
@@ -101,6 +117,11 @@ export function buildLiveBrief(target: LiveTarget, context: LiveContext, instruc
     /\b(?:analogy|example|picture|diagram)\b.*\b(?:helped|helps|made it clear|clicked)\b/i.test(o.text) ||
     /(?:उदाहरण|तस्वीर|चित्र)/u.test(o.text) && /(?:मदद\s*(?:मिली|की)|समझ\s*आया|समझने\s*में\s*मदद)/u.test(o.text)
   )).slice(-3).map(o => ({ evidenceId: o.id, studentWords: o.kind === 'reflection' ? o.text : '' }));
+  const examplePreferences = new Map<string, { kind: 'interest' | 'avoidance'; value: string; evidenceId: string; scope: 'global' | 'topic' }>();
+  const exampleRecords = activeObservations(journal, now).filter((o): o is Extract<Observation, {kind:'preference'}> => o.kind === 'preference' && o.provenance.actor === 'student' && ['interest', 'avoidance'].includes(o.setting) && (o.conceptId === 'global' || o.conceptId === target.id));
+  for (const o of [...exampleRecords.filter(o => o.conceptId === 'global'), ...exampleRecords.filter(o => o.conceptId === target.id)])
+    examplePreferences.set(o.value.trim().toLocaleLowerCase(), { kind: o.setting as 'interest' | 'avoidance', value: o.value, evidenceId: o.id, scope: o.conceptId === 'global' ? 'global' : 'topic' });
+  const selectedExamples = [...examplePreferences.values()];
   const shortReply = /^(?:idk|i (?:still )?don.t (?:know|understand)|don.t know|i(?:['’]m| am) (?:still )?stuck|not sure|no idea)[.!]?$/i.test(instruction.trim()) || /^(?:मुझे\s*नहीं\s*पता|नहीं\s*पता|पता\s*नहीं|(?:मुझे\s*)?(?:अभी\s*भी\s*)?समझ\s*नहीं\s*आया)[।.!]?$/u.test(instruction.trim().normalize('NFC'));
   const currentPace = paceRequest(instruction);
   const currentSmall = smallerSteps(instruction);
@@ -114,7 +135,9 @@ export function buildLiveBrief(target: LiveTarget, context: LiveContext, instruc
     preferredPace, voiceSpeed: preferredPace === 'gentle' ? .86 : preferredPace === 'brisk' ? 1 : .90,
     preferredStepSize: currentSmall || shortReply || currentPace === 'gentle' || (!currentChallenge && (detail === 'small' || teaching.action === 'worked-example')) ? 'small' : 'normal',
     quietWhenConfused: quiet ? { status: 'student-reported', evidenceId: quiet.id } : { status: 'unknown' },
-    workingAnalogies: analogies, teaching, dossier,
+    workingAnalogies: analogies,
+    exampleContext: { interests: selectedExamples.filter(item => item.kind === 'interest').slice(-8), avoidances: selectedExamples.filter(item => item.kind === 'avoidance').slice(-8), policy: 'Optional context, not a fixed learning style. Never use an avoided context. Use an interest only when its mapping stays accurate and reduces effort; return to a neutral case to test transfer.' },
+    teaching, dossier,
     prerequisites: context.prerequisites.map(p => ({ ...p, dossier: buildDossier(journal, p.id, now) })),
     usefulNotes: context.notes,
     tentativeTeachingHints: hints.map(c => ({...c,status:'unreviewed-model-interpretation'})),
@@ -126,8 +149,9 @@ export function observeLiveSignal(workspace: Workspace, target: LiveTarget, sess
   if (workspaceJournal(workspace).observations.some(o => o.id === signal.id)) return workspace;
   const event = { version: 1 as const, id: signal.id, conceptId: target.id, sessionId, occurredAt: now.toISOString(), provenance: { actor: 'student' as const, source: signal.recognition && !signal.confirmed ? 'unconfirmed-speech-recognition' : 'live-whiteboard', anchor: signal.id } };
   let observation: Observation = { ...event, kind: 'reflection', text: signal.text.trim().slice(0, 2000) || 'Student writing added to the board.' };
-  const pace = paceRequest(signal.text);
-  if (pace && (!signal.recognition || signal.confirmed)) observation = { ...event, kind: 'preference', setting: 'pace', value: pace };
+  const pace = paceRequest(signal.text), example = explicitExamplePreference(signal.text);
+  if (example && (!signal.recognition || signal.confirmed)) observation = { ...event, kind: 'preference', setting: example.setting, value: example.value };
+  else if (pace && (!signal.recognition || signal.confirmed)) observation = { ...event, kind: 'preference', setting: 'pace', value: pace };
   else if ((!signal.recognition || signal.confirmed) && smallerSteps(signal.text)) observation = { ...event, kind: 'preference', setting: 'detail', value: 'small' };
   // Store a recognized utterance as an observation, never grade or diagnose it.
   return observe(workspace, [observation]);
