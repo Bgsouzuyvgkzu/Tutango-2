@@ -269,7 +269,8 @@ const streamLiveTurnInternal:LiveGenerator=async function* (config,input,signal)
  const original=draft.filter(event=>event.event==='action').map(event=>event.data.action as ShortAction);
  const limits=(terminal.data.meta as any)?.limits??COHERENT_LIMITS;
  const source=sourceContext(input.target);
- const reviewInput={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,
+ const exampleContext=buildLiveBrief(input.target,input.learnerContext,input.instruction,input.grantId).exampleContext;
+ const reviewInput={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,exampleContext,
   actions:compactReviewActions(original),actionDefaults:REVIEW_ACTION_DEFAULTS,actualLearnerContext:input.learnerContext,visibleBoard:input.board.objects,handoff:terminal.data.handoff,segmentComplete:terminal.data.segmentComplete,limits,allowContinue:(terminal.data.contract as any)?.allowContinue===true,
   budgetUsage:{teachingWords:original.filter(a=>a.kind!=='ask').reduce((n,a)=>n+a.speech.trim().split(/\s+/).length,0),totalWords:original.reduce((n,a)=>n+a.speech.trim().split(/\s+/).length,0)},
   intent:pendingState.intent,repeatedConfusion:pendingState.idkCountOnTask,actuallyDelivered:input.lessonContext?.conversation,sources:source.text,remainingCoverage:input.lessonPlan,proposedCoverage:terminal.data.lessonPlan,

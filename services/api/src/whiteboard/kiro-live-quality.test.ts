@@ -29,10 +29,11 @@ describe('durable example preferences',()=>{
  });
  it('carries paired preferences through drafting and semantic review into different released actions',async()=>{
   const seen:{interests:{value:string}[];avoidances:{value:string}[]}[]=[];
+  const reviewed:{exampleContext:{interests:{value:string}[];avoidances:{value:string}[]}}[]=[];
   const reviewPass={status:'pass',checks:[{claim:'Equal parts represent equal shares.',check:'Both contexts preserve equal-sized parts and avoid a mastery claim.'}]};
   vi.stubGlobal('fetch',vi.fn(async(_url:unknown,init?:RequestInit)=>{
    const body=JSON.parse(String(init?.body));
-   if(!body.stream)return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(reviewPass)}}]}),{headers:{'content-type':'application/json'}});
+   if(!body.stream){reviewed.push(JSON.parse(body.messages[1].content));return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(reviewPass)}}]}),{headers:{'content-type':'application/json'}});}
    const providerContext=JSON.parse(body.messages[1].content);
    const examples=providerContext.teachingBrief.exampleContext;
    seen.push(examples);
@@ -47,6 +48,10 @@ describe('durable example preferences',()=>{
   const interestedEvents=await collectReviewed(interested);
   const avoidingEvents=await collectReviewed(avoiding);
   expect(seen).toMatchObject([
+   {interests:[{value:'cricket'}],avoidances:[]},
+   {interests:[],avoidances:[{value:'cricket'}]},
+  ]);
+  expect(reviewed.map(context=>context.exampleContext)).toMatchObject([
    {interests:[{value:'cricket'}],avoidances:[]},
    {interests:[],avoidances:[{value:'cricket'}]},
   ]);
