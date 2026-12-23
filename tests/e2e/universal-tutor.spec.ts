@@ -194,6 +194,11 @@ test('pause during delayed delivered-prefix acknowledgment cannot launch an auto
  await page.waitForTimeout(500);
  expect(requests).toHaveLength(1);
  expect((await frame.evaluate(()=>(window as any).AIWhiteboard.getDirectorState())).floor).toBe('paused');
+ await board.getByRole('button',{name:'Resume Kiro'}).click();
+ await expect(board.locator('#playbackToggle')).toBeHidden();
+ await expect.poll(()=>directorStates.at(-1)?.floor).toBe('tutor');
+ expect(directorStates.at(-1).deliveredPrefixRevision).toBe(1);
+ expect(requests).toHaveLength(1);
 });
 
 test('visible pause preserves the heard prefix and resumes coordinated speech and drawing once',async({page})=>{
