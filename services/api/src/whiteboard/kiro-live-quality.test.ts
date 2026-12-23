@@ -27,10 +27,12 @@ describe('durable example preferences',()=>{
   expect(avoidanceBrief.exampleContext).toMatchObject({interests:[],avoidances:[{value:'cricket',evidenceId:'avoids-cricket',scope:'global'}]});
   expect(interestBrief.dossier.dimensions).toEqual(avoidanceBrief.dossier.dimensions);
  });
- it('carries paired preferences through the provider boundary into different delivered explanations',async()=>{
+ it('carries paired preferences through drafting and semantic review into different released actions',async()=>{
   const seen:{interests:{value:string}[];avoidances:{value:string}[]}[]=[];
+  const reviewPass={status:'pass',checks:[{claim:'Equal parts represent equal shares.',check:'Both contexts preserve equal-sized parts and avoid a mastery claim.'}]};
   vi.stubGlobal('fetch',vi.fn(async(_url:unknown,init?:RequestInit)=>{
    const body=JSON.parse(String(init?.body));
+   if(!body.stream)return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(reviewPass)}}]}),{headers:{'content-type':'application/json'}});
    const providerContext=JSON.parse(body.messages[1].content);
    const examples=providerContext.teachingBrief.exampleContext;
    seen.push(examples);
@@ -41,14 +43,19 @@ describe('durable example preferences',()=>{
   const interested=observe(createWorkspace(),[record('interest','cricket','likes-cricket')]);
   const avoiding=observe(createWorkspace(),[record('avoidance','cricket','avoids-cricket')]);
   const input=(workspace:ReturnType<typeof createWorkspace>):LiveRequest=>({...request,instruction:'Explain equivalent fractions.',learnerContext:selectedLiveContext(workspace,target,at)});
-  const interestedEvents=await collect(input(interested));
-  const avoidingEvents=await collect(input(avoiding));
+  const collectReviewed=async(workspace:ReturnType<typeof createWorkspace>)=>{const events=[];for await(const event of streamLiveTurn({...gateway,qualityReview:true,reviewModel:'authored-reviewer',turnState:newKiroTurnState()},input(workspace),new AbortController().signal))events.push(event);return events;};
+  const interestedEvents=await collectReviewed(interested);
+  const avoidingEvents=await collectReviewed(avoiding);
   expect(seen).toMatchObject([
    {interests:[{value:'cricket'}],avoidances:[]},
    {interests:[],avoidances:[{value:'cricket'}]},
   ]);
   expect(interestedEvents.find(event=>event.event==='action')?.data.action).toMatchObject({speech:expect.stringContaining('cricket')});
   expect(avoidingEvents.find(event=>event.event==='action')?.data.action).toMatchObject({speech:expect.not.stringContaining('cricket')});
+  expect([interestedEvents.at(-1),avoidingEvents.at(-1)]).toEqual([
+   expect.objectContaining({event:'yield',data:expect.objectContaining({meta:expect.objectContaining({qualityReview:'reviewed-model-draft',reviewModel:'authored-reviewer'})})}),
+   expect.objectContaining({event:'yield',data:expect.objectContaining({meta:expect.objectContaining({qualityReview:'reviewed-model-draft',reviewModel:'authored-reviewer'})})}),
+  ]);
  });
  it('keeps an active avoidance authoritative across scope until the student retracts it',()=>{
   const globalAvoidance=record('avoidance','Cricket','global-avoidance');
