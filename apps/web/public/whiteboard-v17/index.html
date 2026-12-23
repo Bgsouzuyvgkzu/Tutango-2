@@ -2183,6 +2183,7 @@ kbd {
     await acknowledgeDirector(sessionDirector.resume());setPauseUi(false);
     for(const resolve of pauseWaiters.splice(0))resolve();
     if(interruptedCheckpoint){const checkpoint=interruptedCheckpoint;interruptedCheckpoint=null;discardPartialTutorWork();await renderLessonPlan(checkpoint.data,checkpoint.topic,{append:true,startIndex:checkpoint.index});}
+    else playbackToggleBtn.hidden=true;
   }
   function stopReviewAudio(){}
   function refreshSpokenHistoryUi(){}
@@ -2514,6 +2515,8 @@ kbd {
     if(kiroFeatures.lessonPlan&&data.lessonPlan&&!incompleteDelivery(data))lessonPlan=data.lessonPlan;
     if(data.handoff==='continue'){lastCheckIn=null;studentWait.cancel();}
     const pendingTask=actions.findLast?.(action=>action.kind==='ask')??[...actions].reverse().find(action=>action.kind==='ask');
+    // All actions have finished. A pause while the acknowledgment is in flight must not replay or acknowledge this prefix twice.
+    playbackCheckpoint=null;
     const acknowledged=await acknowledgeDirector(sessionDirector.delivered(data.handoff==='await_answer'?'await_answer':'continue',pendingTask?.id));
     if(playbackId!==teachingPlaybackRunId||!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex)return;
     if(!acknowledged){
