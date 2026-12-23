@@ -2516,7 +2516,7 @@ kbd {
     if(data.handoff==='continue'){lastCheckIn=null;studentWait.cancel();}
     const pendingTask=actions.findLast?.(action=>action.kind==='ask')??[...actions].reverse().find(action=>action.kind==='ask');
     // All actions have finished. A pause while the acknowledgment is in flight must not replay or acknowledge this prefix twice.
-    playbackCheckpoint=null;
+    if(!incompleteDelivery(data))playbackCheckpoint=null;
     const acknowledged=await acknowledgeDirector(sessionDirector.delivered(data.handoff==='await_answer'?'await_answer':'continue',pendingTask?.id));
     if(playbackId!==teachingPlaybackRunId||!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex)return;
     if(!acknowledged){
