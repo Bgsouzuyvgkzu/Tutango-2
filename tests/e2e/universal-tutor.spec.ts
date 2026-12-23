@@ -147,6 +147,60 @@ test('partial playback cannot commit a plan claiming the remaining lesson is cov
 });
 
 
+test('one delivered segment continues automatically once and then yields to a real learner task',async({page})=>{
+ const requests:any[]=[],directorStates:any[]=[];
+ await page.route('**/api/tutor/stream',route=>{
+  requests.push(route.request().postDataJSON());
+  const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  if(requests.length===1){
+   const action={id:'foundation',kind:'say',speech:'Keep the starting condition fixed so the comparison is fair.',terms:[]};
+   return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action})+event('yield',{handoff:'continue',reason:'continue',segmentComplete:true,contract:{allowContinue:true},remainingGoals:['Connect the result']})});
+  }
+  const action={id:'check-understanding',kind:'ask',speech:'Which condition must stay fixed in your own words?',terms:[],checkIn:{type:'explain_back',smallerPrompt:'Name the condition that stays the same.'}};
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action})+event('yield',{handoff:'await_answer',reason:'question',segmentComplete:true,checkIn:action.checkIn,contract:{allowContinue:false}})});
+ });
+ const frame=await openBoard(page,directorStates),board=page.frameLocator('iframe');
+ await frame.evaluate(()=>(window as any).AIWhiteboard.explain('Explain how to compare these two cases.'));
+ await expect.poll(()=>requests.length,{timeout:10000}).toBe(2);
+ expect(requests[1].director).toMatchObject({version:1,trigger:'continuation',floor:'tutor',deliveredPrefixRevision:1});
+ expect(requests[1].lessonContext).toMatchObject({continuation:true,spokenFollowup:false});
+ await expect.poll(()=>directorStates.at(-1)?.pendingTaskId).toBe('check-understanding');
+ await expect(board.locator('#nextTopic')).toBeHidden();
+ await page.waitForTimeout(400);expect(requests).toHaveLength(2);
+});
+
+test('pause during delayed delivered-prefix acknowledgment cannot launch an automatic segment',async({page})=>{
+ const requests:any[]=[],directorStates:any[]=[];
+ let release!:()=>void,waiting=false;
+ const held=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('**/api/tutor/stream',route=>{
+  requests.push(route.request().postDataJSON());
+  const event=(name:string,data:unknown)=>'event: '+name+'\ndata: '+JSON.stringify(data)+'\n\n';
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action:{id:'meaning',kind:'say',speech:'Compare both cases using the same starting point.',terms:[]}})+event('yield',{handoff:'continue',reason:'continue',segmentComplete:true,contract:{allowContinue:true}})});
+ });
+ const frame=await openBoard(page,directorStates),board=page.frameLocator('iframe');
+ await page.route('**/api/tutor/director-state',async route=>{
+  const state=route.request().postDataJSON();
+  directorStates.push(state);
+  if(state.floor==='tutor'&&state.deliveredPrefixRevision===1){waiting=true;await held;}
+  return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});
+ });
+ await frame.evaluate(()=>{void (window as any).AIWhiteboard.explain('Explain the comparison.');});
+ await expect.poll(()=>waiting).toBe(true);
+ await board.getByRole('button',{name:'Pause Kiro'}).click();
+ release();
+ await expect.poll(()=>directorStates.at(-1)?.floor).toBe('paused');
+ await expect(board.getByRole('button',{name:'Resume Kiro'})).toBeVisible();
+ await page.waitForTimeout(500);
+ expect(requests).toHaveLength(1);
+ expect((await frame.evaluate(()=>(window as any).AIWhiteboard.getDirectorState())).floor).toBe('paused');
+ await board.getByRole('button',{name:'Resume Kiro'}).click();
+ await expect(board.locator('#playbackToggle')).toBeHidden();
+ await expect.poll(()=>directorStates.at(-1)?.floor).toBe('tutor');
+ expect(directorStates.at(-1).deliveredPrefixRevision).toBe(1);
+ expect(requests).toHaveLength(1);
+});
+
 test('visible pause preserves the heard prefix and resumes coordinated speech and drawing once',async({page})=>{
  const directorStates:any[]=[];
  await page.addInitScript(()=>{
@@ -182,6 +236,7 @@ test('visible pause preserves the heard prefix and resumes coordinated speech an
   return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action})+event('yield',{handoff:'continue',reason:'continue',segmentComplete:true,contract:{allowContinue:true}})});
  });
  const frame=await openBoard(page,directorStates),board=page.frameLocator('iframe');
+ await frame.evaluate(()=>Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false}));
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>{const iframe=document.querySelector('iframe') as HTMLIFrameElement;iframe.contentWindow?.postMessage({type:'tutango:voice-status',state:'ready'},location.origin);});
  await frame.locator('#kiroSound').click();

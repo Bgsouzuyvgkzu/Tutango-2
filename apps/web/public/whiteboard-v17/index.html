@@ -528,6 +528,7 @@ kbd {
   const tutorTurnLog=[];
   const speechDefinitions=new Map();
   let pendingVoiceStop=Promise.resolve(),followupRequestEpoch=0;
+  let automaticContinuationUsed=false;
   const sessionDirector=new TutangoSessionDirector.SessionDirector(state=>sessionApi('director',state));
   async function acknowledgeDirector(operation){
     try{return await operation;}catch{setBackendState('','Delivery state is not confirmed yet. A continuation will wait safely until it is.');return null;}
@@ -2182,6 +2183,7 @@ kbd {
     await acknowledgeDirector(sessionDirector.resume());setPauseUi(false);
     for(const resolve of pauseWaiters.splice(0))resolve();
     if(interruptedCheckpoint){const checkpoint=interruptedCheckpoint;interruptedCheckpoint=null;discardPartialTutorWork();await renderLessonPlan(checkpoint.data,checkpoint.topic,{append:true,startIndex:checkpoint.index});}
+    else playbackToggleBtn.hidden=true;
   }
   function stopReviewAudio(){}
   function refreshSpokenHistoryUi(){}
@@ -2373,6 +2375,31 @@ kbd {
     return data.segmentComplete===false||['provider-stop','connection-stop','missing-yield','client-cap','audio-cap'].includes(data.reason);
   }
 
+  function automaticContinuationBarrier(data,acknowledged,generation,topicIndex){
+    const current=sessionDirector.current();
+    if(automaticContinuationUsed||!kiroFeatures.allowContinue||data.contract?.allowContinue!==true||incompleteDelivery(data)||data.handoff!=='continue')return 'not-eligible';
+    if(!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex)return 'stopped';
+    if(document.visibilityState==='hidden')return 'hidden';
+    if(!navigator.onLine)return 'connection-loss';
+    if(lessonPlaybackPaused)return 'paused';
+    if(!acknowledged||acknowledged.version!==1||acknowledged.revision!==current.revision||acknowledged.deliveredPrefixRevision!==current.deliveredPrefixRevision)return 'stale-context';
+    if(current.floor==='paused')return 'paused';
+    if(current.floor==='closed')return 'stopped';
+    if(current.pendingTaskId||current.floor==='learner')return 'pending-task';
+    return '';
+  }
+
+  async function continueOneGuardedSegment(data,acknowledged,generation,topicIndex){
+    if(automaticContinuationBarrier(data,acknowledged,generation,topicIndex))return;
+    automaticContinuationUsed=true;
+    await Promise.resolve();
+    const current=sessionDirector.current();
+    if(!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex||document.visibilityState==='hidden'||!navigator.onLine||lessonPlaybackPaused||current.floor!=='tutor'||current.pendingTaskId||current.revision!==acknowledged.revision||current.deliveredPrefixRevision!==acknowledged.deliveredPrefixRevision)return;
+    const remaining=kiroFeatures.lessonPlan&&lessonPlan?TutangoTeachingTurns.remainingLessonGoals(lessonPlan):lessonSession.remainingGoals||[];
+    const instruction=remaining.length?`Continue the next unfinished idea: ${remaining[0]}. Explain one connected step and why it works, on our existing board. Keep the remaining lesson goals.`:'Work through one different concrete example of this topic, explaining the necessary step and why it works.';
+    void askVoiceFollowup(instruction,{continuation:true,record:false,automaticGrant:acknowledged});
+  }
+
   function markTopicFinished(data={}) {
     if(!lessonSession)return;
     const partial=incompleteDelivery(data);
@@ -2488,11 +2515,16 @@ kbd {
     if(kiroFeatures.lessonPlan&&data.lessonPlan&&!incompleteDelivery(data))lessonPlan=data.lessonPlan;
     if(data.handoff==='continue'){lastCheckIn=null;studentWait.cancel();}
     const pendingTask=actions.findLast?.(action=>action.kind==='ask')??[...actions].reverse().find(action=>action.kind==='ask');
-    if(!await acknowledgeDirector(sessionDirector.delivered(data.handoff==='await_answer'?'await_answer':'continue',pendingTask?.id))){
+    // All actions have finished. A pause while the acknowledgment is in flight must not replay or acknowledge this prefix twice.
+    if(!incompleteDelivery(data))playbackCheckpoint=null;
+    const acknowledged=await acknowledgeDirector(sessionDirector.delivered(data.handoff==='await_answer'?'await_answer':'continue',pendingTask?.id));
+    if(playbackId!==teachingPlaybackRunId||!lessonSession||lessonSession.generation!==generation||lessonSession.index!==topicIndex)return;
+    if(!acknowledged){
       data.segmentComplete=false;data.reason='director-ack-failed';
     }
     markTopicFinished({...data,handoff:data.handoff||'await_answer'});
     scheduleAutoVision();
+    if(!pendingTask)void continueOneGuardedSegment(data,acknowledged,generation,topicIndex);
   }
 
   async function teachCurrentTopic() {
@@ -2543,7 +2575,7 @@ kbd {
   }
 
   async function startLesson(instruction, topicTitle=instruction) {
-    studentWait.cancel();metTerms.clear();lastCheckIn=null;lessonPlan=null;
+    studentWait.cancel();metTerms.clear();lastCheckIn=null;lessonPlan=null;automaticContinuationUsed=false;
     const generation=++lessonGeneration;
     clearTimeout(autoVisionTimer);
     if(activeVisionController){try{activeVisionController.abort();}catch{} activeVisionController=null;}
@@ -2560,14 +2592,21 @@ kbd {
     await teachCurrentTopic();
   }
 
-  async function askVoiceFollowup(text,{continuation=false,requestedPractice=false,annotation=null,record=true,recognition=null}={}) {
+  async function askVoiceFollowup(text,{continuation=false,requestedPractice=false,annotation=null,record=true,recognition=null,automaticGrant=null}={}) {
     const spoken=String(text||"").trim();if(!spoken)return;
+    if(!continuation)automaticContinuationUsed=false;
     if(!boardLoaded)return;
     sessionSignals.clarificationTurns++;
     const followupEpoch=++followupRequestEpoch;
     if(/don\'t understand|dont understand|confus|again|slower|what do you mean|why|^idk$|^ok(?:ay)?$|^i don.t know$/i.test(spoken)){adaptiveDelivery.support=Math.min(3,adaptiveDelivery.support+1);adaptiveDelivery.speechRate=Math.max(.86,adaptiveDelivery.speechRate-.04);}else if(/faster|skip/i.test(spoken)){adaptiveDelivery.support=Math.max(0,adaptiveDelivery.support-1);adaptiveDelivery.speechRate=Math.min(1.04,adaptiveDelivery.speechRate+.03);}
-    await interruptTeaching('Preparing the next thought…');
+    const stopping=interruptTeaching('Preparing the next thought…');
+    const stopEpoch=requestEpoch;
+    await stopping;
     if(followupEpoch!==followupRequestEpoch)return;
+    if(automaticGrant){
+      const current=sessionDirector.current();
+      if(requestEpoch!==stopEpoch||document.hidden||!navigator.onLine||lessonPlaybackPaused||current.floor!=='tutor'||current.pendingTaskId||current.revision!==automaticGrant.revision||current.deliveredPrefixRevision!==automaticGrant.deliveredPrefixRevision)return;
+    }
     const epoch=++requestEpoch;
     if(record){showCaption('student',spoken,true);void recordLearnerSignal(requestedPractice?'preference':'utterance',spoken,{confirmed:!recognition,...(recognition?{recognition}:{})});}
     promptInput.value=spoken;
@@ -2576,7 +2615,8 @@ kbd {
     const topicIndex=lessonSession.index;
     const topic=lessonSession.topics[topicIndex];
     lessonSession.topicFinished=false;
-    await acknowledgeDirector(sessionDirector.transition('tutor'));
+    // Automatic continuation already holds the exact acknowledged tutor floor. Never overwrite a pause or close with a fresh grant.
+    if(!automaticGrant)await acknowledgeDirector(sessionDirector.transition('tutor'));
     nextTopicBtn.hidden=true;
     stopVoice("Thinking…");
     if(conversationActivated&&voiceReady&&record)window.parent.postMessage({type:'tutango:voice-ack'},location.origin);
