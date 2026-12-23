@@ -7,7 +7,7 @@ import {validateStreamAction} from './whiteboard-action';
 import {compactReviewActions,REVIEW_ACTION_DEFAULTS} from './review-payload';
 import {requestVocabulary} from './kiro-vocabulary';
 import {explicitlyRequestsHinglish} from './tutor-explanation';
-import {getLesson} from '@tutango/core';
+import {buildLiveBrief,getLesson} from '@tutango/core';
 import {kiroFlags} from './kiro-flags';
 
 /** Bounded producer/consumer queue. Cancellation releases BOTH blocked sides. */
@@ -53,6 +53,7 @@ export async function* streamReviewedPipeline(config:LiveGateway,input:LiveReque
  const approved:ShortAction[]=[],limits=COHERENT_LIMITS;
  const known=[...(input.lessonContext?.knownTerms??[]),...(pending.familiarTerms??[]),...requestVocabulary(input.instruction)];
  const sources=input.target.checkedConcept?getLesson(input.target.checkedConcept).beats.map(beat=>({board:beat.lines,explanation:beat.speech.en})):[];
+ const exampleContext=buildLiveBrief(input.target,input.learnerContext,input.instruction,input.grantId).exampleContext;
  const producer=(async()=>{try{for await(const event of streamDraftTurn({...config,turnState:pending},input,controller.signal)){if(event.event==='yield')terminal=event;await queue.push(event);}draftMs=performance.now()-started;queue.close();}catch(error){queue.close(error);}})();
  const review=async(candidates:ShortAction[]|undefined,finalAudit=false)=>{
   // A queued terminal frame is metadata, not another candidate. Counting it as
@@ -62,7 +63,7 @@ export async function* streamReviewedPipeline(config:LiveGateway,input:LiveReque
   let problem:string|undefined;
   for(let attempt=0;attempt<2;attempt++){
    controller.signal.throwIfAborted();const reviewStart=performance.now();reviewCalls++;
-   const context={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,
+   const context={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,exampleContext,
     actualLearnerContext:input.learnerContext,visibleBoard:input.board.objects,actuallyDelivered:input.lessonContext?.conversation,sources,
     lessonPlan:input.lessonPlan,intent:pending.intent,repeatedConfusion:pending.idkCountOnTask,limits,allowContinue:true,actionDefaults:REVIEW_ACTION_DEFAULTS,
     knownTerms:[...known,...newTerms(approved,known)],approvedPrefix:finalAudit?undefined:compactReviewActions(approved),

@@ -1,10 +1,11 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
-import {createWorkspace,selectedLiveContext,topicTarget} from '@tutango/core';
+import {createWorkspace,observe,selectedLiveContext,topicTarget} from '@tutango/core';
 import {streamLiveTurn,responseDeltas,type LiveRequest} from './live';
 import {newKiroTurnState} from './kiro-state';
 import {ReviewQueue} from './review-pipeline';
-const target=topicTarget('Science','Mass in a sealed bottle',10),workspace=createWorkspace();
-const input:LiveRequest={grantId:crypto.randomUUID(),target,learnerContext:selectedLiveContext(workspace,target),action:'explain',instruction:'Gas appears inside a sealed bottle. Explain, no quiz.',board:{objects:[],snapshot:''},lessonContext:{knownTerms:[],conversation:[]}};
+const target=topicTarget('Science','Mass in a sealed bottle',10),at=new Date('2026-12-23T12:00:00.000Z');
+const workspace=observe(createWorkspace(),[{version:1 as const,id:'avoid-cricket',conceptId:'global',sessionId:'review-context',occurredAt:at.toISOString(),provenance:{actor:'student' as const,source:'student-setting'},kind:'preference' as const,setting:'avoidance' as const,value:'cricket'}]);
+const input:LiveRequest={grantId:crypto.randomUUID(),target,learnerContext:selectedLiveContext(workspace,target,at),action:'explain',instruction:'Gas appears inside a sealed bottle. Explain, no quiz.',board:{objects:[],snapshot:''},lessonContext:{knownTerms:[],conversation:[]}};
 const first={id:'gas',kind:'say',speech:'Gas has mass and is still inside the sealed bottle.',terms:[],reviewBeatEnd:true};
 const second={id:'lid',kind:'say',speech:'The lid keeps the gas inside, so the scale still weighs it.',terms:[]};
 const config={baseUrl:'http://127.0.0.1:20128/v1',apiKey:'synthetic',model:'teacher',reviewModel:'reviewer',reviewMode:'pipeline' as const};
@@ -37,7 +38,7 @@ describe('review overlaps drafting without unchecked playback',()=>{
   vi.stubGlobal('fetch',vi.fn(async(_url,options)=>{const body=JSON.parse(options.body);models.push(body.model);if(body.stream)return draft([first,second]);const context=JSON.parse(body.messages[1].content);contexts.push(context);return response(count++===0?{status:'revise',edits:[{id:first.id,speech:corrected.speech}],handoff:'continue',checks:pass.checks}:pass);}));
   const events=[];for await(const event of streamLiveTurn(config,input,new AbortController().signal))events.push(event);
   expect(events[0].data.action).toMatchObject(corrected);expect(contexts[1].approvedPrefix[0].speech).toBe(corrected.speech);
-  expect(contexts[0].actualLearnerContext).toEqual(input.learnerContext);expect(models[0]).toBe('teacher');expect(models.slice(1).every(model=>model==='reviewer')).toBe(true);expect(contexts.at(-1).finalBatch||contexts.at(-1).finalAudit).toBe(true);
+  expect(contexts[0].actualLearnerContext).toEqual(input.learnerContext);expect(contexts[0].exampleContext).toMatchObject({interests:[],avoidances:[{value:'cricket',evidenceId:'avoid-cricket',scope:'global'}]});expect(models[0]).toBe('teacher');expect(models.slice(1).every(model=>model==='reviewer')).toBe(true);expect(contexts.at(-1).finalBatch||contexts.at(-1).finalAudit).toBe(true);
  });
  it('does not emit or commit an unchecked explanation when the first review fails',async()=>{
   const state=newKiroTurnState(),before=structuredClone(state);vi.stubGlobal('fetch',vi.fn(async(_url,options)=>JSON.parse(options.body).stream?draft([first]):response({status:'pass'})));
