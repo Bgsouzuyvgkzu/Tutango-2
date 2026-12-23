@@ -123,7 +123,7 @@ export const observationSchema = z.discriminatedUnion("kind", [
     .object({
       ...base,
       kind: z.literal("preference"),
-      setting: z.enum(["representation", "pace", "detail"]),
+      setting: z.enum(["representation", "pace", "detail", "interest", "avoidance"]),
       value: boundedText,
     })
     .strict(),
@@ -175,7 +175,7 @@ export interface LearnerDossier {
   uninterpretableIds: string[];
   misconceptions: MisconceptionHypothesis[];
   preferences: {
-    setting: "representation" | "pace" | "detail";
+    setting: "representation" | "pace" | "detail" | "interest" | "avoidance";
     value: string;
     evidenceId: string;
   }[];
