@@ -27,6 +27,29 @@ describe('durable example preferences',()=>{
   expect(avoidanceBrief.exampleContext).toMatchObject({interests:[],avoidances:[{value:'cricket',evidenceId:'avoids-cricket',scope:'global'}]});
   expect(interestBrief.dossier.dimensions).toEqual(avoidanceBrief.dossier.dimensions);
  });
+ it('carries paired preferences through the provider boundary into different delivered explanations',async()=>{
+  const seen:{interests:{value:string}[];avoidances:{value:string}[]}[]=[];
+  vi.stubGlobal('fetch',vi.fn(async(_url:unknown,init?:RequestInit)=>{
+   const body=JSON.parse(String(init?.body));
+   const providerContext=JSON.parse(body.messages[1].content);
+   const examples=providerContext.teachingBrief.exampleContext;
+   seen.push(examples);
+   const usesCricket=examples.interests.some((item:{value:string})=>item.value.toLowerCase()==='cricket');
+   const speech=usesCricket?'Two equal cricket overs can stand for equal parts of the match.':'Two equal cake slices can stand for equal parts of the whole.';
+   return response({tutorPerformance:{actions:[{id:'context-example',kind:'say',speech,terms:[]}],handoff:'continue',newIdeaCount:1}});
+  }));
+  const interested=observe(createWorkspace(),[record('interest','cricket','likes-cricket')]);
+  const avoiding=observe(createWorkspace(),[record('avoidance','cricket','avoids-cricket')]);
+  const input=(workspace:ReturnType<typeof createWorkspace>):LiveRequest=>({...request,instruction:'Explain equivalent fractions.',learnerContext:selectedLiveContext(workspace,target,at)});
+  const interestedEvents=await collect(input(interested));
+  const avoidingEvents=await collect(input(avoiding));
+  expect(seen).toMatchObject([
+   {interests:[{value:'cricket'}],avoidances:[]},
+   {interests:[],avoidances:[{value:'cricket'}]},
+  ]);
+  expect(interestedEvents.find(event=>event.event==='action')?.data.action).toMatchObject({speech:expect.stringContaining('cricket')});
+  expect(avoidingEvents.find(event=>event.event==='action')?.data.action).toMatchObject({speech:expect.not.stringContaining('cricket')});
+ });
  it('keeps an active avoidance authoritative across scope until the student retracts it',()=>{
   const globalAvoidance=record('avoidance','Cricket','global-avoidance');
   const topicInterest={...record('interest','cricket','topic-interest'),conceptId:target.id};
