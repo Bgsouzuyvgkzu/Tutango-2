@@ -27,6 +27,16 @@ describe('durable example preferences',()=>{
   expect(avoidanceBrief.exampleContext).toMatchObject({interests:[],avoidances:[{value:'cricket',evidenceId:'avoids-cricket',scope:'global'}]});
   expect(interestBrief.dossier.dimensions).toEqual(avoidanceBrief.dossier.dimensions);
  });
+ it('keeps an active avoidance authoritative across scope until the student retracts it',()=>{
+  const globalAvoidance=record('avoidance','Cricket','global-avoidance');
+  const topicInterest={...record('interest','cricket','topic-interest'),conceptId:target.id};
+  const conflicted=observe(createWorkspace(),[globalAvoidance,topicInterest]);
+  const conflictBrief=buildLiveBrief(target,selectedLiveContext(conflicted,target,at),'Explain equivalent fractions.','conflict',at);
+  expect(conflictBrief.exampleContext).toMatchObject({interests:[],avoidances:[{value:'Cricket',evidenceId:'global-avoidance',scope:'global'}]});
+  const retracted=observe(conflicted,[{version:1 as const,id:'retract-avoidance',conceptId:'global',sessionId:'paired-history',occurredAt:at.toISOString(),provenance:{actor:'student' as const,source:'student-setting'},kind:'retraction' as const,targetId:'global-avoidance',reason:'I am happy to use that context now.'}]);
+  const retractedBrief=buildLiveBrief(target,selectedLiveContext(retracted,target,at),'Explain equivalent fractions.','retracted',at);
+  expect(retractedBrief.exampleContext).toMatchObject({interests:[{value:'cricket',evidenceId:'topic-interest',scope:'topic'}],avoidances:[]});
+ });
  it('stores only explicit confirmed example requests, including Hindi',()=>{
   const english=observeLiveSignal(createWorkspace(),target,'example-session',{id:'pref-en',kind:'preference',text:'Please use cricket examples.'},at);
   const hindi=observeLiveSignal(createWorkspace(),target,'example-session',{id:'pref-hi',kind:'preference',text:'क्रिकेट के उदाहरण इस्तेमाल मत करो'},at);

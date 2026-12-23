@@ -119,8 +119,13 @@ export function buildLiveBrief(target: LiveTarget, context: LiveContext, instruc
   )).slice(-3).map(o => ({ evidenceId: o.id, studentWords: o.kind === 'reflection' ? o.text : '' }));
   const examplePreferences = new Map<string, { kind: 'interest' | 'avoidance'; value: string; evidenceId: string; scope: 'global' | 'topic' }>();
   const exampleRecords = activeObservations(journal, now).filter((o): o is Extract<Observation, {kind:'preference'}> => o.kind === 'preference' && o.provenance.actor === 'student' && ['interest', 'avoidance'].includes(o.setting) && (o.conceptId === 'global' || o.conceptId === target.id));
-  for (const o of [...exampleRecords.filter(o => o.conceptId === 'global'), ...exampleRecords.filter(o => o.conceptId === target.id)])
-    examplePreferences.set(o.value.trim().toLocaleLowerCase(), { kind: o.setting as 'interest' | 'avoidance', value: o.value, evidenceId: o.id, scope: o.conceptId === 'global' ? 'global' : 'topic' });
+  const scopedExamples = [...exampleRecords.filter(o => o.conceptId === 'global'), ...exampleRecords.filter(o => o.conceptId === target.id)];
+  // An interest can personalize an explanation, but it cannot silently cancel an active avoidance.
+  // The student can change that boundary through the existing explicit retraction path.
+  for (const o of scopedExamples.filter(o => o.setting === 'interest'))
+    examplePreferences.set(o.value.trim().normalize('NFKC').toLocaleLowerCase(), { kind: 'interest', value: o.value, evidenceId: o.id, scope: o.conceptId === 'global' ? 'global' : 'topic' });
+  for (const o of scopedExamples.filter(o => o.setting === 'avoidance'))
+    examplePreferences.set(o.value.trim().normalize('NFKC').toLocaleLowerCase(), { kind: 'avoidance', value: o.value, evidenceId: o.id, scope: o.conceptId === 'global' ? 'global' : 'topic' });
   const selectedExamples = [...examplePreferences.values()];
   const shortReply = /^(?:idk|i (?:still )?don.t (?:know|understand)|don.t know|i(?:['’]m| am) (?:still )?stuck|not sure|no idea)[.!]?$/i.test(instruction.trim()) || /^(?:मुझे\s*नहीं\s*पता|नहीं\s*पता|पता\s*नहीं|(?:मुझे\s*)?(?:अभी\s*भी\s*)?समझ\s*नहीं\s*आया)[।.!]?$/u.test(instruction.trim().normalize('NFC'));
   const currentPace = paceRequest(instruction);
