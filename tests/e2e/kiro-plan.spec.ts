@@ -19,9 +19,10 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
  expect(encryptedBackup).toContain('AES-GCM');expect(encryptedBackup).not.toContain(plan.roadmapLine);const backup=testInfo.outputPath('synthetic-plan-backup.tutango');await writeFile(backup,encryptedBackup,'utf8');
  const otherContext=await browser.newContext(),seedPage=await otherContext.newPage();
  try {
-  // Establish the fresh-device origin and seed the exported ciphertext without
-  // racing an application reload. A new page is the recovery app restart.
-  await seedPage.goto('/');await seedVault(seedPage,encryptedBackup);await seedPage.close();
+  // Establish the real app origin in a stable, inert document. The application
+  // must not be booting or redirecting while the fresh-device ciphertext is seeded.
+  await seedPage.route('**/__vault-seed__',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Vault seed</title>'}));
+  await seedPage.goto('/__vault-seed__');await seedVault(seedPage,encryptedBackup);await seedPage.close();
   const recovered=await otherContext.newPage();
   await recovered.goto('/');await recovered.getByRole('button',{name:'Unlock my workspace'}).click();await recovered.getByRole('button',{name:'Use a recovery key instead'}).click();await recovered.getByLabel('Recovery key',{exact:true}).fill(recovery);await recovered.getByRole('button',{name:'Unlock workspace',exact:true}).click();await openBoard(recovered);expect((await bridge(recovered,'GET')).state.lessonPlan).toEqual(plan);
  } finally {await otherContext.close();}
