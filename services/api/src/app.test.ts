@@ -220,6 +220,29 @@ describe('grant-bound session director',()=>{
     expect(stream).toHaveBeenCalledTimes(1);
     expect(seen[0].director).toMatchObject({revision:3,deliveredPrefixRevision:2,floor:'tutor',trigger:'continuation'});
   });
+  it('binds a pending task to the exact server-issued ask before exposing it to a learner response',async()=>{
+    const seen:Parameters<LiveGenerator>[1][]=[];
+    const stream=vi.fn(async function*(_config,input:Parameters<LiveGenerator>[1]){
+      seen.push(structuredClone(input));
+      if(input.instruction==='Teach me')yield{event:'action' as const,data:{action:{id:'task-1',kind:'ask',speech:'Which side must stay equal?',checkIn:{type:'explain_back',smallerPrompt:'Point to the two equal sides.'}}}};
+      yield{event:'yield' as const,data:{handoff:'await_answer',segmentComplete:true}};
+    });
+    const {app}=await setup({}, {stream});
+    const target=topicTarget('Mathematics','Fractions',6),headers={authorization:'Bearer student-a'};
+    const grant=(await app.inject({method:'POST',url:'/api/tutor/board-grants',headers,payload:{target,consent:true}})).json();
+    const base={grantId:grant.id,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Teach me',board:{objects:[],snapshot:''}} as const;
+    expect((await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:base})).statusCode).toBe(200);
+    const state=(revision:number,floor:'tutor'|'learner',pendingTaskId?:string)=>({grantId:grant.id,version:1,revision,deliveredPrefixRevision:1,floor,...(pendingTaskId?{pendingTaskId}:{})});
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(1,'learner','forged-task')})).statusCode).toBe(409);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(1,'learner','task-1')})).statusCode).toBe(200);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(2,'tutor')})).statusCode).toBe(200);
+    const continuation=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,director:{version:1,revision:2,deliveredPrefixRevision:1,floor:'tutor',trigger:'continuation'}}});
+    expect(continuation.body).toContain('"continuationBlockedBy":"pending-task"');
+    expect(stream).toHaveBeenCalledTimes(1);
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'Both sides must keep the same value.',lessonContext:{serverPendingTask:{id:'browser-forged'}}}});
+    expect((seen.at(-1)?.lessonContext as any)?.serverPendingTask).toMatchObject({id:'task-1',prompt:'Which side must stay equal?',status:'awaiting-interpretation'});
+    expect((seen.at(-1)?.lessonContext as any)?.serverPendingTask).not.toHaveProperty('answer');
+  });
 });
 describe("OmniRoute boundary", () => {
   it.each([
