@@ -45,3 +45,30 @@ test('one automatic continuation follows the unfinished lesson plan through the 
  expect(errors).toEqual([]);
 });
 
+
+
+test('checked response evidence is saved in the learner workspace and remains correctable',async({page})=>{
+ test.setTimeout(60000);
+ await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
+ await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000024',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
+ await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
+ await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
+ await page.route('**/api/tutor/stream',async route=>{
+  const request=route.request().postDataJSON(),conceptId=request.target.id;
+  const observation={version:1,id:'checked-attempt-browser',conceptId,sessionId:'server-grant',occurredAt:new Date().toISOString(),provenance:{actor:'application',source:'server-checked-live-task',anchor:'authored-check'},kind:'attempt',task:{itemId:'authored-item',familyId:'authored-family',objectives:['procedure'],novelty:'familiar',noveltyBasis:'authored-task-map',rubricId:'authored-rubric'},support:{hints:'unknown',answerVisible:'unknown',feedbackAlreadyGiven:false,assistance:'unknown'},response:{text:'11',steps:[]},interpretation:{outcome:'correct',basis:'deterministic-check',reason:'Exact numeric response checked against the authored answer.'}};
+  const action={id:'say-after-check',kind:'say',speech:'Let us look at what that result means.',terms:[]};
+  const event=(name:string,data:unknown)=>`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  await route.fulfill({contentType:'text/event-stream',body:event('evidence',{observation})+event('action',{index:0,action})+event('yield',{handoff:'await_answer',segmentComplete:true})});
+ });
+ await page.goto('/');
+ await page.getByRole('button',{name:'Learn with Kiro',exact:true}).first().click();
+ const board=page.frameLocator('iframe');await expect(board.locator('#board')).toBeVisible();
+ const frame=page.frames().find(candidate=>candidate.url().includes('/whiteboard-v17/'))!;
+ await frame.evaluate(async()=>{(document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;await (window as any).AIWhiteboard.explain('Check my authored practice response.');});
+ await board.getByRole('button',{name:'Saved ideas'}).click();await board.getByRole('button',{name:'What Kiro remembers'}).click();
+ await expect(board.getByText('Checked practice response: correct. Support or answer exposure may be unknown.')).toBeVisible();
+ await board.getByRole('button',{name:'Remove from active use'}).click();
+ await expect(board.getByText('Checked practice response: correct. Support or answer exposure may be unknown.')).toHaveCount(0);
+ await board.getByRole('button',{name:'Important notes'}).click();await board.getByRole('button',{name:'What Kiro remembers'}).click();
+ await expect(board.getByText('Checked practice response: correct. Support or answer exposure may be unknown.')).toHaveCount(0);
+});
