@@ -279,7 +279,7 @@ describe('grant-bound session director',()=>{
       id:'authored-check',
       prompt,
       evidenceBoundary:{
-        assessment:'unverified',
+        assessment:{status:'checked-deterministic',outcome:'correct',basis:'exact-numeric-authored-answer'},
         rubric:{
           status:'bound-deterministic',
           id:'authored-rubric:linear-equations:l4:v1',
@@ -296,6 +296,26 @@ describe('grant-bound session director',()=>{
         independentEvidenceEligible:false,
       },
     });
+    expect(JSON.stringify(pending)).not.toContain('"answer"');
+  });
+  it('keeps conversational or ambiguous authored replies unverified',async()=>{
+    const seen:Parameters<LiveGenerator>[1][]=[];
+    const prompt='What is 2 × 4 + 3?';
+    const stream=vi.fn(async function*(_config,input:Parameters<LiveGenerator>[1]){
+      seen.push(structuredClone(input));
+      if(input.instruction==='Teach me')yield{event:'action' as const,data:{action:{id:'authored-check',kind:'ask',speech:prompt}}};
+      yield{event:'yield' as const,data:{handoff:'await_answer',segmentComplete:true}};
+    });
+    const {app}=await setup({}, {stream});
+    const target=lessonTarget('linear-equations',8),headers={authorization:'Bearer student-a'};
+    const grant=(await app.inject({method:'POST',url:'/api/tutor/board-grants',headers,payload:{target,consent:true}})).json();
+    const base={grantId:grant.id,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Teach me',board:{objects:[],snapshot:''}} as const;
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:base});
+    await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:1,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check'}});
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'I think it is eleven because I multiplied first.'}});
+    const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
+    expect(pending.evidenceBoundary.assessment).toBe('unverified');
+    expect(pending.evidenceBoundary.independentEvidenceEligible).toBe(false);
     expect(JSON.stringify(pending)).not.toContain('"answer"');
   });
 });
