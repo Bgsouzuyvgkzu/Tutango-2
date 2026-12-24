@@ -36,8 +36,16 @@ export interface Config {
   reviewMode?:LiveGateway['reviewMode'];
   hedge?:LiveGateway['hedge'];
 }
+interface IssuedLearnerTask {
+  id:string;
+  prompt:string;
+  checkIn?:unknown;
+  issuedAt:string;
+}
 interface Grant {
   preparation?:{basis:string;plan:PrivateTeachingPlan;expires:number};
+  issuedTask?:IssuedLearnerTask;
+  pendingTask?:IssuedLearnerTask;
   kiroState?:KiroTurnState;
   directorState?:SessionDirectorState;
   id: string;
@@ -279,6 +287,12 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
     }
     if(current&&(next.revision<current.revision||next.deliveredPrefixRevision<current.deliveredPrefixRevision))
       return reply.code(409).send({error:'Session director state is stale.'});
+    if(next.floor==='learner'){
+      const task=grant.pendingTask?.id===next.pendingTaskId?grant.pendingTask:grant.issuedTask?.id===next.pendingTaskId?grant.issuedTask:undefined;
+      if(!task)return reply.code(409).send({error:'The acknowledged learner task was not issued by this session.'});
+      grant.pendingTask=task;
+      if(grant.issuedTask?.id===task.id)grant.issuedTask=undefined;
+    }else if(next.pendingTaskId)return reply.code(409).send({error:'Only learner-floor state may carry a pending task.'});
     grant.directorState=next;
     return{accepted:true,changed:true,revision:next.revision,deliveredPrefixRevision:next.deliveredPrefixRevision};
   });
@@ -311,18 +325,27 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
     try {
       const generate = deps.stream ?? streamLiveTurn;
       const preparation=grant.preparation;
-      parsed.data.lessonContext={...parsed.data.lessonContext,serverReviewedPlan:preparation&&preparation.expires>Date.now()&&preparation.basis===preparationBasis(parsed.data)?preparation.plan:undefined};
+      const respondingTo=parsed.data.director?.trigger==='continuation'?undefined:grant.pendingTask;
+      parsed.data.lessonContext={...parsed.data.lessonContext,
+        serverReviewedPlan:preparation&&preparation.expires>Date.now()&&preparation.basis===preparationBasis(parsed.data)?preparation.plan:undefined,
+        serverPendingTask:respondingTo?{...respondingTo,status:'awaiting-interpretation'}:undefined,
+      };
+      if(respondingTo)grant.pendingTask=undefined;
+      if(parsed.data.director?.trigger!=='continuation')grant.issuedTask=undefined;
       let events:ReturnType<LiveGenerator>;
       if(parsed.data.director?.trigger==='continuation'){
         const requested=parsed.data.director,current=grant.directorState;
         const stale=!current||requested.revision!==current.revision||requested.deliveredPrefixRevision!==current.deliveredPrefixRevision;
         const authoritative={...(current??requested),trigger:'continuation' as const};
         parsed.data.director=authoritative;
-        const blockedBy=stale?'stale-context':continuationBlockReason(authoritative);
+        const blockedBy=stale?'stale-context':grant.pendingTask?'pending-task':continuationBlockReason(authoritative);
         events=blockedBy?(async function*(){yield blockedContinuationEvent(authoritative,blockedBy);})():generate(gateway(grant.kiroState??=newKiroTurnState()),parsed.data,controller.signal);
       }else events=generate(gateway(grant.kiroState??=newKiroTurnState()),parsed.data,controller.signal);
       for await (const event of events) {
         if (controller.signal.aborted || reply.raw.destroyed) break;
+        const action=event.event==='action'&&event.data.action&&typeof event.data.action==='object'?event.data.action as Record<string,unknown>:undefined;
+        if(action?.kind==='ask'&&typeof action.id==='string'&&action.id&&typeof action.speech==='string'&&action.speech.trim())
+          grant.issuedTask={id:action.id.slice(0,120),prompt:action.speech.trim().slice(0,1600),...(action.checkIn?{checkIn:action.checkIn}:{}),issuedAt:new Date().toISOString()};
         reply.raw.write(`event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`);
         if (event.event === 'yield') break;
       }
