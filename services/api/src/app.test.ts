@@ -325,7 +325,14 @@ describe('grant-bound session director',()=>{
     await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:base});
     await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:1,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check'}});
     const response=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'I think it is eleven because I multiplied first.'}});
-    expect(response.body).not.toContain('event: evidence');
+    const evidenceFrame=response.body.split('\n\n').find(frame=>frame.startsWith('event: evidence'))!;
+    const durableAttempt=JSON.parse(evidenceFrame.split('\n').find(line=>line.startsWith('data:'))!.slice(5)).observation;
+    expect(durableAttempt).toMatchObject({
+      conceptId:'linear-equations',kind:'attempt',provenance:{actor:'application',source:'server-checked-live-task',anchor:'authored-check'},
+      response:{text:'I think it is eleven because I multiplied first.',steps:[]},
+      interpretation:{outcome:'uninterpretable',basis:'unverified',reason:'This response was not safely machine-checkable; no correctness judgment was made.'},
+    });
+    expect(JSON.stringify(durableAttempt)).not.toContain('"answer"');
     const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
     expect(pending.evidenceBoundary.assessment).toBe('unverified');
     expect(pending.evidenceBoundary.independentEvidenceEligible).toBe(false);
