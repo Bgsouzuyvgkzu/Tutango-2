@@ -6,13 +6,15 @@ describe('browser session director',()=>{
   const sent:any[]=[];const director=new SessionDirector(async state=>{sent.push(state);});
   await director.transition('tutor');
   await director.delivered('await_answer','task-1');
+  await director.deliveredSupport('task-1');
   await director.pause();
   await director.resume();
   await director.close();
-  expect(sent.map(state=>[state.revision,state.deliveredPrefixRevision,state.floor,state.pendingTaskId])).toEqual([
-   [1,0,'tutor',undefined],[2,1,'learner','task-1'],[3,1,'paused',undefined],[4,1,'learner','task-1'],[5,1,'closed',undefined],
+  expect(sent.map(state=>[state.revision,state.deliveredPrefixRevision,state.floor,state.pendingTaskId,state.supportDelivery?.kind])).toEqual([
+   [1,0,'tutor',undefined,undefined],[2,1,'learner','task-1',undefined],[3,1,'learner','task-1','smaller-prompt'],
+   [4,1,'paused',undefined,undefined],[5,1,'learner','task-1',undefined],[6,1,'closed',undefined,undefined],
   ]);
-  expect(director.request('continuation')).toMatchObject({version:1,revision:5,deliveredPrefixRevision:1,floor:'closed',trigger:'continuation'});
+  expect(director.request('continuation')).toMatchObject({version:1,revision:6,deliveredPrefixRevision:1,floor:'closed',trigger:'continuation'});
  });
  it('uses the newest local revision so an unacknowledged transition fails closed on the server',async()=>{
   const send=vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('offline'));
