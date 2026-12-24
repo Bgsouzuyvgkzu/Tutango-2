@@ -38,7 +38,15 @@ export interface Config {
 }
 interface LiveTaskEvidenceBoundary {
   assessment:'unverified';
-  rubric:{status:'not-bound'};
+  rubric:
+    | {status:'not-bound'}
+    | {status:'bound-deterministic';id:string;sourceIds:string[]};
+  task?:{
+    itemId:string;
+    familyId:string;
+    objective:'procedure';
+    provenance:'authored-lesson-question';
+  };
   support:{status:'unknown'};
   answerExposure:{status:'unknown'};
   independentEvidenceEligible:false;
@@ -50,16 +58,34 @@ interface IssuedLearnerTask {
   issuedAt:string;
   evidenceBoundary:LiveTaskEvidenceBoundary;
 }
-function unverifiedLiveTaskEvidence():LiveTaskEvidenceBoundary {
-  // A reviewed ask is not yet a reviewed rubric or a trustworthy assistance ledger.
-  // Keep the response conversational until a later interpreter can bind those facts.
-  return {
-    assessment:'unverified',
-    rubric:{status:'not-bound'},
-    support:{status:'unknown'},
-    answerExposure:{status:'unknown'},
-    independentEvidenceEligible:false,
+function liveTaskEvidence(target:LiveTarget,prompt:string):LiveTaskEvidenceBoundary {
+  const base={
+    assessment:'unverified' as const,
+    support:{status:'unknown' as const},
+    answerExposure:{status:'unknown' as const},
+    independentEvidenceEligible:false as const,
   };
+  if(target.checkedConcept){
+    const lesson=getLesson(target.checkedConcept);
+    const normalized=(value:string)=>value.normalize('NFKC').trim().replace(/\s+/gu,' ');
+    const beat=lesson.beats.find(candidate=>candidate.question&&normalized(candidate.question.prompt)===normalized(prompt));
+    if(beat?.question)return {
+      ...base,
+      rubric:{
+        status:'bound-deterministic',
+        id:`authored-rubric:${lesson.id}:${beat.id}:v1`,
+        sourceIds:lesson.sources.filter(source=>source.verification==='mathematical-derivation').map(source=>source.id),
+      },
+      task:{
+        itemId:`authored-task:${lesson.id}:${beat.id}`,
+        familyId:`authored-family:${lesson.id}:direct-check`,
+        objective:'procedure',
+        provenance:'authored-lesson-question',
+      },
+    };
+  }
+  // A reviewed ask is not automatically a checked task or a trustworthy assistance ledger.
+  return {...base,rubric:{status:'not-bound'}};
 }
 interface Grant {
   preparation?:{basis:string;plan:PrivateTeachingPlan;expires:number};
@@ -368,7 +394,7 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
         if (controller.signal.aborted || reply.raw.destroyed) break;
         const action=event.event==='action'&&event.data.action&&typeof event.data.action==='object'?event.data.action as Record<string,unknown>:undefined;
         if(action?.kind==='ask'&&typeof action.id==='string'&&action.id&&typeof action.speech==='string'&&action.speech.trim())
-          grant.issuedTask={id:action.id.slice(0,120),prompt:action.speech.trim().slice(0,1600),...(action.checkIn?{checkIn:action.checkIn}:{}),issuedAt:new Date().toISOString(),evidenceBoundary:unverifiedLiveTaskEvidence()};
+          grant.issuedTask={id:action.id.slice(0,120),prompt:action.speech.trim().slice(0,1600),...(action.checkIn?{checkIn:action.checkIn}:{}),issuedAt:new Date().toISOString(),evidenceBoundary:liveTaskEvidence(parsed.data.target,action.speech.trim())};
         reply.raw.write(`event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`);
         if (event.event === 'yield') break;
       }
