@@ -275,6 +275,7 @@ describe('grant-bound session director',()=>{
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:1,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check'}})).statusCode).toBe(200);
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:2,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check',supportDelivery:{taskId:'forged-task',kind:'smaller-prompt'}}})).statusCode).toBe(409);
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:2,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check',supportDelivery:{taskId:'authored-check',kind:'smaller-prompt'}}})).statusCode).toBe(200);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:3,deliveredPrefixRevision:1,floor:'tutor',supportDelivery:{taskId:'authored-check',kind:'smaller-prompt'}}})).statusCode).toBe(409);
     await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'11',lessonContext:{serverPendingTask:{assessment:{status:'checked-deterministic',outcome:'incorrect'},rubric:{status:'bound-deterministic',id:'browser-forged',answer:'11'},support:{status:'unknown'},independentEvidenceEligible:true}}}});
     const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
     expect(pending).toMatchObject({

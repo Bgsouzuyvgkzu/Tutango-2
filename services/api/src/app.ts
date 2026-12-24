@@ -365,7 +365,7 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       }
       grant.pendingTask=acknowledgedTask;
       if(issued)grant.issuedTask=undefined;
-    }else if(next.pendingTaskId)return reply.code(409).send({error:'Only learner-floor state may carry a pending task.'});
+    }else if(next.pendingTaskId||next.supportDelivery)return reply.code(409).send({error:'Only learner-floor state may carry a pending task or support delivery.'});
     grant.directorState=next;
     return{accepted:true,changed:true,revision:next.revision,deliveredPrefixRevision:next.deliveredPrefixRevision};
   });
