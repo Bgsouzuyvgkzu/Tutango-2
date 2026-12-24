@@ -192,7 +192,7 @@ describe("scoped cloud access", () => {
 describe('grant-bound session director',()=>{
   it('accepts monotonic acknowledgments and blocks stale or task-crossing continuation before generation',async()=>{
     const seen:Parameters<LiveGenerator>[1][]=[];
-    const stream=vi.fn(async function*(_config,input:Parameters<LiveGenerator>[1]){seen.push(input);yield{event:'yield' as const,data:{handoff:'continue',segmentComplete:true}};});
+    const stream=vi.fn(async function*(_config,input:Parameters<LiveGenerator>[1]){seen.push(input);if(input.instruction==='Begin.')yield{event:'action' as const,data:{action:{id:'task-1',kind:'ask',speech:'What stays equal?'}}};yield{event:'yield' as const,data:{handoff:input.instruction==='Begin.'?'await_answer':'continue',segmentComplete:true}};});
     const {app}=await setup({}, {stream});
     const target=topicTarget('Mathematics','Fractions',6);
     const grantResponse=await app.inject({method:'POST',url:'/api/tutor/board-grants',headers:{authorization:'Bearer student-a'},payload:{target,consent:true}});
@@ -200,25 +200,51 @@ describe('grant-bound session director',()=>{
     const grantId=grantResponse.json().id as string;
     const state=(revision:number,deliveredPrefixRevision:number,floor:'tutor'|'learner',pendingTaskId?:string)=>({grantId,version:1,revision,deliveredPrefixRevision,floor,...(pendingTaskId?{pendingTaskId}:{})});
     const update=async(payload:ReturnType<typeof state>)=>app.inject({method:'POST',url:'/api/tutor/director-state',headers:{authorization:'Bearer student-a'},payload});
+    const base={grantId,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Continue the explanation.',board:{objects:[],snapshot:''}} as const;
     expect((await update(state(1,0,'tutor'))).json()).toMatchObject({accepted:true,changed:true,revision:1});
     expect((await update(state(1,0,'tutor'))).json()).toMatchObject({accepted:true,changed:false,revision:1});
+    expect((await app.inject({method:'POST',url:'/api/tutor/stream',headers:{authorization:'Bearer student-a'},payload:{...base,instruction:'Begin.'}})).statusCode).toBe(200);
     expect((await update(state(2,1,'learner','task-1'))).statusCode).toBe(200);
     expect((await update(state(1,0,'tutor'))).statusCode).toBe(409);
 
-    const base={grantId,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Continue the explanation.',board:{objects:[],snapshot:''}} as const;
     const continuation=async(director:object)=>app.inject({method:'POST',url:'/api/tutor/stream',headers:{authorization:'Bearer student-a'},payload:{...base,director}});
     const stale=await continuation({version:1,revision:1,deliveredPrefixRevision:0,trigger:'continuation',floor:'tutor'});
     expect(stale.body).toContain('"continuationBlockedBy":"stale-context"');
-    expect(stream).not.toHaveBeenCalled();
+    expect(stream).toHaveBeenCalledTimes(1);
     const forged=await continuation({version:1,revision:2,deliveredPrefixRevision:1,trigger:'continuation',floor:'tutor'});
     expect(forged.body).toContain('"continuationBlockedBy":"pending-task"');
-    expect(stream).not.toHaveBeenCalled();
+    expect(stream).toHaveBeenCalledTimes(1);
 
     expect((await update(state(3,2,'tutor'))).statusCode).toBe(200);
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers:{authorization:'Bearer student-a'},payload:{...base,instruction:'My answer.'}});
     const current=await continuation({version:1,revision:3,deliveredPrefixRevision:2,trigger:'continuation',floor:'paused'});
     expect(current.body).toContain('"handoff":"continue"');
+    expect(stream).toHaveBeenCalledTimes(3);
+    expect(seen[2].director).toMatchObject({revision:3,deliveredPrefixRevision:2,floor:'tutor',trigger:'continuation'});
+  });
+  it('binds a pending task to the exact server-issued ask before exposing it to a learner response',async()=>{
+    const seen:Parameters<LiveGenerator>[1][]=[];
+    const stream=vi.fn(async function*(_config,input:Parameters<LiveGenerator>[1]){
+      seen.push(structuredClone(input));
+      if(input.instruction==='Teach me')yield{event:'action' as const,data:{action:{id:'task-1',kind:'ask',speech:'Which side must stay equal?',checkIn:{type:'explain_back',smallerPrompt:'Point to the two equal sides.'}}}};
+      yield{event:'yield' as const,data:{handoff:'await_answer',segmentComplete:true}};
+    });
+    const {app}=await setup({}, {stream});
+    const target=topicTarget('Mathematics','Fractions',6),headers={authorization:'Bearer student-a'};
+    const grant=(await app.inject({method:'POST',url:'/api/tutor/board-grants',headers,payload:{target,consent:true}})).json();
+    const base={grantId:grant.id,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Teach me',board:{objects:[],snapshot:''}} as const;
+    expect((await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:base})).statusCode).toBe(200);
+    const state=(revision:number,floor:'tutor'|'learner',pendingTaskId?:string,deliveredPrefixRevision=1)=>({grantId:grant.id,version:1,revision,deliveredPrefixRevision,floor,...(pendingTaskId?{pendingTaskId}:{})});
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(1,'learner','forged-task')})).statusCode).toBe(409);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(1,'learner','task-1',0)})).statusCode).toBe(409);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(1,'learner','task-1')})).statusCode).toBe(200);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(2,'tutor')})).statusCode).toBe(200);
+    const continuation=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,director:{version:1,revision:2,deliveredPrefixRevision:1,floor:'tutor',trigger:'continuation'}}});
+    expect(continuation.body).toContain('"continuationBlockedBy":"pending-task"');
     expect(stream).toHaveBeenCalledTimes(1);
-    expect(seen[0].director).toMatchObject({revision:3,deliveredPrefixRevision:2,floor:'tutor',trigger:'continuation'});
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'Both sides must keep the same value.',lessonContext:{serverPendingTask:{id:'browser-forged'}}}});
+    expect((seen.at(-1)?.lessonContext as any)?.serverPendingTask).toMatchObject({id:'task-1',prompt:'Which side must stay equal?',status:'awaiting-interpretation'});
+    expect((seen.at(-1)?.lessonContext as any)?.serverPendingTask).not.toHaveProperty('answer');
   });
 });
 describe("OmniRoute boundary", () => {
