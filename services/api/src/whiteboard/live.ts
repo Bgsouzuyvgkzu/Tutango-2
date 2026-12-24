@@ -27,6 +27,7 @@ import { validateStreamAction, validateOrRepairAction } from './whiteboard-actio
 export const sessionDirectorStateSchema=z.object({
  version:z.literal(1),revision:z.number().int().positive(),deliveredPrefixRevision:z.number().int().nonnegative(),floor:z.enum(['tutor','learner','paused','closed']),
  pendingTaskId:z.string().trim().min(1).max(180).optional(),
+ supportDelivery:z.object({taskId:z.string().trim().min(1).max(180),kind:z.literal('smaller-prompt')}).strict().optional(),
 }).strict();
 export const sessionDirectorSchema=sessionDirectorStateSchema.extend({trigger:z.enum(['learner','continuation'])});
 export type SessionDirectorState=z.infer<typeof sessionDirectorStateSchema>;

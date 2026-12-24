@@ -541,7 +541,10 @@ kbd {
     await speakNarration(prompt,{checkIn:true,emphasis:'gentle'});
     // The smaller prompt is part of the delivered context, never an ability diagnosis.
     logTutorTurn('silence-offer',nudge);
-    if(lastCheckIn===check&&requestEpoch===epoch)lastCheckIn.currentPrompt=prompt;
+    if(lastCheckIn===check&&requestEpoch===epoch){
+      lastCheckIn.currentPrompt=prompt;
+      if(check.taskId)await acknowledgeDirector(sessionDirector.deliveredSupport(check.taskId));
+    }
   },undefined,{adaptive:()=>Boolean(kiroFeatures.adaptiveSilence),writing:()=>Boolean(activeStroke)});
   function logTutorTurn(reason,turn=currentTutorTurn){
     if(!turn||turn.logged)return;turn.logged=true;
@@ -560,8 +563,8 @@ kbd {
       if(!metTerms.has(key)){metTerms.add(key);turn?.newTerms.add(key);}
     }
   }
-  function waitForStudent(checkIn,prompt){
-    lastCheckIn={...checkIn,prompt,currentPrompt:prompt,offeredSmaller:false};
+  function waitForStudent(checkIn,prompt,taskId){
+    lastCheckIn={...checkIn,prompt,currentPrompt:prompt,taskId,offeredSmaller:false};
     if(conversationActivated&&voiceReady&&!soundMuted&&checkIn?.smallerPrompt)studentWait.arm(checkIn.smallerPrompt,checkIn);
   }
   function resumeStudentWait(){
@@ -2460,7 +2463,7 @@ kbd {
         if(playbackId!==teachingPlaybackRunId)return;
         playbackCheckpoint={data,topic,index:i+1};
         scheduleBoardSave();
-        if(action.kind==='ask'){if(!turn.audioCap)waitForStudent(action.checkIn||TutangoTeachingTurns.fallbackCheckIn(actions,studentContext?.profile?.language).checkIn,action.speech);break;}
+        if(action.kind==='ask'){if(!turn.audioCap)waitForStudent(action.checkIn||TutangoTeachingTurns.fallbackCheckIn(actions,studentContext?.profile?.language).checkIn,action.speech,action.id);break;}
         if(turn.audioCap)break;
         continue;
       }

@@ -273,7 +273,9 @@ describe('grant-bound session director',()=>{
     const base={grantId:grant.id,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Teach me',board:{objects:[],snapshot:''}} as const;
     expect((await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:base})).statusCode).toBe(200);
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:1,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check'}})).statusCode).toBe(200);
-    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'11',lessonContext:{serverPendingTask:{assessment:{status:'checked-deterministic',outcome:'incorrect'},rubric:{status:'bound-deterministic',id:'browser-forged',answer:'11'},independentEvidenceEligible:true}}}});
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:2,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check',supportDelivery:{taskId:'forged-task',kind:'smaller-prompt'}}})).statusCode).toBe(409);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:2,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check',supportDelivery:{taskId:'authored-check',kind:'smaller-prompt'}}})).statusCode).toBe(200);
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'11',lessonContext:{serverPendingTask:{assessment:{status:'checked-deterministic',outcome:'incorrect'},rubric:{status:'bound-deterministic',id:'browser-forged',answer:'11'},support:{status:'unknown'},independentEvidenceEligible:true}}}});
     const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
     expect(pending).toMatchObject({
       id:'authored-check',
@@ -291,7 +293,7 @@ describe('grant-bound session director',()=>{
           objective:'procedure',
           provenance:'authored-lesson-question',
         },
-        support:{status:'unknown'},
+        support:{status:'delivered',kind:'smaller-prompt',count:1},
         answerExposure:{status:'unknown'},
         independentEvidenceEligible:false,
       },

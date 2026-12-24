@@ -51,7 +51,9 @@ interface LiveTaskEvidenceBoundary {
     objective:'procedure';
     provenance:'authored-lesson-question';
   };
-  support:{status:'unknown'};
+  support:
+    | {status:'unknown'}
+    | {status:'delivered';kind:'smaller-prompt';count:1};
   answerExposure:{status:'unknown'};
   independentEvidenceEligible:false;
 }
@@ -352,7 +354,16 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       if(!task)return reply.code(409).send({error:'The acknowledged learner task was not issued by this session.'});
       if(issued&&next.deliveredPrefixRevision!==(current?.deliveredPrefixRevision??0)+1)
         return reply.code(409).send({error:'A newly delivered learner task must advance the delivered prefix exactly once.'});
-      grant.pendingTask=task;
+      let acknowledgedTask=task;
+      if(next.supportDelivery){
+        const currentTask=current?.floor==='learner'&&current.pendingTaskId===task.id&&grant.pendingTask?.id===task.id;
+        const exactNext=current&&next.revision===current.revision+1&&next.deliveredPrefixRevision===current.deliveredPrefixRevision;
+        const checkIn=task.checkIn&&typeof task.checkIn==='object'?task.checkIn as {smallerPrompt?:unknown}:undefined;
+        if(!currentTask||!exactNext||next.supportDelivery.taskId!==task.id||typeof checkIn?.smallerPrompt!=='string'||!checkIn.smallerPrompt.trim())
+          return reply.code(409).send({error:'Delivered support must match the current server-issued learner task.'});
+        acknowledgedTask={...task,evidenceBoundary:{...task.evidenceBoundary,support:{status:'delivered',kind:'smaller-prompt',count:1},independentEvidenceEligible:false}};
+      }
+      grant.pendingTask=acknowledgedTask;
       if(issued)grant.issuedTask=undefined;
     }else if(next.pendingTaskId)return reply.code(409).send({error:'Only learner-floor state may carry a pending task.'});
     grant.directorState=next;
