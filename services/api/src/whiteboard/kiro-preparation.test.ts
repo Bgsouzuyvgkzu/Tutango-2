@@ -1,5 +1,5 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
-import {createWorkspace,selectedLiveContext,topicTarget} from '@tutango/core';
+import {createWorkspace,observe,selectedLiveContext,topicTarget} from '@tutango/core';
 import {prepareTeachingPlan,preparationBasis} from './kiro-preparation';
 import type {LiveRequest} from './live';
 const target=topicTarget('Science','Mass in a sealed bottle',10);
@@ -17,6 +17,23 @@ describe('private planning retains reasoning and actual evidence',()=>{
   let count=0;const fetch=vi.fn(async()=>response(count++===0?plan:{status:'pass'}));vi.stubGlobal('fetch',fetch);await expect(prepareTeachingPlan(config,input,new AbortController().signal)).rejects.toThrow();fetch.mockClear();const controller=new AbortController();controller.abort();await expect(prepareTeachingPlan(config,input,controller.signal)).rejects.toThrow();expect(fetch).not.toHaveBeenCalled();
  });
  it('invalidates the preparation when actual selected learner evidence or target changes',()=>{
-  const before=preparationBasis(input);expect(preparationBasis({...input,target:{...target,topic:'A changed topic'}})).not.toBe(before);const changed=structuredClone(input);changed.learnerContext.profile.language='hi';expect(preparationBasis(changed)).not.toBe(before);
+  const before=preparationBasis(input);expect(preparationBasis({...input,target:{...target,topic:'A changed topic'}})).not.toBe(before);expect(preparationBasis({...input,instruction:'Now compare the open and sealed bottle.'})).not.toBe(before);expect(preparationBasis({...input,action:'annotation_explain'})).not.toBe(before);expect(preparationBasis({...input,lessonContext:{...input.lessonContext,conversation:[{speaker:'student',text:'The gas escaped.',at:new Date().toISOString()}]}})).not.toBe(before);const changed=structuredClone(input);changed.learnerContext.profile.language='hi';expect(preparationBasis(changed)).not.toBe(before);
  });
+ it('gives planner and reviewer the same bounded learner-authored example context',async()=>{
+  const observedAt=new Date(),calls:any[]=[];
+  const withPreference=(setting:'interest'|'avoidance')=>{
+   const workspace=observe(createWorkspace(),[{version:1 as const,id:`example-${setting}`,conceptId:'global',sessionId:'preparation-context',occurredAt:observedAt.toISOString(),provenance:{actor:'student' as const,source:'student-setting'},kind:'preference' as const,setting,value:'cricket'}]);
+   return {...input,grantId:crypto.randomUUID(),learnerContext:selectedLiveContext(workspace,target,observedAt)};
+  };
+  vi.stubGlobal('fetch',vi.fn(async(_url,options)=>{const body=JSON.parse(options.body);calls.push(body);return response(body.model==='independent-reviewer'?{status:'pass',checks:[{claim:'The example boundary is preserved.',check:'Avoidances remain mandatory and interests remain optional.'}]}:plan);}));
+  await prepareTeachingPlan(config,withPreference('interest'),new AbortController().signal);
+  await prepareTeachingPlan(config,withPreference('avoidance'),new AbortController().signal);
+  expect(calls.map(call=>JSON.parse(call.messages[1].content).evidence.exampleContext)).toMatchObject([
+   {interests:[{value:'cricket',evidenceId:'example-interest',scope:'global'}],avoidances:[]},
+   {interests:[{value:'cricket',evidenceId:'example-interest',scope:'global'}],avoidances:[]},
+   {interests:[],avoidances:[{value:'cricket',evidenceId:'example-avoidance',scope:'global'}]},
+   {interests:[],avoidances:[{value:'cricket',evidenceId:'example-avoidance',scope:'global'}]},
+  ]);
+ });
+
 });
