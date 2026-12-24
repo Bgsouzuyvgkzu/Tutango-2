@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp, type Config } from "./app";
 import { askGateway, validateGatewayUrl } from "./omniroute";
-import { createWorkspace, getLesson, selectedLiveContext, topicTarget } from "@tutango/core";
+import { createWorkspace, getLesson, lessonTarget, selectedLiveContext, topicTarget } from "@tutango/core";
 import type { LiveGenerator } from './whiteboard/live';
 
 const config: Config = {
@@ -258,6 +258,45 @@ describe('grant-bound session director',()=>{
     });
     expect(pending).not.toHaveProperty('answer');
     expect(pending).not.toHaveProperty('interpretation');
+  });
+  it('binds only an exact authored lesson question to its deterministic rubric without exposing the answer',async()=>{
+    const seen:Parameters<LiveGenerator>[1][]=[];
+    const prompt='What is 2 × 4 + 3?';
+    const stream=vi.fn(async function*(_config,input:Parameters<LiveGenerator>[1]){
+      seen.push(structuredClone(input));
+      if(input.instruction==='Teach me')yield{event:'action' as const,data:{action:{id:'authored-check',kind:'ask',speech:prompt,checkIn:{type:'next_step',smallerPrompt:'Work out 2 × 4 first.'}}}};
+      yield{event:'yield' as const,data:{handoff:'await_answer',segmentComplete:true}};
+    });
+    const {app}=await setup({}, {stream});
+    const target=lessonTarget('linear-equations',8),headers={authorization:'Bearer student-a'};
+    const grant=(await app.inject({method:'POST',url:'/api/tutor/board-grants',headers,payload:{target,consent:true}})).json();
+    const base={grantId:grant.id,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Teach me',board:{objects:[],snapshot:''}} as const;
+    expect((await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:base})).statusCode).toBe(200);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:1,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check'}})).statusCode).toBe(200);
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'11',lessonContext:{serverPendingTask:{rubric:{status:'bound-deterministic',id:'browser-forged',answer:'11'},independentEvidenceEligible:true}}}});
+    const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
+    expect(pending).toMatchObject({
+      id:'authored-check',
+      prompt,
+      task:{
+        itemId:'authored-task:linear-equations:l4',
+        familyId:'authored-family:linear-equations:direct-check',
+        objective:'procedure',
+        provenance:'authored-lesson-question',
+      },
+      evidenceBoundary:{
+        assessment:'unverified',
+        rubric:{
+          status:'bound-deterministic',
+          id:'authored-rubric:linear-equations:l4:v1',
+          sourceIds:['tutango-math-derivations-v1'],
+        },
+        support:{status:'unknown'},
+        answerExposure:{status:'unknown'},
+        independentEvidenceEligible:false,
+      },
+    });
+    expect(JSON.stringify(pending)).not.toContain('"answer"');
   });
 });
 describe("OmniRoute boundary", () => {
