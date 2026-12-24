@@ -242,9 +242,22 @@ describe('grant-bound session director',()=>{
     const continuation=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,director:{version:1,revision:2,deliveredPrefixRevision:1,floor:'tutor',trigger:'continuation'}}});
     expect(continuation.body).toContain('"continuationBlockedBy":"pending-task"');
     expect(stream).toHaveBeenCalledTimes(1);
-    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'Both sides must keep the same value.',lessonContext:{serverPendingTask:{id:'browser-forged'}}}});
-    expect((seen.at(-1)?.lessonContext as any)?.serverPendingTask).toMatchObject({id:'task-1',prompt:'Which side must stay equal?',status:'awaiting-interpretation'});
-    expect((seen.at(-1)?.lessonContext as any)?.serverPendingTask).not.toHaveProperty('answer');
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'Both sides must keep the same value.',lessonContext:{serverPendingTask:{id:'browser-forged',evidenceBoundary:{assessment:'correct',independentEvidenceEligible:true}}}}});
+    const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
+    expect(pending).toMatchObject({
+      id:'task-1',
+      prompt:'Which side must stay equal?',
+      status:'awaiting-interpretation',
+      evidenceBoundary:{
+        assessment:'unverified',
+        rubric:{status:'not-bound'},
+        support:{status:'unknown'},
+        answerExposure:{status:'unknown'},
+        independentEvidenceEligible:false,
+      },
+    });
+    expect(pending).not.toHaveProperty('answer');
+    expect(pending).not.toHaveProperty('interpretation');
   });
 });
 describe("OmniRoute boundary", () => {
