@@ -48,9 +48,9 @@ export const taskContextSchema = z
   .strict();
 export const supportSchema = z
   .object({
-    hints: z.number().int().min(0).max(100),
-    answerVisible: z.boolean(),
-    feedbackAlreadyGiven: z.boolean(),
+    hints: z.union([z.number().int().min(0).max(100), z.literal("unknown")]),
+    answerVisible: z.union([z.boolean(), z.literal("unknown")]),
+    feedbackAlreadyGiven: z.union([z.boolean(), z.literal("unknown")]),
     assistance: z.enum([
       "none",
       "prompt",

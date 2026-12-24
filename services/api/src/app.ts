@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {kiroFlags,type KiroFlags} from './whiteboard/kiro-flags';
 import {newKiroTurnState,type KiroTurnState} from './whiteboard/kiro-state';
 import Fastify from "fastify";
@@ -6,6 +7,7 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import { createClient } from "@supabase/supabase-js";
 import {
+  attemptSchema,
   checkAnswer,
   getLesson,
   parseNumber,
@@ -400,6 +402,19 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       const preparation=grant.preparation;
       const respondingTo=parsed.data.director?.trigger==='continuation'?undefined:grant.pendingTask;
       const checkedTask=respondingTo?checkedLiveTask(respondingTo,parsed.data.target,parsed.data.instruction):undefined;
+      const checked=checkedTask?.evidenceBoundary;
+      const durableAttempt=checked&&typeof checked.assessment==='object'&&checked.rubric.status==='bound-deterministic'&&checked.task
+        ? attemptSchema.parse({
+            version:1,id:randomUUID(),conceptId:parsed.data.target.id,sessionId:grant.id,occurredAt:new Date().toISOString(),
+            provenance:{actor:'application',source:'server-checked-live-task',anchor:checkedTask.id},kind:'attempt',
+            task:{itemId:checked.task.itemId,familyId:checked.task.familyId,objectives:[checked.task.objective],novelty:'familiar',noveltyBasis:'authored-task-map',rubricId:checked.rubric.id},
+            support:checked.support.status==='delivered'
+              ? {hints:checked.support.count,answerVisible:'unknown',feedbackAlreadyGiven:false,assistance:'prompt'}
+              : {hints:'unknown',answerVisible:'unknown',feedbackAlreadyGiven:false,assistance:'unknown'},
+            response:{text:parsed.data.instruction,steps:[]},
+            interpretation:{outcome:checked.assessment.outcome,basis:'deterministic-check',reason:'Exact numeric response checked against the authored answer.'},
+          })
+        : undefined;
       parsed.data.lessonContext={...parsed.data.lessonContext,
         serverReviewedPlan:preparation&&preparation.expires>Date.now()&&preparation.basis===preparationBasis(parsed.data)?preparation.plan:undefined,
         serverPendingTask:checkedTask?{...checkedTask,status:'awaiting-interpretation'}:undefined,
@@ -415,6 +430,7 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
         const blockedBy=stale?'stale-context':grant.pendingTask?'pending-task':continuationBlockReason(authoritative);
         events=blockedBy?(async function*(){yield blockedContinuationEvent(authoritative,blockedBy);})():generate(gateway(grant.kiroState??=newKiroTurnState()),parsed.data,controller.signal);
       }else events=generate(gateway(grant.kiroState??=newKiroTurnState()),parsed.data,controller.signal);
+      if(durableAttempt)reply.raw.write(`event: evidence\ndata: ${JSON.stringify({observation:durableAttempt})}\n\n`);
       for await (const event of events) {
         if (controller.signal.aborted || reply.raw.destroyed) break;
         const action=event.event==='action'&&event.data.action&&typeof event.data.action==='object'?event.data.action as Record<string,unknown>:undefined;

@@ -120,6 +120,12 @@ describe("an evidence picture, not a disguised quiz score", () => {
       feedbackAlreadyGiven: false,
       assistance: "unknown" as const,
     },
+    {
+      hints: "unknown" as const,
+      answerVisible: "unknown" as const,
+      feedbackAlreadyGiven: "unknown" as const,
+      assistance: "unknown" as const,
+    },
   ])("keeps supported success distinct: %j", (support) => {
     const a = attempt("a", { support });
     expect(isIndependent(a)).toBe(false);
