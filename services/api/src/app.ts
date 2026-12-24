@@ -15,6 +15,7 @@ import {
   tutorRequestSchema,
   type TutorAnswer,
   type ConceptId,
+  type AttemptObservation,
   liveTargetSchema, type LiveTarget,
 } from "@tutango/core";
 import { askGateway, validateGatewayUrl } from "./omniroute";
@@ -105,6 +106,7 @@ function checkedLiveTask(task:IssuedLearnerTask,target:LiveTarget,response:strin
   return {...task,evidenceBoundary:{...evidence,assessment:{status:'checked-deterministic',outcome:checkAnswer(response,beat.question.answer)?'correct':'incorrect',basis:'exact-numeric-authored-answer'},independentEvidenceEligible:false}};
 }
 interface Grant {
+  pendingEvidence?:AttemptObservation;
   preparation?:{basis:string;plan:PrivateTeachingPlan;expires:number};
   issuedTask?:IssuedLearnerTask;
   pendingTask?:IssuedLearnerTask;
@@ -371,6 +373,14 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
     grant.directorState=next;
     return{accepted:true,changed:true,revision:next.revision,deliveredPrefixRevision:next.deliveredPrefixRevision};
   });
+  const evidenceAckSchema=z.object({grantId:z.string().uuid(),observationId:z.string().min(1).max(160)}).strict();
+  app.post('/api/tutor/evidence-ack',async(req,reply)=>{
+    const parsed=evidenceAckSchema.safeParse(req.body);if(!parsed.success)return reply.code(400).send({error:'Invalid evidence acknowledgment.'});
+    const grant=await authorizedBoard(req.headers.authorization,parsed.data.grantId);if(!grant)return reply.code(403).send({error:'This lesson session has ended.'});
+    const cleared=grant.pendingEvidence?.id===parsed.data.observationId;
+    if(cleared)grant.pendingEvidence=undefined;
+    return{accepted:true,cleared};
+  });
   app.post('/api/tutor/prepare-plan',async(req,reply)=>{
     const parsed=liveRequestSchema.safeParse(req.body);if(!parsed.success)return reply.code(400).send({error:'Invalid preparation context.'});
     const grant=await authorizedBoard(req.headers.authorization,parsed.data.grantId,parsed.data.target);if(!grant)return reply.code(403).send({error:'Lesson session ended.'});
@@ -417,6 +427,8 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
               : {outcome:'uninterpretable',basis:'unverified',reason:'This response was not safely machine-checkable; no correctness judgment was made.'},
           })
         : undefined;
+      if(durableAttempt)grant.pendingEvidence=durableAttempt;
+      const evidenceToSend=durableAttempt??grant.pendingEvidence;
       parsed.data.lessonContext={...parsed.data.lessonContext,
         serverReviewedPlan:preparation&&preparation.expires>Date.now()&&preparation.basis===preparationBasis(parsed.data)?preparation.plan:undefined,
         serverPendingTask:checkedTask?{...checkedTask,status:'awaiting-interpretation'}:undefined,
@@ -432,7 +444,7 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
         const blockedBy=stale?'stale-context':grant.pendingTask?'pending-task':continuationBlockReason(authoritative);
         events=blockedBy?(async function*(){yield blockedContinuationEvent(authoritative,blockedBy);})():generate(gateway(grant.kiroState??=newKiroTurnState()),parsed.data,controller.signal);
       }else events=generate(gateway(grant.kiroState??=newKiroTurnState()),parsed.data,controller.signal);
-      if(durableAttempt)reply.raw.write(`event: evidence\ndata: ${JSON.stringify({observation:durableAttempt})}\n\n`);
+      if(evidenceToSend)reply.raw.write(`event: evidence\ndata: ${JSON.stringify({observation:evidenceToSend})}\n\n`);
       for await (const event of events) {
         if (controller.signal.aborted || reply.raw.destroyed) break;
         const action=event.event==='action'&&event.data.action&&typeof event.data.action==='object'?event.data.action as Record<string,unknown>:undefined;

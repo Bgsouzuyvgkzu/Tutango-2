@@ -309,6 +309,12 @@ describe('grant-bound session director',()=>{
       },
     });
     expect(JSON.stringify(pending)).not.toContain('"answer"');
+    const replay=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'Continue after reconnecting.'}});
+    const replayFrame=replay.body.split('\n\n').find(frame=>frame.startsWith('event: evidence'))!;
+    expect(JSON.parse(replayFrame.split('\n').find(line=>line.startsWith('data:'))!.slice(5)).observation.id).toBe(durableAttempt.id);
+    expect((await app.inject({method:'POST',url:'/api/tutor/evidence-ack',headers,payload:{grantId:grant.id,observationId:durableAttempt.id}})).json()).toEqual({accepted:true,cleared:true});
+    const afterAck=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'Continue after saving.'}});
+    expect(afterAck.body).not.toContain('event: evidence');
   });
   it('keeps conversational or ambiguous authored replies unverified',async()=>{
     const seen:Parameters<LiveGenerator>[1][]=[];

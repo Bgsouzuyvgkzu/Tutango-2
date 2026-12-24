@@ -8,6 +8,7 @@ test('one automatic continuation follows the unfinished lesson plan through the 
  await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000001',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
  await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
  await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
+ await page.route('**/api/tutor/evidence-ack',route=>{evidenceAcknowledgment=route.request().postDataJSON();return route.fulfill({json:{accepted:true,cleared:true}});});
  await page.route('**/api/tutor/stream',async route=>{
   const request=route.request().postDataJSON();requests.push(request);
   const plan={topicId:request.target.id,createdTurn:1,revision:requests.length,beats:[
@@ -49,6 +50,7 @@ test('one automatic continuation follows the unfinished lesson plan through the 
 
 test('an ambiguous authored response stays unknown in the learner workspace and remains correctable',async({page})=>{
  test.setTimeout(60000);
+ let evidenceAcknowledgment:unknown;
  await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
  await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000024',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
  await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
@@ -71,4 +73,5 @@ test('an ambiguous authored response stays unknown in the learner workspace and 
  await expect(board.getByText('Practice response recorded without a correctness judgment. Support or answer exposure may be unknown.')).toHaveCount(0);
  await board.getByRole('button',{name:'Important notes'}).click();await board.getByRole('button',{name:'What Kiro remembers'}).click();
  await expect(board.getByText('Practice response recorded without a correctness judgment. Support or answer exposure may be unknown.')).toHaveCount(0);
+ expect(evidenceAcknowledgment).toEqual({grantId:'00000000-0000-4000-8000-000000000024',observationId:'uninterpretable-attempt-browser'});
 });
