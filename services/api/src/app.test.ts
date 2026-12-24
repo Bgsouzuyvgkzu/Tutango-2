@@ -278,18 +278,18 @@ describe('grant-bound session director',()=>{
     expect(pending).toMatchObject({
       id:'authored-check',
       prompt,
-      task:{
-        itemId:'authored-task:linear-equations:l4',
-        familyId:'authored-family:linear-equations:direct-check',
-        objective:'procedure',
-        provenance:'authored-lesson-question',
-      },
       evidenceBoundary:{
         assessment:'unverified',
         rubric:{
           status:'bound-deterministic',
           id:'authored-rubric:linear-equations:l4:v1',
           sourceIds:['tutango-math-derivations-v1'],
+        },
+        task:{
+          itemId:'authored-task:linear-equations:l4',
+          familyId:'authored-family:linear-equations:direct-check',
+          objective:'procedure',
+          provenance:'authored-lesson-question',
         },
         support:{status:'unknown'},
         answerExposure:{status:'unknown'},
