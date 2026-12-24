@@ -6,7 +6,9 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import { createClient } from "@supabase/supabase-js";
 import {
+  checkAnswer,
   getLesson,
+  parseNumber,
   grantRequestSchema,
   tutorRequestSchema,
   type TutorAnswer,
@@ -37,7 +39,9 @@ export interface Config {
   hedge?:LiveGateway['hedge'];
 }
 interface LiveTaskEvidenceBoundary {
-  assessment:'unverified';
+  assessment:
+    | 'unverified'
+    | {status:'checked-deterministic';outcome:'correct'|'incorrect';basis:'exact-numeric-authored-answer'};
   rubric:
     | {status:'not-bound'}
     | {status:'bound-deterministic';id:string;sourceIds:string[]};
@@ -86,6 +90,15 @@ function liveTaskEvidence(target:LiveTarget,prompt:string):LiveTaskEvidenceBound
   }
   // A reviewed ask is not automatically a checked task or a trustworthy assistance ledger.
   return {...base,rubric:{status:'not-bound'}};
+}
+function checkedLiveTask(task:IssuedLearnerTask,target:LiveTarget,response:string):IssuedLearnerTask {
+  const evidence=task.evidenceBoundary;
+  if(evidence.rubric.status!=='bound-deterministic'||!evidence.task||!target.checkedConcept||parseNumber(response)===null)return task;
+  const lesson=getLesson(target.checkedConcept);
+  const normalized=(value:string)=>value.normalize('NFKC').trim().replace(/\s+/gu,' ');
+  const beat=lesson.beats.find(candidate=>candidate.question&&normalized(candidate.question.prompt)===normalized(task.prompt));
+  if(!beat?.question||evidence.task.itemId!==`authored-task:${lesson.id}:${beat.id}`)return task;
+  return {...task,evidenceBoundary:{...evidence,assessment:{status:'checked-deterministic',outcome:checkAnswer(response,beat.question.answer)?'correct':'incorrect',basis:'exact-numeric-authored-answer'},independentEvidenceEligible:false}};
 }
 interface Grant {
   preparation?:{basis:string;plan:PrivateTeachingPlan;expires:number};
@@ -375,9 +388,10 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       const generate = deps.stream ?? streamLiveTurn;
       const preparation=grant.preparation;
       const respondingTo=parsed.data.director?.trigger==='continuation'?undefined:grant.pendingTask;
+      const checkedTask=respondingTo?checkedLiveTask(respondingTo,parsed.data.target,parsed.data.instruction):undefined;
       parsed.data.lessonContext={...parsed.data.lessonContext,
         serverReviewedPlan:preparation&&preparation.expires>Date.now()&&preparation.basis===preparationBasis(parsed.data)?preparation.plan:undefined,
-        serverPendingTask:respondingTo?{...respondingTo,status:'awaiting-interpretation'}:undefined,
+        serverPendingTask:checkedTask?{...checkedTask,status:'awaiting-interpretation'}:undefined,
       };
       if(respondingTo)grant.pendingTask=undefined;
       if(parsed.data.director?.trigger!=='continuation')grant.issuedTask=undefined;

@@ -8,7 +8,7 @@ async function bridge(page:Page,method:string,body?:unknown){const frame=page.fr
 async function resetFreshDevice(page:Page){
  await page.goto('/');
  await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);const vault=await storage.readVault();if(vault)await storage.deleteVault(vault.payload.ciphertext);});
- expect(await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);return storage.readVault();})).toBeNull();
+ await expect.poll(async()=>{try{return await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);return (await storage.readVault())===null;});}catch(error){if(/Execution context was destroyed|Cannot find context/i.test(String(error)))return false;throw error;}},{timeout:15000,message:'fresh-device vault is empty after the deletion navigation settles'}).toBe(true);
 }
 async function enterSessionPreview(page:Page){await page.goto('/');const preview=page.getByRole('button',{name:/Session-only preview/});await expect(preview).toBeVisible({timeout:15000});await preview.click();}
 async function openBoard(page:Page){await page.evaluate(()=>{location.hash='#/lesson?subject=Mathematics&topic=Plan%20persistence%20verification&grade=10';});await expect(page.frameLocator('iframe').locator('#board')).toBeVisible();await expect.poll(async()=>Boolean(await bridge(page,'GET'))).toBe(true);}
