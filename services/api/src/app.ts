@@ -36,11 +36,30 @@ export interface Config {
   reviewMode?:LiveGateway['reviewMode'];
   hedge?:LiveGateway['hedge'];
 }
+interface LiveTaskEvidenceBoundary {
+  assessment:'unverified';
+  rubric:{status:'not-bound'};
+  support:{status:'unknown'};
+  answerExposure:{status:'unknown'};
+  independentEvidenceEligible:false;
+}
 interface IssuedLearnerTask {
   id:string;
   prompt:string;
   checkIn?:unknown;
   issuedAt:string;
+  evidenceBoundary:LiveTaskEvidenceBoundary;
+}
+function unverifiedLiveTaskEvidence():LiveTaskEvidenceBoundary {
+  // A reviewed ask is not yet a reviewed rubric or a trustworthy assistance ledger.
+  // Keep the response conversational until a later interpreter can bind those facts.
+  return {
+    assessment:'unverified',
+    rubric:{status:'not-bound'},
+    support:{status:'unknown'},
+    answerExposure:{status:'unknown'},
+    independentEvidenceEligible:false,
+  };
 }
 interface Grant {
   preparation?:{basis:string;plan:PrivateTeachingPlan;expires:number};
@@ -349,7 +368,7 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
         if (controller.signal.aborted || reply.raw.destroyed) break;
         const action=event.event==='action'&&event.data.action&&typeof event.data.action==='object'?event.data.action as Record<string,unknown>:undefined;
         if(action?.kind==='ask'&&typeof action.id==='string'&&action.id&&typeof action.speech==='string'&&action.speech.trim())
-          grant.issuedTask={id:action.id.slice(0,120),prompt:action.speech.trim().slice(0,1600),...(action.checkIn?{checkIn:action.checkIn}:{}),issuedAt:new Date().toISOString()};
+          grant.issuedTask={id:action.id.slice(0,120),prompt:action.speech.trim().slice(0,1600),...(action.checkIn?{checkIn:action.checkIn}:{}),issuedAt:new Date().toISOString(),evidenceBoundary:unverifiedLiveTaskEvidence()};
         reply.raw.write(`event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`);
         if (event.event === 'yield') break;
       }
