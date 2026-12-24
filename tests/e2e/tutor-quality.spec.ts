@@ -65,7 +65,7 @@ test('checked response evidence is saved in the learner workspace and remains co
  const board=page.frameLocator('iframe');await expect(board.locator('#board')).toBeVisible();
  const frame=page.frames().find(candidate=>candidate.url().includes('/whiteboard-v17/'))!;
  await frame.evaluate(async()=>{(document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;await (window as any).AIWhiteboard.explain('Check my authored practice response.');});
- await board.getByRole('button',{name:'Saved ideas'}).click();await board.getByRole('button',{name:'What Kiro remembers'}).click();
+ await board.getByRole('button',{name:/Annotation tools/}).click();await board.getByRole('button',{name:'Saved ideas'}).click();await board.getByRole('button',{name:'What Kiro remembers'}).click();
  await expect(board.getByText('Checked practice response: correct. Support or answer exposure may be unknown.')).toBeVisible();
  await board.getByRole('button',{name:'Remove from active use'}).click();
  await expect(board.getByText('Checked practice response: correct. Support or answer exposure may be unknown.')).toHaveCount(0);
