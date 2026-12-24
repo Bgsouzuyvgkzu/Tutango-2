@@ -288,10 +288,14 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
     if(current&&(next.revision<current.revision||next.deliveredPrefixRevision<current.deliveredPrefixRevision))
       return reply.code(409).send({error:'Session director state is stale.'});
     if(next.floor==='learner'){
-      const task=grant.pendingTask?.id===next.pendingTaskId?grant.pendingTask:grant.issuedTask?.id===next.pendingTaskId?grant.issuedTask:undefined;
+      const pending=grant.pendingTask?.id===next.pendingTaskId?grant.pendingTask:undefined;
+      const issued=grant.issuedTask?.id===next.pendingTaskId?grant.issuedTask:undefined;
+      const task=pending??issued;
       if(!task)return reply.code(409).send({error:'The acknowledged learner task was not issued by this session.'});
+      if(issued&&next.deliveredPrefixRevision!==(current?.deliveredPrefixRevision??0)+1)
+        return reply.code(409).send({error:'A newly delivered learner task must advance the delivered prefix exactly once.'});
       grant.pendingTask=task;
-      if(grant.issuedTask?.id===task.id)grant.issuedTask=undefined;
+      if(issued)grant.issuedTask=undefined;
     }else if(next.pendingTaskId)return reply.code(409).send({error:'Only learner-floor state may carry a pending task.'});
     grant.directorState=next;
     return{accepted:true,changed:true,revision:next.revision,deliveredPrefixRevision:next.deliveredPrefixRevision};
