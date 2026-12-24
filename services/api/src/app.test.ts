@@ -234,8 +234,9 @@ describe('grant-bound session director',()=>{
     const grant=(await app.inject({method:'POST',url:'/api/tutor/board-grants',headers,payload:{target,consent:true}})).json();
     const base={grantId:grant.id,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Teach me',board:{objects:[],snapshot:''}} as const;
     expect((await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:base})).statusCode).toBe(200);
-    const state=(revision:number,floor:'tutor'|'learner',pendingTaskId?:string)=>({grantId:grant.id,version:1,revision,deliveredPrefixRevision:1,floor,...(pendingTaskId?{pendingTaskId}:{})});
+    const state=(revision:number,floor:'tutor'|'learner',pendingTaskId?:string,deliveredPrefixRevision=1)=>({grantId:grant.id,version:1,revision,deliveredPrefixRevision,floor,...(pendingTaskId?{pendingTaskId}:{})});
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(1,'learner','forged-task')})).statusCode).toBe(409);
+    expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(1,'learner','task-1',0)})).statusCode).toBe(409);
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(1,'learner','task-1')})).statusCode).toBe(200);
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:state(2,'tutor')})).statusCode).toBe(200);
     const continuation=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,director:{version:1,revision:2,deliveredPrefixRevision:1,floor:'tutor',trigger:'continuation'}}});
