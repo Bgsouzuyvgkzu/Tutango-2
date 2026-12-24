@@ -276,7 +276,16 @@ describe('grant-bound session director',()=>{
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:2,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check',supportDelivery:{taskId:'forged-task',kind:'smaller-prompt'}}})).statusCode).toBe(409);
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:2,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check',supportDelivery:{taskId:'authored-check',kind:'smaller-prompt'}}})).statusCode).toBe(200);
     expect((await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:3,deliveredPrefixRevision:1,floor:'tutor',supportDelivery:{taskId:'authored-check',kind:'smaller-prompt'}}})).statusCode).toBe(409);
-    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'11',lessonContext:{serverPendingTask:{assessment:{status:'checked-deterministic',outcome:'incorrect'},rubric:{status:'bound-deterministic',id:'browser-forged',answer:'11'},support:{status:'unknown'},independentEvidenceEligible:true}}}});
+    const checkedResponse=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'11',lessonContext:{serverPendingTask:{assessment:{status:'checked-deterministic',outcome:'incorrect'},rubric:{status:'bound-deterministic',id:'browser-forged',answer:'11'},support:{status:'unknown'},independentEvidenceEligible:true}}}});
+    const evidenceFrame=checkedResponse.body.split('\n\n').find(frame=>frame.startsWith('event: evidence'))!;
+    const durableAttempt=JSON.parse(evidenceFrame.split('\n').find(line=>line.startsWith('data:'))!.slice(5)).observation;
+    expect(durableAttempt).toMatchObject({
+      conceptId:'linear-equations',kind:'attempt',provenance:{actor:'application',source:'server-checked-live-task',anchor:'authored-check'},
+      task:{itemId:'authored-task:linear-equations:l4',familyId:'authored-family:linear-equations:direct-check',objectives:['procedure'],novelty:'familiar',noveltyBasis:'authored-task-map',rubricId:'authored-rubric:linear-equations:l4:v1'},
+      support:{hints:1,answerVisible:'unknown',feedbackAlreadyGiven:false,assistance:'prompt'},
+      response:{text:'11',steps:[]},interpretation:{outcome:'correct',basis:'deterministic-check'},
+    });
+    expect(JSON.stringify(durableAttempt)).not.toContain('"answer"');
     const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
     expect(pending).toMatchObject({
       id:'authored-check',
@@ -315,7 +324,8 @@ describe('grant-bound session director',()=>{
     const base={grantId:grant.id,target,learnerContext:selectedLiveContext(createWorkspace(),target),action:'explain',instruction:'Teach me',board:{objects:[],snapshot:''}} as const;
     await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:base});
     await app.inject({method:'POST',url:'/api/tutor/director-state',headers,payload:{grantId:grant.id,version:1,revision:1,deliveredPrefixRevision:1,floor:'learner',pendingTaskId:'authored-check'}});
-    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'I think it is eleven because I multiplied first.'}});
+    const response=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'I think it is eleven because I multiplied first.'}});
+    expect(response.body).not.toContain('event: evidence');
     const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
     expect(pending.evidenceBoundary.assessment).toBe('unverified');
     expect(pending.evidenceBoundary.independentEvidenceEligible).toBe(false);

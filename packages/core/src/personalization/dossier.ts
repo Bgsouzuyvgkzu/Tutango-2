@@ -23,8 +23,8 @@ export const isIndependent = (a: AttemptObservation) =>
   verified(a) &&
   a.support.assistance === "none" &&
   a.support.hints === 0 &&
-  !a.support.answerVisible &&
-  !a.support.feedbackAlreadyGiven;
+  a.support.answerVisible === false &&
+  a.support.feedbackAlreadyGiven === false;
 
 function opportunities(attempts: AttemptObservation[]): AttemptObservation[] {
   // One item in one session is one opportunity. Repeating the answer after feedback must
@@ -119,8 +119,9 @@ function delayed(a: AttemptObservation, observations: Observation[]): boolean {
         Date.parse(o.occurredAt) < time &&
         ((o.kind === "teaching" && o.delivered) ||
           (o.kind === "attempt" &&
-            (o.support.answerVisible ||
+            (o.support.answerVisible === true ||
               o.support.assistance !== "none" ||
+              o.support.hints === "unknown" ||
               o.support.hints > 0)) ||
           (o.kind === "attempt" && o.interpretation.outcome === "correct")),
     )
@@ -252,7 +253,7 @@ export function buildDossier(
     );
   if (supportedSuccessIds.length)
     narrative.push(
-      `${supportedSuccessIds.length} successful ${supportedSuccessIds.length === 1 ? "attempt involved" : "attempts involved"} support or prior answer exposure. We keep that separate from independent work.`,
+      `${supportedSuccessIds.length} successful ${supportedSuccessIds.length === 1 ? "attempt has" : "attempts have"} support, prior answer exposure, or unknown independence conditions. We keep that separate from independent work.`,
     );
   if (independentSuccessIds.length)
     narrative.push(

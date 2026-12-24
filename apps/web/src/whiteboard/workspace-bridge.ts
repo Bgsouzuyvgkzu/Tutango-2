@@ -1,10 +1,32 @@
 import {
-  liveSnapshotSchema, liveTargetSchema, selectedLiveContext, observeLiveSignal,
+  attemptSchema, liveSnapshotSchema, liveTargetSchema, selectedLiveContext, observeLiveSignal,
   putLiveBoard, saveLiveNote, noteAnnotation, workspaceJournal, activeObservations, observe,
   putLiveReflection,
   type Workspace, type LiveTarget,
 } from '@tutango/core';
 import { supabase, cloudStatus } from '../lib/auth';
+
+export function serverAttemptFrames(sessionId:string,conceptId:string){
+  const decoder=new TextDecoder();let buffer='';
+  const read=(bytes?:Uint8Array)=>{
+    buffer+=decoder.decode(bytes,{stream:Boolean(bytes)}).replace(/\r/g,'');
+    if(buffer.length>2_000_000)throw new Error('The checked-response stream is too large.');
+    const attempts=[];let boundary;
+    while((boundary=buffer.indexOf('\n\n'))>=0){
+      const frame=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);
+      const event=frame.split('\n').find(line=>line.startsWith('event:'))?.slice(6).trim();
+      if(event!=='evidence')continue;
+      const raw=frame.split('\n').filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trimStart()).join('\n');
+      const candidate=JSON.parse(raw).observation;
+      const attempt=attemptSchema.parse({...candidate,sessionId});
+      if(attempt.conceptId!==conceptId||attempt.provenance.actor!=='application'||attempt.provenance.source!=='server-checked-live-task')
+        throw new Error('Checked-response evidence did not match this lesson.');
+      attempts.push(attempt);
+    }
+    return attempts;
+  };
+  return {push:(bytes:Uint8Array)=>read(bytes),finish:()=>read()};
+}
 
 interface Host {
   read(): Workspace;
@@ -115,7 +137,11 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
     }
     if (path === 'memory' && method === 'GET') {
       const observations = activeObservations(workspaceJournal(workspace), new Date()).filter(o => o.conceptId === target.id);
-      return { insights: [], observations: observations.filter(o => 'text' in o).map(o => ({ id: o.id, text: 'text' in o ? o.text : '' })) };
+      return { insights: [], observations: observations.flatMap(o => 'text' in o
+        ? [{id:o.id,text:o.text}]
+        : o.kind==='attempt'
+          ? [{id:o.id,text:`Checked practice response: ${o.interpretation.outcome}. Support or answer exposure may be unknown.`}]
+          : []) };
     }
     if (path.startsWith('memory/') && method === 'PATCH') {
       const targetId = decodeURIComponent(path.slice('memory/'.length));
@@ -185,12 +211,20 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
         hasAuthorizedTeaching=true;
         if (!response.body) throw new Error('Kiro’s connection has no teaching stream.');
         post({ type: 'tutango:host-response', id, status: 200, stream: true });
-        const reader = response.body.getReader();
+        const reader = response.body.getReader(), evidence=serverAttemptFrames(sessionId,target.id);
         try {
           while (!closed && !controller.signal.aborted) {
             const result = await reader.read(); if (result.done) break;
+            const attempts=evidence.push(result.value);
+            if(attempts.length){
+              host.update(w=>observe(w,attempts));
+              reviewPending=true;
+              if(!await host.flush())host.notify('Your checked response is still in memory. Export your workspace before closing.');
+            }
             post({ type: 'tutango:host-chunk', id, bytes: result.value });
           }
+          const tail=evidence.finish();
+          if(tail.length){host.update(w=>observe(w,tail));reviewPending=true;if(!await host.flush())host.notify('Your checked response is still in memory. Export your workspace before closing.');}
         } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
         post({ type: 'tutango:host-end', id });
       } else {

@@ -2853,7 +2853,12 @@ kbd {
         button.onclick=async()=>{try{await sessionApi('memory/'+encodeURIComponent(item.id),scope(),'PATCH');card.remove();}catch{$('notebookStatus').textContent='That change could not be saved. Please try again.';}};
         card.append(label,p,help);for(const quote of item.quotes||[]){const q=document.createElement('blockquote');q.textContent=quote.exact;card.append(q);}card.append(button);$('notebookContent').append(card);
       }
-      if(!memory.insights.some(item=>!item.dismissed))for(const item of memory.observations.slice(-5).reverse()){const p=document.createElement('p');p.textContent=item.text;$('notebookContent').append(p);}
+      if(!memory.insights.some(item=>!item.dismissed))for(const item of memory.observations.slice(-5).reverse()){
+        const card=document.createElement('article'),p=document.createElement('p'),button=document.createElement('button');
+        p.textContent=item.text;button.textContent='Remove from active use';button.className='btn';
+        button.onclick=async()=>{try{await sessionApi('memory/'+encodeURIComponent(item.id),scope(),'PATCH');card.remove();}catch{$('notebookStatus').textContent='That change could not be saved. Please try again.';}};
+        card.append(p,button);$('notebookContent').append(card);
+      }
     }catch{$('notebookStatus').textContent='Your observations could not be loaded. Try again.';}
   }
   function downloadLesson(){
