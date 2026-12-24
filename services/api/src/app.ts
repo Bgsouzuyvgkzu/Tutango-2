@@ -403,7 +403,7 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       const respondingTo=parsed.data.director?.trigger==='continuation'?undefined:grant.pendingTask;
       const checkedTask=respondingTo?checkedLiveTask(respondingTo,parsed.data.target,parsed.data.instruction):undefined;
       const checked=checkedTask?.evidenceBoundary;
-      const durableAttempt=checked&&typeof checked.assessment==='object'&&checked.rubric.status==='bound-deterministic'&&checked.task
+      const durableAttempt=checked&&checked.rubric.status==='bound-deterministic'&&checked.task
         ? attemptSchema.parse({
             version:1,id:randomUUID(),conceptId:parsed.data.target.id,sessionId:grant.id,occurredAt:new Date().toISOString(),
             provenance:{actor:'application',source:'server-checked-live-task',anchor:checkedTask.id},kind:'attempt',
@@ -412,7 +412,9 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
               ? {hints:checked.support.count,answerVisible:'unknown',feedbackAlreadyGiven:false,assistance:'prompt'}
               : {hints:'unknown',answerVisible:'unknown',feedbackAlreadyGiven:false,assistance:'unknown'},
             response:{text:parsed.data.instruction,steps:[]},
-            interpretation:{outcome:checked.assessment.outcome,basis:'deterministic-check',reason:'Exact numeric response checked against the authored answer.'},
+            interpretation:typeof checked.assessment==='object'
+              ? {outcome:checked.assessment.outcome,basis:'deterministic-check',reason:'Exact numeric response checked against the authored answer.'}
+              : {outcome:'uninterpretable',basis:'unverified',reason:'This response was not safely machine-checkable; no correctness judgment was made.'},
           })
         : undefined;
       parsed.data.lessonContext={...parsed.data.lessonContext,

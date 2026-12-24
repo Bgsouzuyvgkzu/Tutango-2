@@ -140,7 +140,7 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
       return { insights: [], observations: observations.flatMap(o => 'text' in o
         ? [{id:o.id,text:o.text}]
         : o.kind==='attempt'
-          ? [{id:o.id,text:`Checked practice response: ${o.interpretation.outcome}. Support or answer exposure may be unknown.`}]
+          ? [{id:o.id,text:o.interpretation.basis==='deterministic-check' ? `Checked practice response: ${o.interpretation.outcome}. Support or answer exposure may be unknown.` : 'Practice response recorded without a correctness judgment. Support or answer exposure may be unknown.'}]
           : []) };
     }
     if (path.startsWith('memory/') && method === 'PATCH') {
