@@ -8,7 +8,6 @@ test('one automatic continuation follows the unfinished lesson plan through the 
  await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000001',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
  await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
  await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
- await page.route('**/api/tutor/evidence-ack',route=>{evidenceAcknowledgment=route.request().postDataJSON();return route.fulfill({json:{accepted:true,cleared:true}});});
  await page.route('**/api/tutor/stream',async route=>{
   const request=route.request().postDataJSON();requests.push(request);
   const plan={topicId:request.target.id,createdTurn:1,revision:requests.length,beats:[
@@ -55,6 +54,7 @@ test('an ambiguous authored response stays unknown in the learner workspace and 
  await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000024',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
  await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
  await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
+ await page.route('**/api/tutor/evidence-ack',route=>{evidenceAcknowledgment=route.request().postDataJSON();return route.fulfill({json:{accepted:true,cleared:true}});});
  await page.route('**/api/tutor/stream',async route=>{
   const request=route.request().postDataJSON(),conceptId=request.target.id;
   const observation={version:1,id:'uninterpretable-attempt-browser',conceptId,sessionId:'server-grant',occurredAt:new Date().toISOString(),provenance:{actor:'application',source:'server-checked-live-task',anchor:'authored-check'},kind:'attempt',task:{itemId:'authored-item',familyId:'authored-family',objectives:['procedure'],novelty:'familiar',noveltyBasis:'authored-task-map',rubricId:'authored-rubric'},support:{hints:'unknown',answerVisible:'unknown',feedbackAlreadyGiven:false,assistance:'unknown'},response:{text:'I think it is eleven because I multiplied first.',steps:[]},interpretation:{outcome:'uninterpretable',basis:'unverified',reason:'This response was not safely machine-checkable; no correctness judgment was made.'}};
