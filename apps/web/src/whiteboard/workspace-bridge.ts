@@ -212,19 +212,22 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
         if (!response.body) throw new Error('Kiro’s connection has no teaching stream.');
         post({ type: 'tutango:host-response', id, status: 200, stream: true });
         const reader = response.body.getReader(), evidence=serverAttemptFrames(sessionId,target.id);
+        const persistAttempts=async(attempts:ReturnType<typeof evidence.push>)=>{
+          if(!attempts.length)return;
+          host.update(w=>observe(w,attempts));reviewPending=true;
+          if(!await host.flush()){host.notify('Your checked response is still in memory. Export your workspace before closing.');return;}
+          await Promise.all(attempts.map(async attempt=>{
+            await fetch(api('/api/tutor/evidence-ack'),{method:'POST',headers:{'content-type':'application/json',Authorization:`Bearer ${active.token}`},
+              body:JSON.stringify({grantId:active.id,observationId:attempt.id})}).catch(()=>undefined);
+          }));
+        };
         try {
           while (!closed && !controller.signal.aborted) {
             const result = await reader.read(); if (result.done) break;
-            const attempts=evidence.push(result.value);
-            if(attempts.length){
-              host.update(w=>observe(w,attempts));
-              reviewPending=true;
-              if(!await host.flush())host.notify('Your checked response is still in memory. Export your workspace before closing.');
-            }
+            await persistAttempts(evidence.push(result.value));
             post({ type: 'tutango:host-chunk', id, bytes: result.value });
           }
-          const tail=evidence.finish();
-          if(tail.length){host.update(w=>observe(w,tail));reviewPending=true;if(!await host.flush())host.notify('Your checked response is still in memory. Export your workspace before closing.');}
+          await persistAttempts(evidence.finish());
         } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
         post({ type: 'tutango:host-end', id });
       } else {
