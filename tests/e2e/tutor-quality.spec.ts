@@ -49,7 +49,7 @@ test('one automatic continuation follows the unfinished lesson plan through the 
 
 
 test('an ambiguous authored response stays unknown in the learner workspace and remains correctable',async({page})=>{
- test.setTimeout(60000);
+ test.setTimeout(90000);
  let evidenceAcknowledgment:unknown;
  await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
  await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000024',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
@@ -63,6 +63,11 @@ test('an ambiguous authored response stays unknown in the learner workspace and 
   await route.fulfill({contentType:'text/event-stream',body:event('evidence',{observation})+event('action',{index:0,action})+event('yield',{handoff:'await_answer',segmentComplete:true})});
  });
  await page.goto('/');
+ await page.getByRole('button',{name:/Session-only preview/}).click();
+ await page.getByLabel('Your passphrase',{exact:true}).fill('synthetic checked evidence passphrase');
+ await page.getByLabel('Confirm passphrase',{exact:true}).fill('synthetic checked evidence passphrase');
+ await page.getByRole('button',{name:'Create encrypted vault'}).click();
+ await page.getByRole('button',{name:'I’ve saved my recovery key'}).click();
  await page.getByRole('button',{name:'Learn with Kiro',exact:true}).first().click();
  const board=page.frameLocator('iframe');await expect(board.locator('#board')).toBeVisible();
  const frame=page.frames().find(candidate=>candidate.url().includes('/whiteboard-v17/'))!;
