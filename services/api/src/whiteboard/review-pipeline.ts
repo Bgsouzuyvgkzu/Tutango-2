@@ -54,7 +54,7 @@ export async function* streamReviewedPipeline(config:LiveGateway,input:LiveReque
  const known=[...(input.lessonContext?.knownTerms??[]),...(pending.familiarTerms??[]),...requestVocabulary(input.instruction)];
  const sources=input.target.checkedConcept?getLesson(input.target.checkedConcept).beats.map(beat=>({board:beat.lines,explanation:beat.speech.en})):[];
  const brief=buildLiveBrief(input.target,input.learnerContext,input.instruction,input.grantId);
- const exampleContext=brief.exampleContext,deliveryPreferences={preferredPace:brief.preferredPace,preferredStepSize:brief.preferredStepSize};
+ const exampleContext=brief.exampleContext,deliveryPreferences={preferredPace:brief.preferredPace,preferredStepSize:brief.preferredStepSize},teachingDecision={action:brief.teaching.action,representation:brief.teaching.representation};
  const producer=(async()=>{try{for await(const event of streamDraftTurn({...config,turnState:pending},input,controller.signal)){if(event.event==='yield')terminal=event;await queue.push(event);}draftMs=performance.now()-started;queue.close();}catch(error){queue.close(error);}})();
  const review=async(candidates:ShortAction[]|undefined,finalAudit=false)=>{
   // A queued terminal frame is metadata, not another candidate. Counting it as
@@ -64,7 +64,7 @@ export async function* streamReviewedPipeline(config:LiveGateway,input:LiveReque
   let problem:string|undefined;
   for(let attempt=0;attempt<2;attempt++){
    controller.signal.throwIfAborted();const reviewStart=performance.now();reviewCalls++;
-   const context={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,exampleContext,deliveryPreferences,
+   const context={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,exampleContext,deliveryPreferences,teachingDecision,
     actualLearnerContext:input.learnerContext,visibleBoard:input.board.objects,actuallyDelivered:input.lessonContext?.conversation,sources,
     lessonPlan:input.lessonPlan,intent:pending.intent,repeatedConfusion:pending.idkCountOnTask,limits,allowContinue:true,actionDefaults:REVIEW_ACTION_DEFAULTS,
     knownTerms:[...known,...newTerms(approved,known)],approvedPrefix:finalAudit?undefined:compactReviewActions(approved),

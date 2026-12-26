@@ -276,8 +276,8 @@ const streamLiveTurnInternal:LiveGenerator=async function* (config,input,signal)
  const limits=(terminal.data.meta as any)?.limits??COHERENT_LIMITS;
  const source=sourceContext(input.target);
  const brief=buildLiveBrief(input.target,input.learnerContext,input.instruction,input.grantId);
- const exampleContext=brief.exampleContext,deliveryPreferences={preferredPace:brief.preferredPace,preferredStepSize:brief.preferredStepSize};
- const reviewInput={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,exampleContext,deliveryPreferences,
+ const exampleContext=brief.exampleContext,deliveryPreferences={preferredPace:brief.preferredPace,preferredStepSize:brief.preferredStepSize},teachingDecision={action:brief.teaching.action,representation:brief.teaching.representation};
+ const reviewInput={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,exampleContext,deliveryPreferences,teachingDecision,
   actions:compactReviewActions(original),actionDefaults:REVIEW_ACTION_DEFAULTS,actualLearnerContext:input.learnerContext,visibleBoard:input.board.objects,handoff:terminal.data.handoff,segmentComplete:terminal.data.segmentComplete,limits,allowContinue:(terminal.data.contract as any)?.allowContinue===true,
   budgetUsage:{teachingWords:original.filter(a=>a.kind!=='ask').reduce((n,a)=>n+a.speech.trim().split(/\s+/).length,0),totalWords:original.reduce((n,a)=>n+a.speech.trim().split(/\s+/).length,0)},
   intent:pendingState.intent,repeatedConfusion:pendingState.idkCountOnTask,actuallyDelivered:input.lessonContext?.conversation,sources:source.text,remainingCoverage:input.lessonPlan,proposedCoverage:terminal.data.lessonPlan,
