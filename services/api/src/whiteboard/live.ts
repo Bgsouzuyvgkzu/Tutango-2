@@ -5,7 +5,7 @@ import {newKiroTurnState,beginKiroTurn,finishKiroTurn,applyTaskUpdate,visibleWor
 import {auditModelContext,type ContextRecord} from './kiro-context';
 import {lessonPlanSchema,reviseLessonPlan,normalizePlanFocus,turnIssues,type LessonPlan} from '@tutango/core';
 import {
-  liveTargetSchema, liveContextSchema, buildLiveBrief, getLesson,
+  liveTargetSchema, liveContextSchema, buildLiveBrief, getLesson, curriculumBrief,
   TeachingActionFramer, MalformedTeachingAction, readServerEvents,
   TurnGate, LIMITS, COHERENT_LIMITS, newTerms, capReason, WHITEBOARD_VECTOR_GUIDE,
   type LiveTarget, type LiveContext, type ShortAction,
@@ -97,7 +97,12 @@ export function repairedActionFromText(text:string):unknown {
 function sourceContext(target: LiveTarget) {
   if (!target.checkedConcept) return { verification: 'general-model-draft', sourceIds: [], text: [] };
   const lesson = getLesson(target.checkedConcept);
-  return { verification: 'original-checked-derivation', sourceIds: ['tutango-math-derivations-v1'], text: lesson.beats.map(b => ({ board: b.lines, explanation: b.speech.en })) };
+  return {
+    verification: 'original-checked-derivation',
+    sourceIds: ['tutango-math-derivations-v1'],
+    text: lesson.beats.map(b => ({ board: b.lines, explanation: b.speech.en })),
+    curriculumPack: curriculumBrief(target.checkedConcept),
+  };
 }
 function compactBrief(target: LiveTarget, context: LiveContext, instruction: string, sessionId: string) {
   const brief = buildLiveBrief(target, context, instruction, sessionId);

@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./content";
+export * from "./curriculum";
 export * from "./learning";
 export * from "./vault";
 export * from "./validation";
