@@ -1,5 +1,5 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
-import {createWorkspace, selectedLiveContext, topicTarget, readServerEvents} from '@tutango/core';
+import {createWorkspace, selectedLiveContext, topicTarget, lessonTarget, readServerEvents} from '@tutango/core';
 import {buildApp, type Config} from '../app';
 import {streamLiveTurn, liveRequestSchema, LIVE_SYSTEM, type LiveRequest, type LiveEvent} from './live';
 import {inspectTeachingPerformance} from './whiteboard-pedagogy';
@@ -48,6 +48,22 @@ describe('actual provider stream boundaries',()=>{
     const events=await collect({...base,lessonContext:{knownTerms:fixture.known,conversation:[]}});
     expect(events[0].data.action).toMatchObject({terms:[{term:fixture.term,meaning:fixture.meaning,definedBy:fixture.definedBy}]});
     expect(events.at(-1)!.data.meta).toMatchObject({repairedActions:0});expect(mock).toHaveBeenCalledOnce();
+  });
+  it('supplies a scoped curriculum brief without private task keys or rubrics',async()=>{
+    const checkedTarget=lessonTarget('linear-equations',8);
+    const checkedInput={...base,target:checkedTarget,learnerContext:selectedLiveContext(createWorkspace(),checkedTarget)};
+    const mock=vi.fn<typeof fetch>(async()=>response([say,ask]));vi.stubGlobal('fetch',mock);
+    await collect(checkedInput);
+    const body=JSON.parse(mock.mock.calls[0][1]!.body as string);
+    const request=JSON.parse(body.messages[1].content);
+    expect(request.curriculum.curriculumPack).toMatchObject({
+      packId:'cbse-grade-8-linear-equations-v1',
+      review:{status:'engineering-review-ready'},
+      coverage:{officialEditionVerified:false},
+    });
+    expect(request.curriculum.curriculumPack).not.toHaveProperty('tasks');
+    expect(body.messages[1].content).not.toContain('3x + 5 = 20');
+    expect(body.messages[1].content).not.toContain('subtracting 7 from 19 gives 12');
   });
   it('counts charge and a component name as jargon too, rather than hiding them inside a current definition',()=>{
     const overloaded={...say,speech:'Charge passes through a resistor each second. We call that current.',terms:[{term:'current',meaning:'Charge passes through a resistor each second',definedBy:'We call that current'}]};
