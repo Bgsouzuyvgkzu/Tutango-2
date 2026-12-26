@@ -17,7 +17,7 @@ afterEach(()=>vi.unstubAllGlobals());
 
 describe('durable example preferences',()=>{
  const at=new Date('2026-12-23T12:00:00.000Z');
- const record=(setting:'interest'|'avoidance',value:string,id:string)=>({version:1 as const,id,conceptId:'global',sessionId:'paired-history',occurredAt:at.toISOString(),provenance:{actor:'student' as const,source:'student-setting'},kind:'preference' as const,setting,value});
+ const record=(setting:'interest'|'avoidance'|'pace'|'detail',value:string,id:string)=>({version:1 as const,id,conceptId:'global',sessionId:'paired-history',occurredAt:at.toISOString(),provenance:{actor:'student' as const,source:'student-setting'},kind:'preference' as const,setting,value});
  it('gives paired histories different example context without changing their evidence dossier',()=>{
   const interested=observe(createWorkspace(),[record('interest','cricket','likes-cricket')]);
   const avoiding=observe(createWorkspace(),[record('avoidance','cricket','avoids-cricket')]);
@@ -29,7 +29,7 @@ describe('durable example preferences',()=>{
  });
  it('carries paired preferences through drafting and semantic review into different released actions',async()=>{
   const seen:{interests:{value:string}[];avoidances:{value:string}[]}[]=[];
-  const reviewed:{exampleContext:{interests:{value:string}[];avoidances:{value:string}[]}}[]=[];
+  const reviewed:{exampleContext:{interests:{value:string}[];avoidances:{value:string}[]};deliveryPreferences:{preferredPace:string;preferredStepSize:string}}[]=[];
   const reviewPass={status:'pass',checks:[{claim:'Equal parts represent equal shares.',check:'Both contexts preserve equal-sized parts and avoid a mastery claim.'}]};
   vi.stubGlobal('fetch',vi.fn(async(_url:unknown,init?:RequestInit)=>{
    const body=JSON.parse(String(init?.body));
@@ -41,8 +41,8 @@ describe('durable example preferences',()=>{
    const speech=usesCricket?'Two equal cricket overs can stand for equal parts of the match.':'Two equal cake slices can stand for equal parts of the whole.';
    return response({tutorPerformance:{actions:[{id:'context-example',kind:'say',speech,terms:[]}],handoff:'continue',newIdeaCount:1}});
   }));
-  const interested=observe(createWorkspace(),[record('interest','cricket','likes-cricket')]);
-  const avoiding=observe(createWorkspace(),[record('avoidance','cricket','avoids-cricket')]);
+  const interested=observe(createWorkspace(),[record('interest','cricket','likes-cricket'),record('pace','gentle','gentle-pace'),record('detail','small','small-steps')]);
+  const avoiding=observe(createWorkspace(),[record('avoidance','cricket','avoids-cricket'),record('pace','brisk','brisk-pace')]);
   const input=(workspace:ReturnType<typeof createWorkspace>):LiveRequest=>({...request,instruction:'Explain equivalent fractions.',learnerContext:selectedLiveContext(workspace,target,at)});
   const collectReviewed=async(workspace:ReturnType<typeof createWorkspace>)=>{const events=[];for await(const event of streamLiveTurn({...gateway,qualityReview:true,reviewModel:'authored-reviewer',turnState:newKiroTurnState()},input(workspace),new AbortController().signal))events.push(event);return events;};
   const interestedEvents=await collectReviewed(interested);
@@ -50,6 +50,10 @@ describe('durable example preferences',()=>{
   expect(seen).toMatchObject([
    {interests:[{value:'cricket'}],avoidances:[]},
    {interests:[],avoidances:[{value:'cricket'}]},
+  ]);
+  expect(reviewed.map(context=>context.deliveryPreferences)).toEqual([
+   {preferredPace:'gentle',preferredStepSize:'small'},
+   {preferredPace:'brisk',preferredStepSize:'normal'},
   ]);
   expect(reviewed.map(context=>context.exampleContext)).toMatchObject([
    {interests:[{value:'cricket'}],avoidances:[]},

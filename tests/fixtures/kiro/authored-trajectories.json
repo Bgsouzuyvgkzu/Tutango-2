@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "note": "Hand-authored two-turn protocol trajectories. These are synthetic software fixtures, not provider-quality, human-review, or learner-outcome evidence.",
+  "version": 2,
+  "note": "Hand-authored multi-turn protocol trajectories, including controlled paired learner contexts. These are synthetic software fixtures, not provider-quality, human-review, or learner-outcome evidence.",
   "scenarios": [
     {
       "id": "math-correspondence",
@@ -236,6 +236,158 @@
           ],
           "forbid": [
             "always changes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fraction-context-small-steps",
+      "comparisonGroup": "fraction-context-adaptation",
+      "subject": "Mathematics",
+      "topic": "Equivalent fractions",
+      "grade": 7,
+      "language": "en",
+      "profile": {
+        "label": "gentle small-step explanation",
+        "observations": [
+          {
+            "version": 1,
+            "id": "paired-gentle",
+            "conceptId": "global",
+            "sessionId": "paired-trajectory",
+            "occurredAt": "2026-12-01T10:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "pace",
+            "value": "gentle"
+          },
+          {
+            "version": 1,
+            "id": "paired-small",
+            "conceptId": "global",
+            "sessionId": "paired-trajectory",
+            "occurredAt": "2026-12-01T10:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "detail",
+            "value": "small"
+          }
+        ],
+        "expectBrief": {
+          "preferredPace": "gentle",
+          "preferredStepSize": "small"
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain why 3/4 and 6/8 are equal. Please don't quiz me.",
+          "action": {
+            "id": "paired-small-1",
+            "kind": "say",
+            "speech": "Let’s take it one small move at a time. Three quarters means three of four equal parts. If every part is split into two equal smaller parts, the same shaded amount becomes six of eight parts.",
+            "terms": []
+          },
+          "expect": [
+            "one small move at a time",
+            "same shaded amount",
+            "six of eight"
+          ],
+          "forbid": [
+            "compact reason",
+            "just cancel"
+          ]
+        },
+        {
+          "learner": "I still don't see why multiplying both numbers by 2 keeps the amount unchanged. Explain that connection.",
+          "action": {
+            "id": "paired-small-2",
+            "kind": "say",
+            "speech": "That sticking point makes sense. The 4 parts each split in two, so there are 8 parts altogether. Each of the 3 chosen parts also splits in two, giving 6 chosen parts. Nothing was added or removed; only the size and count of the pieces changed.",
+            "terms": []
+          },
+          "expect": [
+            "sticking point",
+            "Nothing was added or removed",
+            "size and count"
+          ],
+          "forbid": [
+            "obvious",
+            "compact reason"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fraction-context-brisk",
+      "comparisonGroup": "fraction-context-adaptation",
+      "subject": "Mathematics",
+      "topic": "Equivalent fractions",
+      "grade": 7,
+      "language": "en",
+      "profile": {
+        "label": "brisk compact explanation",
+        "observations": [
+          {
+            "version": 1,
+            "id": "paired-brisk",
+            "conceptId": "global",
+            "sessionId": "paired-trajectory",
+            "occurredAt": "2026-12-01T10:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "pace",
+            "value": "brisk"
+          }
+        ],
+        "expectBrief": {
+          "preferredPace": "brisk",
+          "preferredStepSize": "normal"
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain why 3/4 and 6/8 are equal. Please don't quiz me.",
+          "action": {
+            "id": "paired-brisk-1",
+            "kind": "say",
+            "speech": "Here is the compact reason: multiplying the numerator and denominator by 2 multiplies the fraction by 2 over 2. Since 2 over 2 equals 1, the value stays unchanged: three quarters equals six eighths.",
+            "terms": []
+          },
+          "expect": [
+            "compact reason",
+            "2 over 2 equals 1",
+            "value stays unchanged"
+          ],
+          "forbid": [
+            "one small move at a time",
+            "just cancel"
+          ]
+        },
+        {
+          "learner": "I still don't see why multiplying both numbers by 2 keeps the amount unchanged. Explain that connection.",
+          "action": {
+            "id": "paired-brisk-2",
+            "kind": "say",
+            "speech": "The key distinction is value versus notation. Multiplying both numbers by 2 changes how many equal pieces describe the fraction, but multiplying by 2 over 2 is multiplying by 1, so the amount is unchanged.",
+            "terms": []
+          },
+          "expect": [
+            "value versus notation",
+            "multiplying by 1",
+            "amount is unchanged"
+          ],
+          "forbid": [
+            "one small move",
+            "obvious"
           ]
         }
       ]
