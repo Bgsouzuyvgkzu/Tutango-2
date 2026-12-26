@@ -407,7 +407,7 @@
             "id": "history-gentle",
             "conceptId": "global",
             "sessionId": "cross-subject-comparison",
-            "occurredAt": "2026-12-26T12:00:00.000Z",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
             "provenance": {
               "actor": "student",
               "source": "student-setting"
@@ -421,7 +421,7 @@
             "id": "history-small",
             "conceptId": "global",
             "sessionId": "cross-subject-comparison",
-            "occurredAt": "2026-12-26T12:00:00.000Z",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
             "provenance": {
               "actor": "student",
               "source": "student-setting"
@@ -490,7 +490,7 @@
             "id": "history-brisk",
             "conceptId": "global",
             "sessionId": "cross-subject-comparison",
-            "occurredAt": "2026-12-26T12:00:00.000Z",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
             "provenance": {
               "actor": "student",
               "source": "student-setting"
@@ -559,7 +559,7 @@
             "id": "science-hi-gentle",
             "conceptId": "global",
             "sessionId": "cross-subject-comparison",
-            "occurredAt": "2026-12-26T12:00:00.000Z",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
             "provenance": {
               "actor": "student",
               "source": "student-setting"
@@ -573,7 +573,7 @@
             "id": "science-hi-small",
             "conceptId": "global",
             "sessionId": "cross-subject-comparison",
-            "occurredAt": "2026-12-26T12:00:00.000Z",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
             "provenance": {
               "actor": "student",
               "source": "student-setting"
@@ -642,7 +642,7 @@
             "id": "science-hi-brisk",
             "conceptId": "global",
             "sessionId": "cross-subject-comparison",
-            "occurredAt": "2026-12-26T12:00:00.000Z",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
             "provenance": {
               "actor": "student",
               "source": "student-setting"
