@@ -84,6 +84,7 @@ describe("review-ready curriculum pack", () => {
       review: { status: "engineering-review-ready" },
     });
     expect(brief).not.toHaveProperty("tasks");
+    expect(brief?.sources.every((source) => !("url" in source))).toBe(true);
     const serialized = JSON.stringify(brief);
     expect(serialized).not.toContain("3x + 5 = 20");
     expect(serialized).not.toContain('"value":"5"');

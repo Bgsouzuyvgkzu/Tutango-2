@@ -65,7 +65,7 @@ export interface CurriculumPack {
 const derivation: SourceRef & { usage: string } = {
   id: "tutango-linear-equations-derivations-v1",
   title: "Checked one-variable linear-equation derivations",
-  url: "https://ncert.nic.in/textbook.php",
+  url: "https://github.com/Bgsouzuyvgkzu/Tutango-2/blob/9f26bce2cd0f09f1b54f6bd4a5bb8422877abae2/packages/core/src/curriculum.ts",
   publisher: "Tutango original examples · arithmetic checked in tests",
   verification: "mathematical-derivation",
   usage:
@@ -339,7 +339,15 @@ export function curriculumBrief(conceptId: ConceptId) {
     version: pack.version,
     coverage: pack.coverage,
     review: pack.review,
-    sources: pack.sources,
+    sources: pack.sources.map(
+      ({ id, title, publisher, verification, usage }) => ({
+        id,
+        title,
+        publisher,
+        verification,
+        usage,
+      }),
+    ),
     prerequisites: pack.prerequisites,
     claims: pack.claims,
     taskFamilies: pack.taskFamilies,
