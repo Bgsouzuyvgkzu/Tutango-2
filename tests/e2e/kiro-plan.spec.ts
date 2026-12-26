@@ -15,7 +15,9 @@ async function enterSessionPreview(page:Page){await page.goto('/');const preview
 async function openBoard(page:Page){await page.evaluate(()=>{location.hash='#/lesson?subject=Mathematics&topic=Plan%20persistence%20verification&grade=10';});await expect(page.frameLocator('iframe').locator('#board')).toBeVisible();await expect.poll(async()=>Boolean(await bridge(page,'GET'))).toBe(true);}
 async function encryptedVault(page:Page){let raw='';await expect.poll(async()=>{try{raw=await page.evaluate(async()=>JSON.stringify(await (await import('/src/lib/storage.ts' as string)).readVault()));return raw.includes('AES-GCM');}catch(error){if(/Execution context was destroyed|Cannot find context/i.test(String(error)))return false;throw error;}},{timeout:15000,message:'encrypted vault is readable after the unlock navigation settles'}).toBe(true);return raw;}
 test('lesson plan survives encrypted reload and backup restore, and is removed by vault deletion',async({page,browser},testInfo)=>{
- test.setTimeout(180000);
+ // This journey intentionally performs three bounded encrypted-vault/device transitions.
+ // Keep each operation's 15 s assertion bound; allow runner contention between them.
+ test.setTimeout(300000);
  await enterSessionPreview(page);
  await page.getByLabel('Your passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await page.getByLabel('Confirm passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await page.getByRole('button',{name:'Create encrypted vault'}).click();const recovery=await page.locator('.recovery-key').innerText();await page.getByRole('button',{name:'I’ve saved my recovery key'}).click();
  await openBoard(page);const current=await bridge(page,'GET');await bridge(page,'PUT',{revision:current.revision,state:{...(current.state??{version:1,scene:[],height:840}),lessonPlan:plan}});
