@@ -96,7 +96,7 @@ describe('reviewed readiness decisions',()=>{
   response:{text:'4',steps:['Shared twelve equally between three groups.']},
   interpretation:{outcome:'correct',basis:'deterministic-check',reason:'The authored numeric check matched.'},
  });
- it('gives semantic review only the normalized move for supported versus independent success',async()=>{
+ it('gives both semantic review paths only the normalized move for supported versus independent success',async()=>{
   const reviewed:{teachingDecision:{action:string;representation:string}}[]=[];
   const reviewPass={status:'pass',checks:[{claim:'The next move matches the bounded learner evidence.',check:'No mastery claim or private evidence ID is required.'}]};
   vi.stubGlobal('fetch',vi.fn(async(_url:unknown,init?:RequestInit)=>{
@@ -107,16 +107,21 @@ describe('reviewed readiness decisions',()=>{
   const supported=observe(createWorkspace(),[attempt('supported-success','prompt')]);
   const independent=observe(createWorkspace(),[attempt('independent-success','none')]);
   const input=(workspace:ReturnType<typeof createWorkspace>):LiveRequest=>({...request,instruction:'Explain the next equal-sharing case.',learnerContext:selectedLiveContext(workspace,target,at)});
-  const run=async(workspace:ReturnType<typeof createWorkspace>)=>{for await(const _event of streamLiveTurn({...gateway,qualityReview:true,reviewModel:'authored-reviewer',turnState:newKiroTurnState()},input(workspace),new AbortController().signal)){}};
-  await run(supported);await run(independent);
-  expect(reviewed.map(context=>context.teachingDecision)).toEqual([
-   {action:'fade-support',representation:'visual'},
-   {action:'extend-example',representation:'visual'},
-  ]);
-  expect(reviewed.map(context=>Object.keys(context.teachingDecision).sort())).toEqual([
-   ['action','representation'],['action','representation'],
-  ]);
-  expect(JSON.stringify(reviewed.map(context=>context.teachingDecision))).not.toMatch(/supported-success|independent-success|rubric|answer/i);
+  const run=async(workspace:ReturnType<typeof createWorkspace>,expected:{action:string;representation:string},reviewMode?:'pipeline')=>{
+   reviewed.length=0;
+   for await(const _event of streamLiveTurn({...gateway,qualityReview:true,reviewModel:'authored-reviewer',turnState:newKiroTurnState(),...(reviewMode?{reviewMode}:{})},input(workspace),new AbortController().signal)){}
+   expect(reviewed.length).toBeGreaterThan(0);
+   for(const context of reviewed){
+    expect(context.teachingDecision).toEqual(expected);
+    expect(Object.keys(context.teachingDecision).sort()).toEqual(['action','representation']);
+   }
+   expect(JSON.stringify(reviewed.map(context=>context.teachingDecision))).not.toMatch(/supported-success|independent-success|rubric|answer/i);
+  };
+  for(const reviewMode of [undefined,'pipeline'] as const){
+   await run(supported,{action:'fade-support',representation:'visual'},reviewMode);
+   await run(independent,{action:'extend-example',representation:'visual'},reviewMode);
+  }
+
  });
 });
 
