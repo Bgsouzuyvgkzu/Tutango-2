@@ -1,6 +1,6 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {buildLiveBrief,createWorkspace,observe,observeLiveSignal,selectedLiveContext,topicTarget,cleanActionSpeech} from '@tutango/core';
+import {buildLiveBrief,createWorkspace,observe,observeLiveSignal,selectedLiveContext,topicTarget,cleanActionSpeech,type Observation} from '@tutango/core';
 import {requestVocabulary} from './kiro-vocabulary';
 import {validateStreamAction} from './whiteboard-action';
 import {repairedActionFromText,streamLiveTurn,type LiveRequest} from './live';
@@ -83,6 +83,45 @@ describe('durable example preferences',()=>{
   expect(selectedLiveContext(english,target,at).observations).toContainEqual(expect.objectContaining({id:'pref-en',kind:'preference',setting:'interest',value:'cricket'}));
   expect(selectedLiveContext(hindi,target,at).observations).toContainEqual(expect.objectContaining({id:'pref-hi',kind:'preference',setting:'avoidance',value:'क्रिकेट'}));
   expect(selectedLiveContext(unconfirmed,target,at).observations).toContainEqual(expect.objectContaining({id:'pref-heard',kind:'reflection'}));
+ });
+});
+
+describe('reviewed readiness decisions',()=>{
+ const at=new Date('2026-12-23T12:00:00.000Z');
+ const attempt=(id:string,assistance:'none'|'prompt'):Observation=>({
+  version:1,id,conceptId:target.id,sessionId:'paired-readiness',occurredAt:at.toISOString(),
+  provenance:{actor:'student',source:'checked-practice'},kind:'attempt',
+  task:{itemId:id,familyId:'equal-parts',objectives:['procedure'],novelty:'familiar',noveltyBasis:'authored-task-map',rubricId:'equal-parts-rubric'},
+  support:{hints:assistance==='none'?0:1,answerVisible:false,feedbackAlreadyGiven:false,assistance},
+  response:{text:'4',steps:['Shared twelve equally between three groups.']},
+  interpretation:{outcome:'correct',basis:'deterministic-check',reason:'The authored numeric check matched.'},
+ });
+ it('gives both semantic review paths only the normalized move for supported versus independent success',async()=>{
+  const reviewed:{teachingDecision:{action:string;representation:string}}[]=[];
+  const reviewPass={status:'pass',checks:[{claim:'The next move matches the bounded learner evidence.',check:'No mastery claim or private evidence ID is required.'}]};
+  vi.stubGlobal('fetch',vi.fn(async(_url:unknown,init?:RequestInit)=>{
+   const body=JSON.parse(String(init?.body));
+   if(!body.stream){reviewed.push(JSON.parse(body.messages[1].content));return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(reviewPass)}}]}),{headers:{'content-type':'application/json'}});}
+   return response({tutorPerformance:{actions:[{id:'readiness-move',kind:'say',speech:'We can use the same equal-sharing idea for this next case.',terms:[]}],handoff:'continue',newIdeaCount:1}});
+  }));
+  const supported=observe(createWorkspace(),[attempt('supported-success','prompt')]);
+  const independent=observe(createWorkspace(),[attempt('independent-success','none')]);
+  const input=(workspace:ReturnType<typeof createWorkspace>):LiveRequest=>({...request,instruction:'Explain the next equal-sharing case.',learnerContext:selectedLiveContext(workspace,target,at)});
+  const run=async(workspace:ReturnType<typeof createWorkspace>,expected:{action:string;representation:string},reviewMode?:'pipeline')=>{
+   reviewed.length=0;
+   for await(const _event of streamLiveTurn({...gateway,qualityReview:true,reviewModel:'authored-reviewer',turnState:newKiroTurnState(),...(reviewMode?{reviewMode}:{})},input(workspace),new AbortController().signal)){}
+   expect(reviewed.length).toBeGreaterThan(0);
+   for(const context of reviewed){
+    expect(context.teachingDecision).toEqual(expected);
+    expect(Object.keys(context.teachingDecision).sort()).toEqual(['action','representation']);
+   }
+   expect(JSON.stringify(reviewed.map(context=>context.teachingDecision))).not.toMatch(/supported-success|independent-success|rubric|answer/i);
+  };
+  for(const reviewMode of [undefined,'pipeline'] as const){
+   await run(supported,{action:'fade-support',representation:'visual'},reviewMode);
+   await run(independent,{action:'extend-example',representation:'visual'},reviewMode);
+  }
+
  });
 });
 
