@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "note": "Hand-authored multi-turn protocol trajectories, including controlled paired learner contexts. These are synthetic software fixtures, not provider-quality, human-review, or learner-outcome evidence.",
   "scenarios": [
     {
@@ -388,6 +388,310 @@
           "forbid": [
             "one small move",
             "obvious"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history-causes-gentle",
+      "comparisonGroup": "history-causal-adaptation",
+      "subject": "History",
+      "topic": "The Revolt of 1857",
+      "grade": 8,
+      "language": "en",
+      "profile": {
+        "label": "gentle small-step causal explanation",
+        "observations": [
+          {
+            "version": 1,
+            "id": "history-gentle",
+            "conceptId": "global",
+            "sessionId": "cross-subject-comparison",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "pace",
+            "value": "gentle"
+          },
+          {
+            "version": 1,
+            "id": "history-small",
+            "conceptId": "global",
+            "sessionId": "cross-subject-comparison",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "detail",
+            "value": "small"
+          }
+        ],
+        "expectBrief": {
+          "preferredPace": "gentle",
+          "preferredStepSize": "small"
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain why the Revolt of 1857 spread beyond a single incident. Please don't quiz me.",
+          "action": {
+            "id": "history-gentle-1",
+            "kind": "say",
+            "speech": "Let’s build the chain in two small links. The uprising began among sepoys, but it spread where military anger met older grievances: some rulers had lost power, and many peasants and artisans faced economic pressure. Those groups did not all want the same future, so the revolt was broad but uneven.",
+            "terms": []
+          },
+          "expect": [
+            "two small links",
+            "military anger met older grievances",
+            "broad but uneven"
+          ],
+          "forbid": [
+            "single national plan",
+            "compact causal chain"
+          ]
+        },
+        {
+          "learner": "I still don't see how separate local grievances could reinforce one another. Explain that connection.",
+          "action": {
+            "id": "history-gentle-2",
+            "kind": "say",
+            "speech": "That connection is about opportunity and alliance, not identical motives. When rebel soldiers challenged British authority, nearby rulers and communities with their own grievances saw a chance to act. Their support, people, supplies, and local leadership helped resistance travel, even though many regions stayed outside it.",
+            "terms": []
+          },
+          "expect": [
+            "opportunity and alliance",
+            "support, people, supplies",
+            "many regions stayed outside"
+          ],
+          "forbid": [
+            "everyone wanted the same thing",
+            "obvious"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history-causes-brisk",
+      "comparisonGroup": "history-causal-adaptation",
+      "subject": "History",
+      "topic": "The Revolt of 1857",
+      "grade": 8,
+      "language": "en",
+      "profile": {
+        "label": "brisk compact causal explanation",
+        "observations": [
+          {
+            "version": 1,
+            "id": "history-brisk",
+            "conceptId": "global",
+            "sessionId": "cross-subject-comparison",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "pace",
+            "value": "brisk"
+          }
+        ],
+        "expectBrief": {
+          "preferredPace": "brisk",
+          "preferredStepSize": "normal"
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain why the Revolt of 1857 spread beyond a single incident. Please don't quiz me.",
+          "action": {
+            "id": "history-brisk-1",
+            "kind": "say",
+            "speech": "The compact causal chain is spark plus stored grievances plus networks. Sepoy rebellion weakened British control in some places; dispossessed rulers and pressured communities then acted for their own reasons. The result spread widely in parts of north and central India, but it was neither uniform nor based on one national plan.",
+            "terms": []
+          },
+          "expect": [
+            "compact causal chain",
+            "acted for their own reasons",
+            "neither uniform"
+          ],
+          "forbid": [
+            "two small links",
+            "everyone united"
+          ]
+        },
+        {
+          "learner": "I still don't see how separate local grievances could reinforce one another. Explain that connection.",
+          "action": {
+            "id": "history-brisk-2",
+            "kind": "say",
+            "speech": "Different motives converged on a shared immediate opponent. Rebel units created openings; local leaders, supplies, and communication helped other centres act. That network effect widened resistance without making every participant’s goal identical.",
+            "terms": []
+          },
+          "expect": [
+            "shared immediate opponent",
+            "network effect",
+            "without making every participant"
+          ],
+          "forbid": [
+            "opportunity and alliance",
+            "single national movement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "photosynthesis-hindi-gentle",
+      "comparisonGroup": "hindi-science-adaptation",
+      "subject": "Science",
+      "topic": "Photosynthesis",
+      "grade": 7,
+      "language": "hi",
+      "profile": {
+        "label": "धीमी छोटे-कदम वाली व्याख्या",
+        "observations": [
+          {
+            "version": 1,
+            "id": "science-hi-gentle",
+            "conceptId": "global",
+            "sessionId": "cross-subject-comparison",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "pace",
+            "value": "gentle"
+          },
+          {
+            "version": 1,
+            "id": "science-hi-small",
+            "conceptId": "global",
+            "sessionId": "cross-subject-comparison",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "detail",
+            "value": "small"
+          }
+        ],
+        "expectBrief": {
+          "preferredPace": "gentle",
+          "preferredStepSize": "small"
+        }
+      },
+      "turns": [
+        {
+          "learner": "समझाओ कि पौधे सूर्य की रोशनी से भोजन कैसे बनाते हैं। मुझसे सवाल मत पूछो।",
+          "action": {
+            "id": "science-hi-gentle-1",
+            "kind": "say",
+            "speech": "इसे तीन छोटे कदमों में देखो। जड़ें पानी लेती हैं और पत्तियाँ हवा से कार्बन डाइऑक्साइड लेती हैं। पत्तियों का क्लोरोफिल रोशनी की ऊर्जा पकड़ता है। उसी ऊर्जा से पौधा पानी और कार्बन डाइऑक्साइड को ग्लूकोज़ में बदलता है और ऑक्सीजन छोड़ता है।",
+            "terms": []
+          },
+          "expect": [
+            "तीन छोटे कदमों",
+            "रोशनी की ऊर्जा",
+            "ग्लूकोज़ में बदलता"
+          ],
+          "forbid": [
+            "बस सूत्र याद",
+            "संक्षेप में"
+          ]
+        },
+        {
+          "learner": "मुझे अभी भी समझ नहीं आया कि रोशनी खुद भोजन क्यों नहीं है। वही संबंध समझाओ।",
+          "action": {
+            "id": "science-hi-gentle-2",
+            "kind": "say",
+            "speech": "यह फर्क बहुत ज़रूरी है: रोशनी सामग्री नहीं, ऊर्जा है। जैसे खाना पकाने की गर्मी सामग्री को बदलने में मदद करती है, वैसे ही रोशनी की ऊर्जा पानी और कार्बन डाइऑक्साइड के परमाणुओं को ग्लूकोज़ में व्यवस्थित करने में मदद करती है। ऊर्जा ग्लूकोज़ के रासायनिक बंधों में संचित हो जाती है।",
+            "terms": []
+          },
+          "expect": [
+            "रोशनी सामग्री नहीं, ऊर्जा है",
+            "परमाणुओं को ग्लूकोज़",
+            "रासायनिक बंधों में संचित"
+          ],
+          "forbid": [
+            "रोशनी ही भोजन",
+            "आसान है"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "photosynthesis-hindi-brisk",
+      "comparisonGroup": "hindi-science-adaptation",
+      "subject": "Science",
+      "topic": "Photosynthesis",
+      "grade": 7,
+      "language": "hi",
+      "profile": {
+        "label": "तेज़ संक्षिप्त व्याख्या",
+        "observations": [
+          {
+            "version": 1,
+            "id": "science-hi-brisk",
+            "conceptId": "global",
+            "sessionId": "cross-subject-comparison",
+            "occurredAt": "2026-12-01T12:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "pace",
+            "value": "brisk"
+          }
+        ],
+        "expectBrief": {
+          "preferredPace": "brisk",
+          "preferredStepSize": "normal"
+        }
+      },
+      "turns": [
+        {
+          "learner": "समझाओ कि पौधे सूर्य की रोशनी से भोजन कैसे बनाते हैं। मुझसे सवाल मत पूछो।",
+          "action": {
+            "id": "science-hi-brisk-1",
+            "kind": "say",
+            "speech": "संक्षेप में: पानी और कार्बन डाइऑक्साइड कच्ची सामग्री हैं, क्लोरोफिल रोशनी की ऊर्जा पकड़ता है, और पौधा उस ऊर्जा से ग्लूकोज़ बनाकर ऑक्सीजन छोड़ता है। रोशनी प्रक्रिया चलाती है; वह स्वयं भोजन नहीं है।",
+            "terms": []
+          },
+          "expect": [
+            "संक्षेप में",
+            "कच्ची सामग्री",
+            "स्वयं भोजन नहीं"
+          ],
+          "forbid": [
+            "तीन छोटे कदमों",
+            "बस सूत्र याद"
+          ]
+        },
+        {
+          "learner": "मुझे अभी भी समझ नहीं आया कि रोशनी खुद भोजन क्यों नहीं है। वही संबंध समझाओ।",
+          "action": {
+            "id": "science-hi-brisk-2",
+            "kind": "say",
+            "speech": "मुख्य भेद ऊर्जा और पदार्थ का है। रोशनी ऊर्जा देती है; पानी और कार्बन डाइऑक्साइड पदार्थ देते हैं। प्रकाश-संश्लेषण उस ऊर्जा को ग्लूकोज़ के रासायनिक बंधों में संचित करता है, इसलिए ग्लूकोज़ भोजन है, रोशनी नहीं।",
+            "terms": []
+          },
+          "expect": [
+            "ऊर्जा और पदार्थ",
+            "रासायनिक बंधों में संचित",
+            "ग्लूकोज़ भोजन है"
+          ],
+          "forbid": [
+            "तीन छोटे कदम",
+            "रोशनी ही भोजन"
           ]
         }
       ]

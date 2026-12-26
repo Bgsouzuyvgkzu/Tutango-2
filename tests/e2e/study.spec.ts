@@ -30,7 +30,6 @@ test("every local study screen opens without a runtime exception", async ({
     await expect(page.locator("main h1")).toBeVisible();
   }
   expect(errors).toEqual([]);
-  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     animations: "disabled",
     path: ".local/qa/home-light.png",
@@ -112,7 +111,6 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
   await expect(
     page.getByText("A response needing interpretation", { exact: true }),
   ).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     animations: "disabled",
     path: ".local/qa/journey.png",
@@ -302,7 +300,6 @@ test("mobile navigation, dark appearance, and reduced motion remain usable", asy
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
-  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     animations: "disabled",
     path: ".local/qa/mobile-dark.png",
