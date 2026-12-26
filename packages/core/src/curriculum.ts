@@ -326,13 +326,16 @@ export const curriculumPacks: readonly CurriculumPack[] = [
 
 export function getCurriculumPack(
   conceptId: ConceptId,
+  grade?: number,
 ): CurriculumPack | undefined {
-  return curriculumPacks.find((pack) => pack.conceptId === conceptId);
+  return curriculumPacks.find(
+    (pack) => pack.conceptId === conceptId && (grade === undefined || pack.grade === grade),
+  );
 }
 
 /** A safe foreground brief: private task prompts, keys, and rubrics stay server-side. */
-export function curriculumBrief(conceptId: ConceptId) {
-  const pack = getCurriculumPack(conceptId);
+export function curriculumBrief(conceptId: ConceptId, grade?: number) {
+  const pack = getCurriculumPack(conceptId, grade);
   if (!pack) return undefined;
   return {
     packId: pack.id,

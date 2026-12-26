@@ -77,8 +77,14 @@ describe("review-ready curriculum pack", () => {
     );
   });
 
+  it("does not attach a reviewed slice to a different learner grade", () => {
+    expect(curriculumBrief("linear-equations", 7)).toBeUndefined();
+    expect(curriculumBrief("linear-equations", 9)).toBeUndefined();
+    expect(curriculumBrief("linear-equations", 8)).toBeDefined();
+  });
+
   it("exposes claims and scope without private tasks, keys, or rubrics", () => {
-    const brief = curriculumBrief("linear-equations");
+    const brief = curriculumBrief("linear-equations", 8);
     expect(brief).toMatchObject({
       packId: "cbse-grade-8-linear-equations-v1",
       review: { status: "engineering-review-ready" },

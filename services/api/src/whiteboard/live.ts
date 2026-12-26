@@ -101,7 +101,7 @@ function sourceContext(target: LiveTarget) {
     verification: 'original-checked-derivation',
     sourceIds: ['tutango-math-derivations-v1'],
     text: lesson.beats.map(b => ({ board: b.lines, explanation: b.speech.en })),
-    curriculumPack: curriculumBrief(target.checkedConcept),
+    curriculumPack: curriculumBrief(target.checkedConcept, target.grade),
   };
 }
 function compactBrief(target: LiveTarget, context: LiveContext, instruction: string, sessionId: string) {
