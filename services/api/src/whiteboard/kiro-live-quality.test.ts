@@ -102,7 +102,7 @@ describe('reviewed readiness decisions',()=>{
   vi.stubGlobal('fetch',vi.fn(async(_url:unknown,init?:RequestInit)=>{
    const body=JSON.parse(String(init?.body));
    if(!body.stream){reviewed.push(JSON.parse(body.messages[1].content));return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(reviewPass)}}]}),{headers:{'content-type':'application/json'}});}
-   return response({tutorPerformance:{actions:[{id:'readiness-move',kind:'say',speech:'We can use the same equal-sharing idea for this next case.',terms:[]}],handoff:'continue',newIdeaCount:1});
+   return response({tutorPerformance:{actions:[{id:'readiness-move',kind:'say',speech:'We can use the same equal-sharing idea for this next case.',terms:[]}],handoff:'continue',newIdeaCount:1}});
   }));
   const supported=observe(createWorkspace(),[attempt('supported-success','prompt')]);
   const independent=observe(createWorkspace(),[attempt('independent-success','none')]);
