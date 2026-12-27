@@ -274,7 +274,7 @@ const streamLiveTurnInternal:LiveGenerator=async function* (config,input,signal)
  if(!terminal)throw new Error('Kiro could not finish this explanation. Please try again.');
  const original=draft.filter(event=>event.event==='action').map(event=>event.data.action as ShortAction);
  const limits=(terminal.data.meta as any)?.limits??COHERENT_LIMITS;
- const source=sourceContext(input.target);
+ const source=sourceContext(input.target,input.learnerContext.profile.language);
  const brief=buildLiveBrief(input.target,input.learnerContext,input.instruction,input.grantId);
  const exampleContext=brief.exampleContext,deliveryPreferences={preferredPace:brief.preferredPace,preferredStepSize:brief.preferredStepSize},teachingDecision={action:brief.teaching.action,representation:brief.teaching.representation};
  const reviewInput={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,exampleContext,deliveryPreferences,teachingDecision,
