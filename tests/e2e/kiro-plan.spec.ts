@@ -27,7 +27,7 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
  await enterSessionPreview(page);
  await page.getByLabel('Your passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await page.getByLabel('Confirm passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await page.getByRole('button',{name:'Create encrypted vault'}).click();const recovery=await page.locator('.recovery-key').innerText();await page.getByRole('button',{name:'I’ve saved my recovery key'}).click();
  const current=await openBoard(page);await bridge(page,'PUT',{revision:current.revision,state:{...(current.state??{version:1,scene:[],height:840}),lessonPlan:plan}});
- await page.reload();await page.getByRole('button',{name:'Unlock my workspace'}).click();await page.getByLabel('Your passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await submitUnlock(page);const restored=await openBoard(page);expect(restored.state.lessonPlan).toEqual(plan);
+ await page.goto('/');await page.getByRole('button',{name:'Unlock my workspace'}).click();await page.getByLabel('Your passphrase',{exact:true}).fill('synthetic plan persistence passphrase');await submitUnlock(page);const restored=await openBoard(page);expect(restored.state.lessonPlan).toEqual(plan);
  // Exit and backup-download interactions are covered in study.spec.ts. This regression serializes the encrypted vault fixture directly.
  const encryptedBackup=await encryptedVault(page);
  expect(encryptedBackup).toContain('AES-GCM');expect(encryptedBackup).not.toContain(plan.roadmapLine);const backup=testInfo.outputPath('synthetic-plan-backup.tutango');await writeFile(backup,encryptedBackup,'utf8');
@@ -40,5 +40,5 @@ test('lesson plan survives encrypted reload and backup restore, and is removed b
   await enterSessionPreview(recovered);await recovered.locator('input[type=file]').setInputFiles(backup);await recovered.getByRole('button',{name:'Use a recovery key instead'}).click();await recovered.getByLabel('Recovery key',{exact:true}).fill(recovery);await submitUnlock(recovered);const recoveredState=await openBoard(recovered);expect(recoveredState.state.lessonPlan).toEqual(plan);
  } finally {await otherContext.close().catch(()=>{});}
  await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);const vault=await storage.readVault();await storage.deleteVault(vault?.payload.ciphertext??null);});
- expect(await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);return storage.readVault();})).toBeNull();await page.reload();const resetState=await openBoard(page);expect(resetState.state?.lessonPlan).toBeUndefined();
+ expect(await page.evaluate(async()=>{const storage=await import('/src/lib/storage.ts' as string);return storage.readVault();})).toBeNull();await page.goto('/');const resetState=await openBoard(page);expect(resetState.state?.lessonPlan).toBeUndefined();
 });
