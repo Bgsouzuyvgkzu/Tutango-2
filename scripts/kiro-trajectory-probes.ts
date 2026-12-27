@@ -48,10 +48,18 @@ try{
     expectedContent:(turn.expect??[]).every((value:string)=>speech.includes(value)),
     forbiddenContent:(turn.forbid??[]).every((value:string)=>!speech.toLowerCase().includes(value.toLowerCase())),
     sourceFidelity:turn.sourceExcerpt===undefined||sourceExcerpt===turn.sourceExcerpt,
-    profileContext:scenario.profile===undefined||Object.entries(scenario.profile.expectBrief??{}).every(([key,value])=>draftInput?.teachingBrief?.[key]===value&&reviewInput?.deliveryPreferences?.[key]===value),
+    profileContext:scenario.profile===undefined||(
+     Object.entries(scenario.profile.expectBrief??{}).every(([key,value])=>draftInput?.teachingBrief?.[key]===value&&reviewInput?.deliveryPreferences?.[key]===value)
+     &&(['interests','avoidances'] as const).every(kind=>{
+       const expected=scenario.profile.expectExampleContext?.[kind];if(expected===undefined)return true;
+       const drafting=(draftInput?.teachingBrief?.exampleContext?.[kind]??[]).map((item:any)=>item.value);
+       const review=(reviewInput?.exampleContext?.[kind]??[]).map((item:any)=>item.value);
+       return JSON.stringify(drafting)===JSON.stringify(expected)&&JSON.stringify(review)===JSON.stringify(expected);
+     })
+    ),
    };
    const pass=!error&&Object.values(checks).every(Boolean);
-   results.push({scenario:scenario.id,comparisonGroup:scenario.comparisonGroup??null,learnerProfile:scenario.profile?.label??null,turn:turnIndex+1,subject:scenario.subject,language:scenario.language,synthetic:true,authoredProviderReplay:true,realLearners:false,pass,error:error??null,checks,adaptation:{drafting:draftInput?.teachingBrief?{preferredPace:draftInput.teachingBrief.preferredPace,preferredStepSize:draftInput.teachingBrief.preferredStepSize}:null,review:reviewInput?.deliveryPreferences??null},delivered:{speech,sourceExcerpt:sourceExcerpt??null},requests:requests.length});
+   results.push({scenario:scenario.id,comparisonGroup:scenario.comparisonGroup??null,learnerProfile:scenario.profile?.label??null,turn:turnIndex+1,subject:scenario.subject,language:scenario.language,synthetic:true,authoredProviderReplay:true,realLearners:false,pass,error:error??null,checks,adaptation:{drafting:draftInput?.teachingBrief?{preferredPace:draftInput.teachingBrief.preferredPace,preferredStepSize:draftInput.teachingBrief.preferredStepSize,exampleContext:draftInput.teachingBrief.exampleContext}:null,review:reviewInput?{...reviewInput.deliveryPreferences,exampleContext:reviewInput.exampleContext}:null},delivered:{speech,sourceExcerpt:sourceExcerpt??null},requests:requests.length});
    if(actions.length)conversation.push({speaker:'student',text:turn.learner,at:new Date(0).toISOString()},...actions.map((action:any)=>({speaker:'tutor',text:action.speech,at:new Date(0).toISOString()})));
   }
  }
