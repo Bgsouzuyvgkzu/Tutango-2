@@ -94,13 +94,13 @@ export function repairedActionFromText(text:string):unknown {
  }
  return document?.action??document;
 }
-function sourceContext(target: LiveTarget) {
+function sourceContext(target: LiveTarget, language: LiveContext['profile']['language']) {
   if (!target.checkedConcept) return { verification: 'general-model-draft', sourceIds: [], text: [] };
   const lesson = getLesson(target.checkedConcept);
   return {
     verification: 'original-checked-derivation',
     sourceIds: ['tutango-math-derivations-v1'],
-    text: lesson.beats.map(b => ({ board: b.lines, explanation: b.speech.en })),
+    text: lesson.beats.map(b => ({ board: b.lines, explanation: b.speech[language] })),
     curriculumPack: curriculumBrief(target.checkedConcept, target.grade),
   };
 }
@@ -119,7 +119,7 @@ export const streamDraftTurn: LiveGenerator = async function* (config, input, si
   const start = performance.now(), knownTerms = [...(input.lessonContext?.knownTerms ?? [])];
   const brief = compactBrief(input.target, input.learnerContext, input.instruction, input.grantId);
   if(!flags.presentation)delete (brief as any).presentation;
-  const sources = sourceContext(input.target);
+  const sources = sourceContext(input.target, input.learnerContext.profile.language);
   const state=config.turnState??newKiroTurnState();
   const stateEnabled=!minimal&&(flags.allowContinue||flags.responseAdaptation||flags.lessonPlan||flags.presentation);
   const counters=stateEnabled?beginKiroTurn(state,{...input,lessonPlan:flags.lessonPlan?input.lessonPlan:undefined},brief.teaching.checkIn,flags.allowContinue):{allowContinue:false,idkCountOnTask:0,asksInLastFive:0};
@@ -274,7 +274,7 @@ const streamLiveTurnInternal:LiveGenerator=async function* (config,input,signal)
  if(!terminal)throw new Error('Kiro could not finish this explanation. Please try again.');
  const original=draft.filter(event=>event.event==='action').map(event=>event.data.action as ShortAction);
  const limits=(terminal.data.meta as any)?.limits??COHERENT_LIMITS;
- const source=sourceContext(input.target);
+ const source=sourceContext(input.target,input.learnerContext.profile.language);
  const brief=buildLiveBrief(input.target,input.learnerContext,input.instruction,input.grantId);
  const exampleContext=brief.exampleContext,deliveryPreferences={preferredPace:brief.preferredPace,preferredStepSize:brief.preferredStepSize},teachingDecision={action:brief.teaching.action,representation:brief.teaching.representation};
  const reviewInput={studentRequest:input.instruction,target:input.target,language:input.learnerContext.profile.language,exampleContext,deliveryPreferences,teachingDecision,

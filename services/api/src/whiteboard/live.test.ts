@@ -65,6 +65,18 @@ describe('actual provider stream boundaries',()=>{
     expect(body.messages[1].content).not.toContain('3x + 5 = 20');
     expect(body.messages[1].content).not.toContain('subtracting 7 from 19 gives 12');
   });
+  it('uses the learner teaching language for checked source explanations',async()=>{
+    const checkedTarget=lessonTarget('linear-equations',8);
+    const workspace=createWorkspace();workspace.profile.language='hi';
+    const checkedInput={...base,target:checkedTarget,learnerContext:selectedLiveContext(workspace,checkedTarget)};
+    const mock=vi.fn<typeof fetch>(async()=>response([say,ask]));vi.stubGlobal('fetch',mock);
+    await collect(checkedInput);
+    const body=JSON.parse(mock.mock.calls[0][1]!.body as string);
+    const request=JSON.parse(body.messages[1].content);
+    expect(request.language).toBe('hi');
+    expect(request.curriculum.text[0].explanation).toContain('समीकरण');
+    expect(request.curriculum.text[0].explanation).not.toContain('An equation is like');
+  });
   it('counts charge and a component name as jargon too, rather than hiding them inside a current definition',()=>{
     const overloaded={...say,speech:'Charge passes through a resistor each second. We call that current.',terms:[{term:'current',meaning:'Charge passes through a resistor each second',definedBy:'We call that current'}]};
     const inspected=inspectTeachingPerformance([overloaded],{followup:true,questionBudget:1,shortTurn:true,knownTerms:[]});

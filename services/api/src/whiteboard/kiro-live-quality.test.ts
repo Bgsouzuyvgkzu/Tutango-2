@@ -1,6 +1,6 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {buildLiveBrief,createWorkspace,observe,observeLiveSignal,selectedLiveContext,topicTarget,cleanActionSpeech,type Observation} from '@tutango/core';
+import {buildLiveBrief,createWorkspace,lessonTarget,observe,observeLiveSignal,selectedLiveContext,topicTarget,cleanActionSpeech,type Observation} from '@tutango/core';
 import {requestVocabulary} from './kiro-vocabulary';
 import {validateStreamAction} from './whiteboard-action';
 import {repairedActionFromText,streamLiveTurn,type LiveRequest} from './live';
@@ -14,6 +14,27 @@ const gateway={qualityReview:false,baseUrl:'http://127.0.0.1:20128/v1',apiKey:'s
 const response=(document:unknown)=>new Response('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify(document)}}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
 async function collect(input:LiveRequest=request){const events=[];for await(const event of streamLiveTurn({...gateway,turnState:newKiroTurnState()},input,new AbortController().signal))events.push(event);return events;}
 afterEach(()=>vi.unstubAllGlobals());
+
+describe('language-aligned checked sources',()=>{
+ it.each([undefined,'pipeline'] as const)('uses Hindi sources in drafting and %s semantic review',async reviewMode=>{
+  const drafted:string[][]=[],reviewed:string[][]=[];
+  const reviewPass={status:'pass',checks:[{claim:'Applying the same valid operation preserves equality.',check:'The checked Hindi source supports the current explanation.'}]};
+  vi.stubGlobal('fetch',vi.fn(async(_url:unknown,init?:RequestInit)=>{
+   const body=JSON.parse(String(init?.body)),context=JSON.parse(body.messages[1].content);
+   if(!body.stream){reviewed.push(context.sources.map((source:{explanation:string})=>source.explanation));return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(reviewPass)}}]}),{headers:{'content-type':'application/json'}});}
+   drafted.push(context.curriculum.text.map((source:{explanation:string})=>source.explanation));
+   return response({tutorPerformance:{actions:[{id:'hindi-source',kind:'say',speech:'समीकरण के दोनों पक्षों पर एक ही मान घटाने से बराबरी बनी रहती है।',terms:[]}],handoff:'continue',newIdeaCount:1}});
+  }));
+  const workspace=createWorkspace();workspace.profile.grade=8;workspace.profile.language='hi';
+  const checkedTarget=lessonTarget('linear-equations',8);
+  const input={...request,target:checkedTarget,instruction:'समीकरण में यह कदम क्यों सही है?',learnerContext:selectedLiveContext(workspace,checkedTarget)};
+  for await(const _event of streamLiveTurn({...gateway,qualityReview:true,reviewModel:'authored-reviewer',turnState:newKiroTurnState(),...(reviewMode?{reviewMode}:{})},input,new AbortController().signal)){}
+  expect(drafted).toHaveLength(1);expect(reviewed.length).toBeGreaterThan(0);
+  expect(drafted[0].every(explanation=>/[\u0900-\u097f]/u.test(explanation))).toBe(true);
+  expect(drafted[0]).not.toContain('An equation is like a balanced scale: both sides hold the same value.');
+  for(const sources of reviewed)expect(sources).toEqual(drafted[0]);
+ });
+});
 
 describe('durable example preferences',()=>{
  const at=new Date('2026-12-23T12:00:00.000Z');

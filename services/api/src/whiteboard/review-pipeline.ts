@@ -52,7 +52,7 @@ export async function* streamReviewedPipeline(config:LiveGateway,input:LiveReque
  let terminal:LiveEvent|undefined,draftMs=0,reviewWorkMs=0,reviewCalls=0,reviewedClaims=0,firstActionMs:number|undefined,revised=false,wholeSequenceChecked=false;
  const approved:ShortAction[]=[],limits=COHERENT_LIMITS;
  const known=[...(input.lessonContext?.knownTerms??[]),...(pending.familiarTerms??[]),...requestVocabulary(input.instruction)];
- const sources=input.target.checkedConcept?getLesson(input.target.checkedConcept).beats.map(beat=>({board:beat.lines,explanation:beat.speech.en})):[];
+ const sources=input.target.checkedConcept?getLesson(input.target.checkedConcept).beats.map(beat=>({board:beat.lines,explanation:beat.speech[input.learnerContext.profile.language]})):[];
  const brief=buildLiveBrief(input.target,input.learnerContext,input.instruction,input.grantId);
  const exampleContext=brief.exampleContext,deliveryPreferences={preferredPace:brief.preferredPace,preferredStepSize:brief.preferredStepSize},teachingDecision={action:brief.teaching.action,representation:brief.teaching.representation};
  const producer=(async()=>{try{for await(const event of streamDraftTurn({...config,turnState:pending},input,controller.signal)){if(event.event==='yield')terminal=event;await queue.push(event);}draftMs=performance.now()-started;queue.close();}catch(error){queue.close(error);}})();
