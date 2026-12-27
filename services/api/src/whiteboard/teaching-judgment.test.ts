@@ -71,4 +71,29 @@ describe('one teaching-choice contract across model stages',()=>{
   expect(reviewed.actualLearnerContext).toEqual(input.learnerContext);
   expect(calls[0].messages[0].content).not.toMatch(/one light touch every five turns|older student sitting|Prefer 2-4/);
  });
+ it('carries learner-view continuity outcomes through drafting and semantic review without prescribing a script',async()=>{
+  const calls:any[]=[],prior=[{speaker:'tutor',text:'A nonzero factor can be undone by multiplying by its inverse.',delivered:true}],input={...request('The division step lost me. Go slowly and connect it to what you just explained.'),lessonContext:{knownTerms:[],conversation:prior,learnerTurnId:crypto.randomUUID()}};
+  const tailored={...action,speech:'The key is why division is allowed here: a nonzero real factor has an inverse, so multiplying both sides by that inverse leaves the other factor equal to zero.'};
+  let reviewed=false;
+  vi.stubGlobal('fetch',vi.fn(async(_url,init)=>{const body=JSON.parse(init.body);calls.push(body);
+   if(body.stream)return draft([{...action,speech:'Great question! Just divide by the first factor.'}]);
+   if(!reviewed){reviewed=true;return response({status:'revise',edits:[{id:action.id,speech:tailored.speech}],handoff:'continue',checks:pass.checks});}
+   return response(pass);
+  }));
+  const events=await collect(input);assertShared(calls);
+  expect(calls).toHaveLength(2);
+  for(const call of calls){const system=call.messages[0].content as string;
+   expect(system).toContain('exact difficulty or request');
+   expect(system).toContain('what they just tried, heard or understood');
+   expect(system).toContain('pace, detail and language register naturally');
+   expect(system).toContain('specific and useful to this moment');
+   expect(system).toContain('not required phrases, a response sequence or a style checklist');
+  }
+  const generatedContext=JSON.parse(calls[0].messages[1].content),reviewedContext=JSON.parse(calls[1].messages[1].content);
+  expect(generatedContext.actuallyDeliveredContext.conversation).toEqual(prior);
+  expect(reviewedContext.studentRequest).toBe(input.instruction);
+  expect(reviewedContext.actuallyDelivered).toEqual(prior);
+  expect(events.filter(event=>event.event==='action').map(event=>(event.data.action as any).speech)).toEqual([tailored.speech]);
+ });
+
 });
