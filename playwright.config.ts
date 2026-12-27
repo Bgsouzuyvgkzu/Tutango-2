@@ -15,5 +15,13 @@ export default defineConfig({
       LOCAL_TUTOR_PREVIEW: 'true',
     },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', grepInvert: /@serial-vault/, use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium-vault',
+      grep: /@serial-vault/,
+      dependencies: ['chromium'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
 });
