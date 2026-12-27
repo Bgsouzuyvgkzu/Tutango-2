@@ -96,4 +96,21 @@ describe('one teaching-choice contract across model stages',()=>{
   expect(events.filter(event=>event.event==='action').map(event=>(event.data.action as any).speech)).toEqual([tailored.speech]);
  });
 
+ it.each(['segment','pipeline'] as const)('requires a new connection after repeated confusion through %s review',async reviewMode=>{
+  const prior=[{speaker:'tutor',text:'Because the first factor is nonzero, divide both sides by it.',delivered:true}],state=newKiroTurnState();
+  state.task=target.id+':topic';state.idkCountOnTask=1;
+  const input={...request("I still don't understand. Show me a different connection."),lessonContext:{knownTerms:[],conversation:prior,learnerTurnId:crypto.randomUUID()}};
+  const changed={...action,speech:'Use the reciprocal as an undo operation: multiplying both sides by the inverse of the nonzero factor turns that factor into 1, leaving the other factor equal to zero.'};
+  const reviewContexts:any[]=[];
+  vi.stubGlobal('fetch',vi.fn(async(_url,init)=>{const body=JSON.parse(init.body);
+   if(body.stream)return draft([{...action,speech:'Since the first factor is nonzero, divide by it, so the other factor is zero.'}]);
+   reviewContexts.push(JSON.parse(body.messages[1].content));
+   return response(reviewContexts.length===1?{status:'revise',edits:[{id:action.id,speech:changed.speech}],handoff:'continue',checks:pass.checks}:pass);
+  }));
+  const events=await collect(input,{reviewMode,turnState:state});
+  expect(reviewContexts.length).toBeGreaterThanOrEqual(1);
+  for(const context of reviewContexts){expect(context.repeatedConfusion).toBe(2);expect(context.actuallyDelivered).toEqual(prior);}
+  expect(events.filter(event=>event.event==='action').map(event=>(event.data.action as any).speech)).toEqual([changed.speech]);
+ });
+
 });
