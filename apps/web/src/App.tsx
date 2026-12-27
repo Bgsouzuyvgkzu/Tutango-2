@@ -148,7 +148,10 @@ function AppShell() {
       .includes(query.toLowerCase()),
   );
   return (
-    <div className={`app-shell ${page === "studio" ? "studio-shell" : ""}`}>
+    <div
+      className={`app-shell ${page === "studio" ? "studio-shell" : ""}`}
+      data-vault-status={store.vaultStatus}
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
