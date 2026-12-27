@@ -33,22 +33,25 @@ try{
    try{for await(const event of streamLiveTurn({baseUrl:'http://127.0.0.1:20128/v1',apiKey:'synthetic-trajectory',model:'authored-replay',turnState:state,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,contextScope:'current'}},input,new AbortController().signal))events.push(event);}
    catch(value){error=value instanceof Error?value.message:String(value);}
    const actions=events.filter(event=>event.event==='action').map(event=>event.data.action),speech=actions.map((action:any)=>action.speech).join(' ');
+   const draftCall=requests.find(request=>{const system=String(request.messages?.[0]?.content??'');return !system.startsWith('Review a proposed tutor segment')&&!system.startsWith('Repair one action.');});
+   const draftInput=draftCall?JSON.parse(String(draftCall.messages[1].content)):null;
    const reviewCall=requests.find(request=>String(request.messages?.[0]?.content??'').startsWith('Review a proposed tutor segment'));
    const reviewInput=reviewCall?JSON.parse(String(reviewCall.messages[1].content)):null;
    const sourceExcerpt=actions.flatMap((action:any)=>action.board?.blocks??[]).find((block:any)=>block.role==='source_excerpt')?.text;
    const checks={
     deliveredOneAction:actions.length===1,
-    reviewed:requests.length===2&&Boolean(reviewInput),
-    currentRequest:reviewInput?.studentRequest===turn.learner,
-    priorTurnVisible:turnIndex===0||conversation.every(entry=>JSON.stringify(reviewInput?.actuallyDelivered??[]).includes(entry.text)),
+    reviewed:requests.length===2&&Boolean(draftInput)&&Boolean(reviewInput),
+    currentRequest:draftInput?.studentRequest===turn.learner&&reviewInput?.studentRequest===turn.learner,
+    priorTurnVisible:turnIndex===0||conversation.every(entry=>JSON.stringify(draftInput?.actuallyDeliveredContext?.conversation??[]).includes(entry.text)&&JSON.stringify(reviewInput?.actuallyDelivered??[]).includes(entry.text)),
+    languageContext:draftInput?.language===scenario.language&&reviewInput?.language===scenario.language,
     continued:events.at(-1)?.data?.handoff==='continue',
     expectedContent:(turn.expect??[]).every((value:string)=>speech.includes(value)),
     forbiddenContent:(turn.forbid??[]).every((value:string)=>!speech.toLowerCase().includes(value.toLowerCase())),
     sourceFidelity:turn.sourceExcerpt===undefined||sourceExcerpt===turn.sourceExcerpt,
-    profileContext:scenario.profile===undefined||Object.entries(scenario.profile.expectBrief??{}).every(([key,value])=>reviewInput?.deliveryPreferences?.[key]===value),
+    profileContext:scenario.profile===undefined||Object.entries(scenario.profile.expectBrief??{}).every(([key,value])=>draftInput?.teachingBrief?.[key]===value&&reviewInput?.deliveryPreferences?.[key]===value),
    };
    const pass=!error&&Object.values(checks).every(Boolean);
-   results.push({scenario:scenario.id,comparisonGroup:scenario.comparisonGroup??null,learnerProfile:scenario.profile?.label??null,turn:turnIndex+1,subject:scenario.subject,language:scenario.language,synthetic:true,authoredProviderReplay:true,realLearners:false,pass,error:error??null,checks,adaptation:reviewInput?.deliveryPreferences??null,delivered:{speech,sourceExcerpt:sourceExcerpt??null},requests:requests.length});
+   results.push({scenario:scenario.id,comparisonGroup:scenario.comparisonGroup??null,learnerProfile:scenario.profile?.label??null,turn:turnIndex+1,subject:scenario.subject,language:scenario.language,synthetic:true,authoredProviderReplay:true,realLearners:false,pass,error:error??null,checks,adaptation:{drafting:draftInput?.teachingBrief?{preferredPace:draftInput.teachingBrief.preferredPace,preferredStepSize:draftInput.teachingBrief.preferredStepSize}:null,review:reviewInput?.deliveryPreferences??null},delivered:{speech,sourceExcerpt:sourceExcerpt??null},requests:requests.length});
    if(actions.length)conversation.push({speaker:'student',text:turn.learner,at:new Date(0).toISOString()},...actions.map((action:any)=>({speaker:'tutor',text:action.speech,at:new Date(0).toISOString()})));
   }
  }
@@ -60,13 +63,13 @@ const comparisons=comparisonGroups.map(group=>{
  const turnCount=Math.max(...scenarios.map((scenario:any)=>scenario.turns.length));
  const sameRequests=Array.from({length:turnCount},(_,turn)=>new Set(scenarios.map((scenario:any)=>scenario.turns[turn]?.learner)).size===1).every(Boolean);
  const distinctDelivery=Array.from({length:turnCount},(_,turn)=>new Set(rows.filter(row=>row.turn===turn+1).map(row=>row.delivered.speech)).size===scenarios.length).every(Boolean);
- const profileContext=rows.every(row=>row.checks.profileContext);
- return{group,profiles:scenarios.map((scenario:any)=>scenario.profile?.label),turns:turnCount,sameRequests,distinctDelivery,profileContext,pass:scenarios.length>1&&sameRequests&&distinctDelivery&&profileContext};
+ const providerContext=rows.every(row=>row.checks.currentRequest&&row.checks.priorTurnVisible&&row.checks.languageContext&&row.checks.profileContext);
+ return{group,profiles:scenarios.map((scenario:any)=>scenario.profile?.label),turns:turnCount,sameRequests,distinctDelivery,providerContext,pass:scenarios.length>1&&sameRequests&&distinctDelivery&&providerContext};
 });
 const coverage={scenarios:suite.scenarios.length,turns:results.length,subjects:[...new Set(suite.scenarios.map((scenario:any)=>scenario.subject))].sort(),languages:[...new Set(suite.scenarios.map((scenario:any)=>scenario.language))].sort(),learnerProfiles:suite.scenarios.filter((scenario:any)=>scenario.profile).length,comparisonGroups:comparisons.length};
 const record={synthetic:true,authoredProviderReplay:true,realLearners:false,humanSemanticReview:'not-performed',learningOutcomes:'not-measured',fixture:{path:fixturePath,sha256:createHash('sha256').update(fixtureText).digest('hex'),version:suite.version},coverage,comparisons,results};
 await writeFile(out+'/results.json',JSON.stringify(record,null,2),{flag:'wx'});
-await writeFile(out+'/summary.md','# Authored trajectory replay\n\nSynthetic software evidence only. No live provider, human semantic review, audio review, or learner outcome was measured.\n\n| Scenario | Profile | Turn | Subject | Language | Pass |\n|---|---|---:|---|---|---|\n'+results.map(row=>`| ${row.scenario} | ${row.learnerProfile??'—'} | ${row.turn} | ${row.subject} | ${row.language} | ${row.pass} |`).join('\n')+'\n\n| Controlled comparison | Same requests | Distinct delivery | Context reached review | Pass |\n|---|---|---|---|---|\n'+comparisons.map(row=>`| ${row.group} | ${row.sameRequests} | ${row.distinctDelivery} | ${row.profileContext} | ${row.pass} |`).join('\n')+'\n',{flag:'wx'});
+await writeFile(out+'/summary.md','# Authored trajectory replay\n\nSynthetic software evidence only. No live provider, human semantic review, audio review, or learner outcome was measured.\n\n| Scenario | Profile | Turn | Subject | Language | Pass |\n|---|---|---:|---|---|---|\n'+results.map(row=>`| ${row.scenario} | ${row.learnerProfile??'—'} | ${row.turn} | ${row.subject} | ${row.language} | ${row.pass} |`).join('\n')+'\n\n| Controlled comparison | Same requests | Distinct delivery | Context reached tutor + review | Pass |\n|---|---|---|---|---|\n'+comparisons.map(row=>`| ${row.group} | ${row.sameRequests} | ${row.distinctDelivery} | ${row.providerContext} | ${row.pass} |`).join('\n')+'\n',{flag:'wx'});
 const failedDetails=results.filter(row=>!row.pass).map(row=>({scenario:row.scenario,turn:row.turn,error:row.error,checks:row.checks,requests:row.requests,adaptation:row.adaptation,deliveredSpeech:row.delivered.speech}));
 console.info(JSON.stringify({...coverage,passed:results.filter(row=>row.pass).length,comparisonsPassed:comparisons.filter(row=>row.pass).length,failed:[...results.filter(row=>!row.pass).map(row=>row.scenario+'-t'+row.turn),...comparisons.filter(row=>!row.pass).map(row=>'comparison:'+row.group)],failedDetails}));
 if(results.some(row=>!row.pass)||comparisons.some(row=>!row.pass))process.exitCode=1;

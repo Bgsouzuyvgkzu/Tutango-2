@@ -33,12 +33,12 @@ test("every local study screen opens without a runtime exception", async ({
     await nav(page, label);
     await expect(page.locator("main h1")).toBeVisible();
   }
-  expect(errors).toEqual([]);
   await page.screenshot({
     animations: "disabled",
     path: ".local/qa/home-light.png",
     fullPage: true,
   });
+  expect(errors).toEqual([]);
 });
 
 test("the live whiteboard keeps pen work, resizes, and exits to the host", async ({
