@@ -13,7 +13,16 @@ export default defineConfig({
       OMNIROUTE_API_KEY: 'playwright-local-only',
       OMNIROUTE_TUTOR_MODEL: 'playwright-authored-stream',
       LOCAL_TUTOR_PREVIEW: 'true',
+      TUTANGO_E2E: 'true',
     },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', grepInvert: /@serial-vault/, use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium-vault',
+      grep: /@serial-vault/,
+      dependencies: ['chromium'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
 });
