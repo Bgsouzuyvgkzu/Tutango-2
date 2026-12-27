@@ -7,7 +7,7 @@ function board(containerHeight=480) {
   const canvas={width:1200,height:840,style:{} as Record<string,string>,addEventListener:vi.fn()};
   const wrap={clientWidth:1200,clientHeight:containerHeight,scrollLeft:0,scrollTop:0,addEventListener:vi.fn(),getBoundingClientRect:()=>({left:0,top:0}),
     scrollTo:vi.fn(({left,top}:{left:number;top:number})=>{wrap.scrollLeft=left;wrap.scrollTop=top;})};
-  const window:{innerHeight:number;TutangoBoardViewport?:{create:(...args:unknown[])=>{fit:()=>void;follow:(box:{x:number;y:number;w:number;h:number})=>void;setZoom:(zoom:number)=>void;zoom:number}}}={innerHeight:650};
+  const window:{innerHeight:number;TutangoBoardViewport?:{create:(...args:unknown[])=>{fit:()=>void;follow:(box:{x:number;y:number;w:number;h:number})=>void;resize:()=>void;setZoom:(zoom:number)=>void;zoom:number}}}={innerHeight:650};
   runInNewContext(source,{window,Date,setTimeout,clearTimeout,matchMedia:()=>({matches:true})});
   const view=window.TutangoBoardViewport!.create(canvas,wrap,{getMode:()=> 'pen'});
   return {view,wrap,canvas};
@@ -36,6 +36,15 @@ describe('the actual portable board viewport',()=>{
     expect(wrap.scrollTo).toHaveBeenCalledOnce();
     view.follow({x:74,y:1020,w:330,h:11});
     expect(wrap.scrollTop).toBe(664);expect(wrap.scrollTo).toHaveBeenCalledOnce();
+  });
+  it('synchronizes an immediate mobile resize before teaching layout is measured',()=>{
+    const {view,wrap,canvas}=board();
+    expect(canvas.style.width).toBe('1200px');
+    wrap.clientWidth=390;
+    view.resize();
+    expect(canvas.style.width).toBe('840px');
+    const physicalTeachingWidth=canvas.width*(wrap.clientWidth/840)*.8*(840/canvas.width);
+    expect(physicalTeachingWidth/wrap.clientWidth).toBeCloseTo(.8,5);
   });
   it('does not grow a restored canvas from a transient oversized parent layout',()=>{
     const {canvas}=board(16000);
