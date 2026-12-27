@@ -13,9 +13,10 @@ test.beforeEach(async ({ page }) => {
 test("every local study screen opens without a runtime exception", async ({
   page,
 }) => {
-  // Nine routed screens plus a full-page capture can exceed the global bound under parallel CI contention.
-  // Keep every navigation, heading, runtime-error and screenshot assertion; bound only this long journey.
-  test.setTimeout(60000);
+  // Nine routed screens plus a full-page capture can exceed the default/global bound under parallel CI contention.
+  // Keep every navigation, heading, runtime-error and screenshot assertion at its existing bound;
+  // this 90 s cap applies only to the aggregate journey.
+  test.setTimeout(90000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   for (const label of [
