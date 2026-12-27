@@ -1397,6 +1397,10 @@ kbd {
   function endTutorFocus(action){if(tutorFocus?.actionId===action.id){tutorFocus=null;render();}}
   function materializePlan(rawPlan,{actionId=''}={}) {
     const plan=normalizePlan(rawPlan);
+    // ResizeObserver runs asynchronously. Synchronize the viewport before measuring
+    // a new teaching frame so an immediate phone/tablet rotation cannot size new
+    // ink against the previous desktop canvas width.
+    boardView?.resize();
     reservations=[];
     const groups=[];
     // Pack available rows across the teaching area before extending downward.
