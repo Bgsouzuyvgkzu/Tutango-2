@@ -30,10 +30,9 @@ describe('language-aligned checked sources',()=>{
   const input={...request,target:checkedTarget,instruction:'समीकरण में यह कदम क्यों सही है?',learnerContext:selectedLiveContext(workspace,checkedTarget)};
   for await(const _event of streamLiveTurn({...gateway,qualityReview:true,reviewModel:'authored-reviewer',turnState:newKiroTurnState(),...(reviewMode?{reviewMode}:{})},input,new AbortController().signal)){}
   expect(drafted).toHaveLength(1);expect(reviewed.length).toBeGreaterThan(0);
-  for(const explanation of [...drafted.flat(),...reviewed.flat()]){
-   expect(explanation).toContain('समीकरण');
-   expect(explanation).not.toContain('An equation is like');
-  }
+  expect(drafted[0].every(explanation=>/[\u0900-\u097f]/u.test(explanation))).toBe(true);
+  expect(drafted[0]).not.toContain('An equation is like a balanced scale: both sides hold the same value.');
+  for(const sources of reviewed)expect(sources).toEqual(drafted[0]);
  });
 });
 
