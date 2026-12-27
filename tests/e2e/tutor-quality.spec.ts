@@ -24,22 +24,11 @@ test('one automatic continuation follows the unfinished lesson plan through the 
  const board=page.frameLocator('iframe');
  await expect(board.locator('#board')).toBeVisible();
  await expect(board.locator('#saveStatus')).toHaveText(/Board saved|Ready/);
- const requestsBeforeExplanation=requests.length;
- await expect.poll(async()=>{
-  if(requests.length>requestsBeforeExplanation)return true;
-  const frame=page.frames().find(candidate=>candidate.url().includes('/whiteboard-v17/'));
-  if(!frame)return false;
-  try{
-   await frame.evaluate(async()=>{
-    (document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;
-    await (window as any).AIWhiteboard.explain('Explain fractions without a quiz.');
-   });
-   return true;
-  }catch(error){
-   if(/Execution context was destroyed|Cannot find context|Frame was detached/i.test(String(error)))return requests.length>requestsBeforeExplanation;
-   throw error;
-  }
- },{timeout:15000,message:'whiteboard explanation starts after renderer navigation settles'}).toBe(true);
+ const frame=page.frames().find(candidate=>candidate.url().includes('/whiteboard-v17/'))!;
+ await frame.evaluate(async()=>{
+  (document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;
+  await (window as any).AIWhiteboard.explain('Explain fractions without a quiz.');
+ });
  await expect.poll(()=>requests.length,{timeout:10000}).toBe(2);
  await expect(board.locator('#saveStatus')).toHaveText('Board saved');
  expect(requests[1].instruction).toContain('Why it works: Compare the pieces');

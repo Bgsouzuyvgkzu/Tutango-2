@@ -13,6 +13,7 @@ export default defineConfig({
       OMNIROUTE_API_KEY: 'playwright-local-only',
       OMNIROUTE_TUTOR_MODEL: 'playwright-authored-stream',
       LOCAL_TUTOR_PREVIEW: 'true',
+      TUTANGO_E2E: 'true',
     },
   },
   projects: [
