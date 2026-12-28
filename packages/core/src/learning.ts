@@ -62,6 +62,52 @@ export function reviewCard(
     lastReviewedAt: now.toISOString(),
   };
 }
+export function upsertPracticeMistakeCards(
+  cards: Flashcard[],
+  mistakes: PracticeQuestion[],
+  now = new Date(),
+): Flashcard[] {
+  const dueAt = now.toISOString();
+  const mistakeIds = new Set(
+    mistakes.map((question) => `practice-mistake:${question.id}`),
+  );
+  const questions = new Map(
+    mistakes.map((question) => [
+      `practice-mistake:${question.id}`,
+      question,
+    ]),
+  );
+  const refreshed = cards.map((card) => {
+    if (!mistakeIds.has(card.id)) return card;
+    const question = questions.get(card.id)!;
+    mistakeIds.delete(card.id);
+    return {
+      ...card,
+      conceptId: question.conceptId,
+      front: question.prompt,
+      back: question.explanation,
+      dueAt,
+      intervalDays: 0,
+      repetitions: 0,
+    };
+  });
+  return [
+    ...refreshed,
+    ...[...mistakeIds].map((cardId) => {
+      const question = questions.get(cardId)!;
+      return {
+        id: cardId,
+        conceptId: question.conceptId,
+        front: question.prompt,
+        back: question.explanation,
+        dueAt,
+        intervalDays: 0,
+        repetitions: 0,
+        lapses: 0,
+      };
+    }),
+  ];
+}
 export function cardsForLesson(
   conceptId: ConceptId,
   now = new Date(),

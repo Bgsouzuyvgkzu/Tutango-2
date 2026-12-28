@@ -7,6 +7,7 @@ import {
   generateQuestions,
   parseNumber,
   reviewCard,
+  upsertPracticeMistakeCards,
 } from "./learning";
 import { lessons } from "./content";
 import { parseWorkspace } from "./validation";
@@ -89,6 +90,45 @@ describe("a manageable day and honest revision", () => {
       },
     ];
     expect(buildDailyPlan(w, "2026-10-01")).toEqual(w.tasks);
+  });
+  it("turns missed practice into due remediation cards without duplicates", () => {
+    const now = new Date("2026-12-28T12:00:00Z");
+    const questions = generateQuestions("linear-equations", 2, 7);
+    const unrelated = cardsForLesson("quadratic-roots", now)[0];
+    const first = upsertPracticeMistakeCards([unrelated], questions, now);
+    expect(first).toHaveLength(3);
+    expect(first.slice(1)).toEqual(
+      questions.map((question) =>
+        expect.objectContaining({
+          id: `practice-mistake:${question.id}`,
+          conceptId: question.conceptId,
+          front: question.prompt,
+          back: question.explanation,
+          dueAt: now.toISOString(),
+          intervalDays: 0,
+          repetitions: 0,
+          lapses: 0,
+        }),
+      ),
+    );
+
+    const reviewed = reviewCard(first[1], "good", now);
+    const missedAgainAt = new Date("2026-12-29T12:00:00Z");
+    const refreshed = upsertPracticeMistakeCards(
+      [unrelated, reviewed],
+      [questions[0]],
+      missedAgainAt,
+    );
+    expect(refreshed).toHaveLength(2);
+    expect(refreshed[0]).toBe(unrelated);
+    expect(refreshed[1]).toMatchObject({
+      id: reviewed.id,
+      dueAt: missedAgainAt.toISOString(),
+      intervalDays: 0,
+      repetitions: 0,
+      lapses: reviewed.lapses,
+      lastReviewedAt: reviewed.lastReviewedAt,
+    });
   });
   it("schedules Again soon and successful recall later", () => {
     const now = new Date("2026-10-01T12:00:00Z");
