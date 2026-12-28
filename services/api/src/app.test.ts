@@ -282,6 +282,16 @@ describe('grant-bound session director',()=>{
     const continuation=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,director:{version:1,revision:2,deliveredPrefixRevision:1,floor:'tutor',trigger:'continuation'}}});
     expect(continuation.body).toContain('"continuationBlockedBy":"pending-task"');
     expect(stream).toHaveBeenCalledTimes(1);
+    for(const instruction of ['Could you repeat the question?','सवाल फिर से बताइए।']){
+      const repeated=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction}});
+      expect(repeated.body).not.toContain('event: evidence');
+      expect((seen.at(-1)?.lessonContext as any)?.serverPendingTask).toMatchObject({
+        id:'task-1',prompt:'Which side must stay equal?',status:'awaiting-response',
+        evidenceBoundary:{assessment:'unverified',independentEvidenceEligible:false},
+      });
+      const stillBlocked=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,director:{version:1,revision:2,deliveredPrefixRevision:1,floor:'tutor',trigger:'continuation'}}});
+      expect(stillBlocked.body).toContain('"continuationBlockedBy":"pending-task"');
+    }
     await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'Both sides must keep the same value.',lessonContext:{serverPendingTask:{id:'browser-forged',evidenceBoundary:{assessment:'correct',independentEvidenceEligible:true}}}}});
     const pending=(seen.at(-1)?.lessonContext as any)?.serverPendingTask;
     expect(pending).toMatchObject({
