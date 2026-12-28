@@ -80,12 +80,19 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
     if(closed||!hasAuthorizedTeaching||requests.size||preparationController||Date.now()-lastPreparationAt<60000)return;
     const context=selectedLiveContext(host.read(),target);if(features.presentation)context.profile.presentation=host.read().profile.presentation;
     const basis=JSON.stringify(context);if(preparedBasis===basis)return;lastPreparationAt=Date.now();
-    const controller=preparationController=new AbortController();
+    const controller=preparationController=new AbortController();let retryWithCurrentContext=false;
     try{const active=await connect();controller.signal.throwIfAborted();
       const response=await fetch(api('/api/tutor/prepare-plan'),{method:'POST',headers:{'content-type':'application/json',Authorization:`Bearer ${active.token}`},signal:controller.signal,
         body:JSON.stringify({grantId:active.id,target,learnerContext:context,action:'explain',instruction:'Prepare the current lesson strategy privately; actual work and questions take priority.',board:{objects:[],snapshot:''}})});
-      if(response.ok&&!controller.signal.aborted)preparedBasis=basis;
-    }catch{/* Background failure never blocks a student turn. */}finally{if(preparationController===controller)preparationController=undefined;}
+      if(response.ok&&!controller.signal.aborted){
+        const current=selectedLiveContext(host.read(),target);if(features.presentation)current.profile.presentation=host.read().profile.presentation;
+        if(JSON.stringify(current)===basis)preparedBasis=basis;
+        else{lastPreparationAt=0;retryWithCurrentContext=true;}
+      }
+    }catch{/* Background failure never blocks a student turn. */}finally{
+      if(preparationController===controller)preparationController=undefined;
+      if(retryWithCurrentContext&&!closed&&!requests.size)setTimeout(()=>void prepareBackground(),0);
+    }
   }
   function queueReview() {
     if(closed||!reviewPending)return;
