@@ -144,17 +144,20 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
       return { annotation };
     }
     if (path === 'memory' && method === 'GET') {
-      const observations = activeObservations(workspaceJournal(workspace), new Date()).filter(o => o.conceptId === target.id);
+      const observations = activeObservations(workspaceJournal(workspace), new Date()).filter(o => o.conceptId === target.id || (o.conceptId === 'global' && o.kind === 'preference'));
       return { insights: [], observations: observations.flatMap(o => 'text' in o
         ? [{id:o.id,text:o.text}]
+        : o.kind==='preference'
+          ? [{id:o.id,text:o.setting==='interest' ? `Example preference: use ${o.value} when it helps.` : o.setting==='avoidance' ? `Example boundary: avoid ${o.value}.` : o.setting==='pace' ? `Preferred pace: ${o.value}.` : `Preferred explanation detail: ${o.value}.`}]
         : o.kind==='attempt'
           ? [{id:o.id,text:o.interpretation.basis==='deterministic-check' ? `Checked practice response: ${o.interpretation.outcome}. Support or answer exposure may be unknown.` : 'Practice response recorded without a correctness judgment. Support or answer exposure may be unknown.'}]
           : []) };
     }
     if (path.startsWith('memory/') && method === 'PATCH') {
       const targetId = decodeURIComponent(path.slice('memory/'.length));
-      if (!workspaceJournal(workspace).observations.some(o => o.id === targetId && o.conceptId === target.id)) throw new Error('This learning observation was not found.');
-      host.update(w => observe(w, [{ version: 1, id: crypto.randomUUID(), conceptId: target.id, sessionId, occurredAt: new Date().toISOString(), provenance: { actor: 'student', source: 'live-whiteboard' }, kind: 'retraction', targetId, reason: 'Student removed this observation from active use.' }]));
+      const observation=workspaceJournal(workspace).observations.find(o => o.id === targetId && (o.conceptId === target.id || (o.conceptId === 'global' && o.kind === 'preference')));
+      if (!observation) throw new Error('This learning observation was not found.');
+      host.update(w => observe(w, [{ version: 1, id: crypto.randomUUID(), conceptId: observation.conceptId, sessionId, occurredAt: new Date().toISOString(), provenance: { actor: 'student', source: 'live-whiteboard' }, kind: 'retraction', targetId, reason: 'Student removed this observation from active use.' }]));
       return { removed: true };
     }
     throw new Error('This board operation is not supported.');

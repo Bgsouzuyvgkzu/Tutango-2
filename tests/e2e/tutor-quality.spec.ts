@@ -161,3 +161,46 @@ test('foreground teaching promptly resumes private preparation after interruptin
  expect(preparations[1].instruction).toContain('Prepare the current lesson strategy privately');
 });
 
+test('a learner can inspect and remove an active example preference before the next explanation',async({page})=>{
+ test.setTimeout(90000);
+ const teachingRequests:any[]=[];
+ await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
+ await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000033',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
+ await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
+ await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
+ await page.route('**/api/tutor/prepare-plan',route=>route.fulfill({json:{ready:true}}));
+ await page.route('**/api/tutor/stream',route=>{
+  teachingRequests.push(route.request().postDataJSON());
+  const event=(name:string,data:unknown)=>`event: ${name}\\ndata: ${JSON.stringify(data)}\\n\\n`;
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action:{id:'after-preference-removal',kind:'say',speech:'Let us use the clearest accurate example for this question.',terms:[]}})+event('yield',{handoff:'await_answer',segmentComplete:true})});
+ });
+ await page.goto('/');
+ await page.getByRole('button',{name:/Session-only preview/}).click();
+ await page.getByLabel('Your passphrase',{exact:true}).fill('synthetic preference agency passphrase');
+ await page.getByLabel('Confirm passphrase',{exact:true}).fill('synthetic preference agency passphrase');
+ await page.getByRole('button',{name:'Create encrypted vault'}).click();
+ await page.getByRole('button',{name:'I’ve saved my recovery key'}).click();
+ await page.getByRole('button',{name:'Learn with Kiro',exact:true}).first().click();
+ const board=page.frameLocator('iframe');await expect(board.locator('#board')).toBeVisible();
+ const frame=page.frames().find(candidate=>candidate.url().includes('/whiteboard-v17/'))!;
+ await frame.evaluate(()=>new Promise<void>((resolve,reject)=>{
+  const id=crypto.randomUUID(),timer=setTimeout(()=>reject(new Error('Preference update timed out')),15000);
+  const receive=(event:MessageEvent)=>{
+   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='tutango:host-response'||event.data.id!==id)return;
+   clearTimeout(timer);window.removeEventListener('message',receive);
+   if(event.data.status===200)resolve();else reject(new Error(event.data.data?.message||'Preference update failed'));
+  };
+  window.addEventListener('message',receive);
+  window.parent.postMessage({type:'tutango:host-request',id,url:'/api/v1/whiteboard/signal',method:'POST',body:JSON.stringify({signal:{id:'visible-example-preference',kind:'preference',text:'Please use cricket examples.',confirmed:true}})},location.origin);
+ }));
+ await board.getByRole('button',{name:/Annotation tools/}).click();
+ await board.getByRole('button',{name:'Saved ideas'}).click();
+ await board.getByRole('button',{name:'What Kiro remembers'}).click();
+ await expect(board.getByText('Example preference: use cricket when it helps.')).toBeVisible();
+ await board.getByRole('button',{name:'Remove from active use'}).click();
+ await expect(board.getByText('Example preference: use cricket when it helps.')).toHaveCount(0);
+ await frame.evaluate(async()=>{(document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;await (window as any).AIWhiteboard.explain('Explain percentage increase clearly.');});
+ expect(teachingRequests).toHaveLength(1);
+ expect(teachingRequests[0].learnerContext.observations).not.toContainEqual(expect.objectContaining({id:'visible-example-preference'}));
+});
+
