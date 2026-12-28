@@ -80,3 +80,43 @@ test('an ambiguous authored response stays unknown in the learner workspace and 
  await expect(board.getByText('Practice response recorded without a correctness judgment. Support or answer exposure may be unknown.')).toHaveCount(0);
  expect(evidenceAcknowledgment).toEqual({grantId:'00000000-0000-4000-8000-000000000024',observationId:'uninterpretable-attempt-browser'});
 });
+
+
+test('a preference change during preparation immediately refreshes the private strategy context',async({page})=>{
+ test.setTimeout(60000);
+ const preparations:any[]=[];let releaseFirst!:()=>void;
+ const firstHeld=new Promise<void>(resolve=>{releaseFirst=resolve;});
+ await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
+ await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000031',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
+ await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
+ await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
+ await page.route('**/api/tutor/prepare-plan',async route=>{
+  preparations.push(route.request().postDataJSON());
+  if(preparations.length===1)await firstHeld;
+  await route.fulfill({json:{ready:true}});
+ });
+ await page.route('**/api/tutor/stream',route=>{
+  const event=(name:string,data:unknown)=>`event: ${name}\\ndata: ${JSON.stringify(data)}\\n\\n`;
+  return route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action:{id:'prep-context',kind:'say',speech:'A percentage compares a change with its starting amount.',terms:[]}})+event('yield',{handoff:'await_answer',segmentComplete:true})});
+ });
+ await page.goto('/');
+ await page.getByRole('button',{name:'Learn with Kiro',exact:true}).first().click();
+ const board=page.frameLocator('iframe');await expect(board.locator('#board')).toBeVisible();
+ const frame=page.frames().find(candidate=>candidate.url().includes('/whiteboard-v17/'))!;
+ await frame.evaluate(async()=>{(document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;await (window as any).AIWhiteboard.explain('Explain percentage increase without a quiz.');});
+ await expect.poll(()=>preparations.length,{timeout:10000}).toBe(1);
+ await frame.evaluate(()=>new Promise<void>((resolve,reject)=>{
+  const id=crypto.randomUUID(),timer=setTimeout(()=>reject(new Error('Preference update timed out')),15000);
+  const receive=(event:MessageEvent)=>{
+   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='tutango:host-response'||event.data.id!==id)return;
+   clearTimeout(timer);window.removeEventListener('message',receive);
+   if(event.data.status===200)resolve();else reject(new Error(event.data.data?.message||'Preference update failed'));
+  };
+  window.addEventListener('message',receive);
+  window.parent.postMessage({type:'tutango:host-request',id,url:'/api/v1/whiteboard/signal',method:'POST',body:JSON.stringify({signal:{id:'mid-preparation-interest',kind:'preference',text:'Please use cricket examples.',confirmed:true}})},location.origin);
+ }));
+ releaseFirst();
+ await expect.poll(()=>preparations.length,{timeout:10000}).toBe(2);
+ expect(preparations[0].learnerContext.observations).not.toContainEqual(expect.objectContaining({id:'mid-preparation-interest'}));
+ expect(preparations[1].learnerContext.observations).toContainEqual(expect.objectContaining({id:'mid-preparation-interest',kind:'preference',setting:'interest',value:'cricket'}));
+});
