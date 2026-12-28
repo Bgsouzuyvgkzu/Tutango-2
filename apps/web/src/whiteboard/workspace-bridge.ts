@@ -90,8 +90,9 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
         else{lastPreparationAt=0;retryWithCurrentContext=true;}
       }
     }catch{/* Background failure never blocks a student turn. */}finally{
+      const retryAfterInterruption=controller.signal.aborted&&!closed;
       if(preparationController===controller)preparationController=undefined;
-      if(retryWithCurrentContext&&!closed&&!requests.size)setTimeout(()=>void prepareBackground(),0);
+      if((retryWithCurrentContext||retryAfterInterruption)&&!closed)setTimeout(()=>void prepareBackground(),0);
     }
   }
   function queueReview() {
@@ -201,7 +202,7 @@ export function attachWorkspaceBoard(frame: HTMLIFrameElement, target: LiveTarge
         if(!response.ok)throw new Error(data.error??'Session delivery state was not acknowledged.');
         post({type:'tutango:host-response',id,status:200,data});
       }else if (path === 'ai/stream' || path === 'ai') {
-        preparationController?.abort();
+        if(preparationController){preparationController.abort();lastPreparationAt=0;}
         clearTimeout(reviewTimer);reviewController?.abort();
         if (method !== 'POST') throw new Error('Unsupported teaching request.');
         const active = await connect(); controller.signal.throwIfAborted();
