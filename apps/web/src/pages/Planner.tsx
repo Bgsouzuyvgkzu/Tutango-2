@@ -21,8 +21,10 @@ import { useWorkspace } from "../lib/workspace";
 import { EmptyState, Modal, SectionTitle } from "../components/ui";
 export default function Planner({
   startLesson,
+  startRevision,
 }: {
   startLesson: (id: ConceptId) => void;
+  startRevision: () => void;
 }) {
   const { data, update, notify } = useWorkspace();
   const [date, setDate] = useState(localDate());
@@ -223,7 +225,11 @@ export default function Planner({
                     <button
                       className="icon-button"
                       aria-label={`Start ${t.title}`}
-                      onClick={() => startLesson(t.conceptId!)}
+                      onClick={() =>
+                        t.kind === "review"
+                          ? startRevision()
+                          : startLesson(t.conceptId!)
+                      }
                     >
                       <ArrowRight size={17} />
                     </button>

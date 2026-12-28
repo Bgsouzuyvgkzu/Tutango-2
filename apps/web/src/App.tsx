@@ -380,7 +380,7 @@ function AppShell() {
               {page === "revision" && <Revision startLesson={startLesson} />}
               {page === "notebook" && <Notebook startLesson={startLesson} startTopic={startTopic} />}
               {page === "progress" && <Progress startLesson={startLesson} />}
-              {page === "planner" && <Planner startLesson={startLesson} />}
+              {page === "planner" && <Planner startLesson={startLesson} startRevision={() => navigate("revision")} />}
               {page === "exams" && <Exams openRevision={() => navigate("revision")} />}
               {page === "groups" && <Groups />}
               {page === "settings" && (
