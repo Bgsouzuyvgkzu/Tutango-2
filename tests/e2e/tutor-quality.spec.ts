@@ -120,3 +120,44 @@ test('a preference change during preparation immediately refreshes the private s
  expect(preparations[0].learnerContext.observations).not.toContainEqual(expect.objectContaining({id:'mid-preparation-interest'}));
  expect(preparations[1].learnerContext.observations).toContainEqual(expect.objectContaining({id:'mid-preparation-interest',kind:'preference',setting:'interest',value:'cricket'}));
 });
+
+test('foreground teaching promptly resumes private preparation after interrupting it',async({page})=>{
+ test.setTimeout(60000);
+ const preparations:any[]=[];let teachingRequests=0,releaseFirst!:()=>void,releaseSecond!:()=>void,firstPreparationSettled=false;
+ const firstHeld=new Promise<void>(resolve=>{releaseFirst=resolve;}),secondHeld=new Promise<void>(resolve=>{releaseSecond=resolve;});
+ await page.route('**/api/status',route=>route.fulfill({json:{auth:false,ai:true,whiteboard:true,live:false,localTutorPreview:true,kiro:{prompt:true,allowContinue:true,lessonPlan:true,responseAdaptation:true,adaptiveSilence:true,presentation:true,languageGuard:true,contextScope:'current'}}}));
+ await page.route('**/api/tutor/board-grants',route=>route.fulfill({json:{id:'00000000-0000-4000-8000-000000000032',localToken:'synthetic-only',expiresAt:new Date(Date.now()+600000).toISOString()}}));
+ await page.route('**/api/tutor/director-state',route=>{const state=route.request().postDataJSON();return route.fulfill({json:{accepted:true,changed:true,revision:state.revision,deliveredPrefixRevision:state.deliveredPrefixRevision}});});
+ await page.route('**/api/tutor/reflect',route=>route.fulfill({json:{status:'no-proposal'}}));
+ await page.route('**/api/tutor/prepare-plan',async route=>{
+  preparations.push(route.request().postDataJSON());
+  if(preparations.length===1){
+   await firstHeld;
+   try{await route.fulfill({json:{ready:true}});}catch{}
+   finally{firstPreparationSettled=true;}
+   return;
+  }
+  await route.fulfill({json:{ready:true}});
+ });
+ await page.route('**/api/tutor/stream',async route=>{
+  teachingRequests++;
+  if(teachingRequests===2)await secondHeld;
+  const event=(name:string,data:unknown)=>`event: ${name}\\ndata: ${JSON.stringify(data)}\\n\\n`;
+  await route.fulfill({contentType:'text/event-stream',body:event('action',{index:0,action:{id:`foreground-${teachingRequests}`,kind:'say',speech:'We can keep working from the learner’s latest question.',terms:[]}})+event('yield',{handoff:'await_answer',segmentComplete:true})});
+ });
+ await page.goto('/');
+ await page.getByRole('button',{name:'Learn with Kiro',exact:true}).first().click();
+ const board=page.frameLocator('iframe');await expect(board.locator('#board')).toBeVisible();
+ const frame=page.frames().find(candidate=>candidate.url().includes('/whiteboard-v17/'))!;
+ await frame.evaluate(async()=>{(document.getElementById('voiceEnabled') as HTMLInputElement).checked=false;await (window as any).AIWhiteboard.explain('Start explaining percentage increase.');});
+ await expect.poll(()=>preparations.length,{timeout:10000}).toBe(1);
+ const secondTurn=frame.evaluate(async()=>{await (window as any).AIWhiteboard.explain('Use my latest question instead.');});
+ await expect.poll(()=>teachingRequests,{timeout:10000}).toBe(2);
+ releaseFirst();
+ await expect.poll(()=>firstPreparationSettled,{timeout:10000}).toBe(true);
+ expect(preparations).toHaveLength(1);
+ releaseSecond();await secondTurn;
+ await expect.poll(()=>preparations.length,{timeout:10000}).toBe(2);
+ expect(preparations[1].instruction).toContain('Prepare the current lesson strategy privately');
+});
+
