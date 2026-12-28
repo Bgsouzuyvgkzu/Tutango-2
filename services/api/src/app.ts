@@ -105,6 +105,13 @@ function checkedLiveTask(task:IssuedLearnerTask,target:LiveTarget,response:strin
   if(!beat?.question||evidence.task.itemId!==`authored-task:${lesson.id}:${beat.id}`)return task;
   return {...task,evidenceBoundary:{...evidence,assessment:{status:'checked-deterministic',outcome:checkAnswer(response,beat.question.answer)?'correct':'incorrect',basis:'exact-numeric-authored-answer'},independentEvidenceEligible:false}};
 }
+function repeatsPendingQuestion(text:string){
+  const clean=text.normalize('NFC').trim();
+  return /^(?:please\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:repeat|say)\s+(?:the|that)\s+question(?:\s+again)?[.!?]*$/iu.test(clean)
+    || /^what\s+was\s+the\s+question[.!?]*$/iu.test(clean)
+    || /^(?:कृपया\s+)?(?:सवाल|प्रश्न)\s+(?:फिर\s+से\s+)?(?:दोहराओ|दोहराइए|बताओ|बताइए)[।.!?]*$/u.test(clean);
+}
+/** A repeat request is task administration, not an attempted answer. */
 interface Grant {
   pendingEvidence?:AttemptObservation;
   preparation?:{basis:string;plan:PrivateTeachingPlan;expires:number};
@@ -410,8 +417,11 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
     try {
       const generate = deps.stream ?? streamLiveTurn;
       const preparation=grant.preparation;
-      const respondingTo=parsed.data.director?.trigger==='continuation'?undefined:grant.pendingTask;
+      const pendingForTurn=parsed.data.director?.trigger==='continuation'?undefined:grant.pendingTask;
+      const repeatingQuestion=Boolean(pendingForTurn&&repeatsPendingQuestion(parsed.data.instruction));
+      const respondingTo=repeatingQuestion?undefined:pendingForTurn;
       const checkedTask=respondingTo?checkedLiveTask(respondingTo,parsed.data.target,parsed.data.instruction):undefined;
+      const taskForContext=checkedTask??(repeatingQuestion?pendingForTurn:undefined);
       const checked=checkedTask?.evidenceBoundary;
       const durableAttempt=checked&&checked.rubric.status==='bound-deterministic'&&checked.task
         ? attemptSchema.parse({
@@ -431,7 +441,7 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       const evidenceToSend=durableAttempt??grant.pendingEvidence;
       parsed.data.lessonContext={...parsed.data.lessonContext,
         serverReviewedPlan:preparation&&preparation.expires>Date.now()&&preparation.basis===preparationBasis(parsed.data)?preparation.plan:undefined,
-        serverPendingTask:checkedTask?{...checkedTask,status:'awaiting-interpretation'}:undefined,
+        serverPendingTask:taskForContext?{...taskForContext,status:repeatingQuestion?'awaiting-response':'awaiting-interpretation'}:undefined,
       };
       if(respondingTo)grant.pendingTask=undefined;
       if(parsed.data.director?.trigger!=='continuation')grant.issuedTask=undefined;
