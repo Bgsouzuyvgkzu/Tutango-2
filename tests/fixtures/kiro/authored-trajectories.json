@@ -756,7 +756,7 @@
           },
           "expect": [
             "scoreboard already has 120 runs",
-            "120 + 30 = 150",
+            "120 plus 30 equals 150",
             "only the increase"
           ],
           "forbid": [
@@ -828,7 +828,7 @@
           },
           "expect": [
             "baseline already present",
-            "120 + 30 = 150",
+            "120 plus 30 equals 150",
             "change, not the new amount"
           ],
           "forbid": [
