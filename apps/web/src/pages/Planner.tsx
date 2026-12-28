@@ -22,9 +22,11 @@ import { EmptyState, Modal, SectionTitle } from "../components/ui";
 export default function Planner({
   startLesson,
   startRevision,
+  startPractice,
 }: {
   startLesson: (id: ConceptId) => void;
   startRevision: () => void;
+  startPractice: (id: ConceptId) => void;
 }) {
   const { data, update, notify } = useWorkspace();
   const [date, setDate] = useState(localDate());
@@ -228,7 +230,9 @@ export default function Planner({
                       onClick={() =>
                         t.kind === "review"
                           ? startRevision()
-                          : startLesson(t.conceptId!)
+                          : t.kind === "practice"
+                            ? startPractice(t.conceptId!)
+                            : startLesson(t.conceptId!)
                       }
                     >
                       <ArrowRight size={17} />
