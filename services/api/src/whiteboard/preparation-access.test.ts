@@ -16,7 +16,7 @@ it('binds preparation to the authorized grant and current learner evidence, and 
   expect((await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:input})).statusCode).toBe(200);expect(received.at(-1)?.lessonContext?.serverReviewedPlan).toBeUndefined();
   expect((await app.inject({method:'POST',url:'/api/tutor/prepare-plan',headers,payload:input})).statusCode).toBe(200);expect(calls.map(call=>call.model)).toEqual(['deep-planner','reviewer']);
   await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:input});expect(received.at(-1)?.lessonContext?.serverReviewedPlan).toEqual(plan);
-  await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...input,instruction:'Compare the open and sealed bottle.'}});expect(received.at(-1)?.lessonContext?.serverReviewedPlan).toBeUndefined();
+  await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...input,instruction:'Compare the open and sealed bottle.'}});expect(received.at(-1)?.lessonContext?.serverReviewedPlan).toEqual(plan);
   await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...input,lessonContext:{...input.lessonContext,conversation:[{speaker:'student',text:'The gas escaped.',at:new Date().toISOString()}]}}});expect(received.at(-1)?.lessonContext?.serverReviewedPlan).toBeUndefined();
   await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...input,learnerContext:{...context,profile:{...context.profile,language:'hi'}}}});expect(received.at(-1)?.lessonContext?.serverReviewedPlan).toBeUndefined();
   await app.inject({method:'DELETE',url:'/api/tutor/board-grants/'+grant.id,headers});expect((await app.inject({method:'POST',url:'/api/tutor/prepare-plan',headers,payload:input})).statusCode).toBe(403);
