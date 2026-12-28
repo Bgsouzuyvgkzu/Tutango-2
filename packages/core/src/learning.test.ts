@@ -130,6 +130,19 @@ describe("a manageable day and honest revision", () => {
       lastReviewedAt: reviewed.lastReviewedAt,
     });
   });
+  it("labels a due practice mistake as remediation in the daily plan", () => {
+    const w = createWorkspace();
+    const question = generateQuestions("linear-equations", 1, 3)[0];
+    w.cards = upsertPracticeMistakeCards([], [question], new Date("2026-12-28T12:00:00Z"));
+    w.profile.dailyMinutes = 5;
+    const plan = buildDailyPlan(w, "2026-12-28");
+    expect(plan[0]).toMatchObject({
+      title: "Revisit a missed question in keeping equations balanced",
+      kind: "review",
+      conceptId: "linear-equations",
+      minutes: 5,
+    });
+  });
   it("schedules Again soon and successful recall later", () => {
     const now = new Date("2026-10-01T12:00:00Z");
     const card = cardsForLesson("linear-equations", now)[0];

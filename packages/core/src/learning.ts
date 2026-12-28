@@ -154,20 +154,23 @@ export function buildDailyPlan(
       existing.reduce((sum, t) => sum + t.minutes, 0),
   );
   const candidates: Omit<StudyTask, "id" | "date" | "done">[] = [];
-  const dueConcepts = [
-    ...new Set(
-      workspace.cards
-        .filter((c) => localDate(new Date(c.dueAt)) <= date)
-        .map((c) => c.conceptId),
-    ),
-  ];
-  for (const c of dueConcepts)
+  const dueCards = workspace.cards.filter(
+    (c) => localDate(new Date(c.dueAt)) <= date,
+  );
+  const dueConcepts = [...new Set(dueCards.map((c) => c.conceptId))];
+  for (const c of dueConcepts) {
+    const hasPracticeMistake = dueCards.some(
+      (card) => card.conceptId === c && card.id.startsWith("practice-mistake:"),
+    );
     candidates.push({
-      title: `Refresh ${getLesson(c).title.toLowerCase()}`,
+      title: hasPracticeMistake
+        ? `Revisit a missed question in ${getLesson(c).title.toLowerCase()}`
+        : `Refresh ${getLesson(c).title.toLowerCase()}`,
       minutes: 5,
       conceptId: c,
       kind: "review",
     });
+  }
   const upcoming = workspace.exams
     .filter((e) => e.date >= date)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
