@@ -130,6 +130,19 @@ describe("a manageable day and honest revision", () => {
       lastReviewedAt: reviewed.lastReviewedAt,
     });
   });
+  it("keeps completed lessons connected to an actionable practice task", () => {
+    const w = createWorkspace();
+    w.completedLessons = ["quadratic-roots"];
+    w.profile.dailyMinutes = 8;
+    const plan = buildDailyPlan(w, "2026-12-28");
+    expect(plan).toContainEqual(expect.objectContaining({
+      title: "Practice quadratic equations",
+      kind: "practice",
+      conceptId: "quadratic-roots",
+      minutes: 8,
+      done: false,
+    }));
+  });
   it("labels a due practice mistake as remediation in the daily plan", () => {
     const w = createWorkspace();
     const question = generateQuestions("linear-equations", 1, 3)[0];
