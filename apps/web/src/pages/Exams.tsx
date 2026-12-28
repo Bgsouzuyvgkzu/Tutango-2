@@ -18,6 +18,7 @@ import {
   lessons,
   parseNumber,
   observe,
+  upsertPracticeMistakeCards,
   type ConceptId,
   type PracticeQuestion,
 } from "@tutango/core";
@@ -119,6 +120,7 @@ export default function Exams() {
           answerExposed: false,
         })),
       ],
+      cards: upsertPracticeMistakeCards(w.cards, errors, new Date(now)),
       notes: [
         ...errors.map((q) => ({
           id: id(),
@@ -137,7 +139,7 @@ export default function Exams() {
     setSubmitted(true);
     setConfirm(false);
     notify(
-      "Checked working is ready. Any learning moments are in your mistake book.",
+      "Checked working is ready. Learning moments are in your mistake book and due for revision.",
     );
   };
   return (

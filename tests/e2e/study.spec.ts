@@ -94,6 +94,25 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
   await expect(
     page.getByText("Every attempt tells us something useful."),
   ).toBeVisible();
+  await page.getByRole("button", { name: /^Smart revision/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Begin a little refresh" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Begin a little refresh" })
+    .click();
+  const flashcard = page.getByRole("button", {
+    name: "Reveal flashcard answer",
+  });
+  await expect(flashcard).toContainText("A MOMENT TO REMEMBER");
+  await flashcard.click();
+  await expect(
+    page.getByRole("button", { name: "Answer revealed" }),
+  ).toContainText("THE CONNECTION");
+  await page
+    .getByRole("button", { name: /Another look/ })
+    .click();
+  await expect(page.locator(".revision-stats strong").nth(1)).toHaveText("1");
   await nav(page, "My learning journey");
   await expect(
     page.getByText("Worth another look", { exact: true }),
