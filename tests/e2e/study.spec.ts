@@ -113,6 +113,11 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
     .getByRole("button", { name: /Another look/ })
     .click();
   await expect(page.locator(".revision-stats strong").nth(1)).toHaveText("1");
+  await nav(page, "Study planner");
+  await page.getByRole("button", { name: "Build my daily plan" }).click();
+  await expect(
+    page.getByText("Revisit a missed question in quadratic roots", { exact: true }),
+  ).toBeVisible();
   await nav(page, "My learning journey");
   await expect(
     page.getByText("Worth another look", { exact: true }),
