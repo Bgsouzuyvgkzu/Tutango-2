@@ -94,7 +94,7 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
   await expect(
     page.getByText("Every attempt tells us something useful."),
   ).toBeVisible();
-  await page.getByRole("button", { name: /^Smart revision/ }).click();
+  await page.getByRole("button", { name: "Open Smart revision" }).click();
   await expect(
     page.getByRole("button", { name: "Begin a little refresh" }),
   ).toBeVisible();
