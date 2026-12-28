@@ -66,6 +66,20 @@ describe('main workspace to live tutor', () => {
     w = observe(w,[{version:1,id:'retract',conceptId:target.id,sessionId:'s',occurredAt:now.toISOString(),provenance:{actor:'student',source:'test'},kind:'retraction',targetId:'slow',reason:'I changed my mind.'}]);
     expect(activeObservations(workspaceJournal(w),now)).toEqual([]);
   });
+  it('keeps example preferences local unless the learner explicitly chooses every subject', () => {
+    let w = observeLiveSignal(createWorkspace(),target,'session',{id:'local-cricket',kind:'preference',text:'Please use cricket examples.',confirmed:true},now);
+    w = observeLiveSignal(w,target,'session',{id:'local-future',kind:'preference',text:'From now on, use football examples.',confirmed:true},now);
+    w = observeLiveSignal(w,target,'session',{id:'global-music',kind:'preference',text:'From now on, use music examples in every subject.',confirmed:true},now);
+    const observations = workspaceJournal(w).observations;
+    expect(observations.find(o=>o.id==='local-cricket')?.conceptId).toBe(target.id);
+    expect(observations.find(o=>o.id==='local-future')?.conceptId).toBe(target.id);
+    expect(observations.find(o=>o.id==='global-music')?.conceptId).toBe('global');
+    const other = topicTarget('History','The Mughal empire',8);
+    const otherBrief = buildLiveBrief(other,selectedLiveContext(w,other),'Explain the main idea.','session',now);
+    expect(otherBrief.exampleContext.interests.map(item=>item.value)).toEqual(['music']);
+    const currentBrief = buildLiveBrief(target,selectedLiveContext(w,target),'Explain the main idea.','session',now);
+    expect(currentBrief.exampleContext.interests.map(item=>item.value)).toEqual(['music','cricket','football']);
+  });
   it('allows a current pace request to override an older preference for this turn', () => {
     const w = observe(createWorkspace(),[event('brisk','preference','brisk','global')]);
     const brief = buildLiveBrief(target,selectedLiveContext(w,target),'Please slow down.','session',now);
