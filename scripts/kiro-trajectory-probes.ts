@@ -19,6 +19,7 @@ try{
   if(scenario.profile?.observations)workspace=observe(workspace,scenario.profile.observations as Observation[]);
   const target=topicTarget(scenario.subject,scenario.topic,scenario.grade),state=newKiroTurnState(),conversation:any[]=[];
   for(const [turnIndex,turn] of scenario.turns.entries()){
+   if(turn.observations)workspace=observe(workspace,turn.observations as Observation[]);
    const input:LiveRequest={grantId:crypto.randomUUID(),target,learnerContext:selectedLiveContext(workspace,target),instruction:turn.learner,action:'explain',board:{objects:scenario.working?[{id:'authored-working',author:'user',kind:'text',semantic:{text:scenario.working,style:'equation'}}]:[],snapshot:''},lessonContext:{knownTerms:[],conversation:[...conversation],learnerTurnId:crypto.randomUUID()}};
    const requests:any[]=[];
    globalThis.fetch=async(_url,init)=>{
@@ -38,6 +39,7 @@ try{
    const reviewCall=requests.find(request=>String(request.messages?.[0]?.content??'').startsWith('Review a proposed tutor segment'));
    const reviewInput=reviewCall?JSON.parse(String(reviewCall.messages[1].content)):null;
    const sourceExcerpt=actions.flatMap((action:any)=>action.board?.blocks??[]).find((block:any)=>block.role==='source_excerpt')?.text;
+   const expectedExampleContext=turn.expectExampleContext??scenario.profile?.expectExampleContext;
    const checks={
     deliveredOneAction:actions.length===1,
     reviewed:requests.length===2&&Boolean(draftInput)&&Boolean(reviewInput),
@@ -51,7 +53,7 @@ try{
     profileContext:scenario.profile===undefined||(
      Object.entries(scenario.profile.expectBrief??{}).every(([key,value])=>draftInput?.teachingBrief?.[key]===value&&reviewInput?.deliveryPreferences?.[key]===value)
      &&(['interests','avoidances'] as const).every(kind=>{
-       const expected=scenario.profile.expectExampleContext?.[kind];if(expected===undefined)return true;
+       const expected=expectedExampleContext?.[kind];if(expected===undefined)return true;
        const drafting=(draftInput?.teachingBrief?.exampleContext?.[kind]??[]).map((item:any)=>item.value);
        const review=(reviewInput?.exampleContext?.[kind]??[]).map((item:any)=>item.value);
        return JSON.stringify(drafting)===JSON.stringify(expected)&&JSON.stringify(review)===JSON.stringify(expected);
