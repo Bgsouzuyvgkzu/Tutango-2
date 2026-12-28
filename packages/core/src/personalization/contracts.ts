@@ -125,6 +125,7 @@ export const observationSchema = z.discriminatedUnion("kind", [
       kind: z.literal("preference"),
       setting: z.enum(["representation", "pace", "detail", "interest", "avoidance"]),
       value: boundedText,
+      expiresAt: timestamp.optional(),
     })
     .strict(),
   z

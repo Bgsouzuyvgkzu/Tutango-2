@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "note": "Hand-authored multi-turn protocol trajectories, including controlled paired learner contexts. These are synthetic software fixtures, not provider-quality, human-review, or learner-outcome evidence.",
   "comparisonExpectations": {
     "example-context-adaptation": {
@@ -986,6 +986,112 @@
             "keep the example neutral",
             "one quarter of the original amount",
             "120 remains the base"
+          ],
+          "forbid": [
+            "cricket",
+            "runs",
+            "team",
+            "scoreboard"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "percentage-current-interest",
+      "comparisonGroup": "preference-freshness",
+      "subject": "Mathematics",
+      "topic": "Percentage increase",
+      "grade": 8,
+      "language": "en",
+      "profile": {
+        "label": "current cricket interest",
+        "observations": [
+          {
+            "version": 1,
+            "id": "percentage-current-cricket",
+            "conceptId": "global",
+            "sessionId": "preference-freshness",
+            "occurredAt": "2026-12-01T10:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "interest",
+            "value": "cricket"
+          }
+        ],
+        "expectExampleContext": {
+          "interests": [
+            "cricket"
+          ],
+          "avoidances": []
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain what a 20% increase means when starting from 50. Please don't quiz me.",
+          "action": {
+            "id": "percentage-current-interest-1",
+            "kind": "say",
+            "speech": "Imagine a cricket team with 50 runs. A 20 percent increase adds one fifth of the starting score, which is 10 runs, so the new total is 60. The original 50 is the base and 10 is the increase.",
+            "terms": []
+          },
+          "expect": [
+            "cricket team with 50 runs",
+            "one fifth of the starting score",
+            "original 50 is the base"
+          ],
+          "forbid": [
+            "price"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "percentage-expired-interest",
+      "comparisonGroup": "preference-freshness",
+      "subject": "Mathematics",
+      "topic": "Percentage increase",
+      "grade": 8,
+      "language": "en",
+      "profile": {
+        "label": "expired cricket interest",
+        "observations": [
+          {
+            "version": 1,
+            "id": "percentage-expired-cricket",
+            "conceptId": "global",
+            "sessionId": "preference-freshness",
+            "occurredAt": "2026-12-01T10:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "interest",
+            "value": "cricket",
+            "expiresAt": "2026-12-10T10:00:00.000Z"
+          }
+        ],
+        "expectExampleContext": {
+          "interests": [],
+          "avoidances": []
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain what a 20% increase means when starting from 50. Please don't quiz me.",
+          "action": {
+            "id": "percentage-expired-interest-1",
+            "kind": "say",
+            "speech": "Start with a quantity of 50. A 20 percent increase adds one fifth of the original amount. One fifth of 50 is 10, so the new amount is 60. The original 50 is the base and 10 is the increase.",
+            "terms": []
+          },
+          "expect": [
+            "quantity of 50",
+            "one fifth of the original amount",
+            "original 50 is the base"
           ],
           "forbid": [
             "cricket",
