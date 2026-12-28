@@ -53,6 +53,13 @@ export function activeObservations(
       retracted.add(o.targetId);
   }
   return eligible
-    .filter((o) => o.kind !== "retraction" && !retracted.has(o.id))
+    .filter(
+      (o) =>
+        o.kind !== "retraction" &&
+        !retracted.has(o.id) &&
+        (o.kind !== "preference" ||
+          !o.expiresAt ||
+          Date.parse(o.expiresAt) > asOf.getTime()),
+    )
     .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
 }

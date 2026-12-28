@@ -263,6 +263,27 @@ describe("an evidence picture, not a disguised quiz score", () => {
         .activeEvidenceIds,
     ).toEqual([]);
   });
+  it("stops using an expired preference without erasing its history", () => {
+    const preference: Observation = {
+      ...base("temporary-preference"),
+      provenance: { actor: "student", source: "student-setting" },
+      kind: "preference",
+      setting: "interest",
+      value: "cricket",
+      expiresAt: "2026-10-01T11:00:00Z",
+    } as Observation;
+    const recorded = journal(preference);
+    expect(recorded.observations.map((o) => o.id)).toEqual([
+      "temporary-preference",
+    ]);
+    expect(
+      activeObservations(
+        recorded,
+        new Date("2026-10-01T10:30:00Z"),
+      ).map((o) => o.id),
+    ).toEqual(["temporary-preference"]);
+    expect(activeObservations(recorded, now)).toEqual([]);
+  });
   it("rebuilds after student corrections and ignores model retractions", () => {
     const a = attempt("a");
     const r: Observation = {
