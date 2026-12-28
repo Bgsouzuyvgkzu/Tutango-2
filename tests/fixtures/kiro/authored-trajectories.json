@@ -1,6 +1,15 @@
 {
-  "version": 4,
+  "version": 5,
   "note": "Hand-authored multi-turn protocol trajectories, including controlled paired learner contexts. These are synthetic software fixtures, not provider-quality, human-review, or learner-outcome evidence.",
+  "comparisonExpectations": {
+    "example-context-adaptation": {
+      "deliveryByTurn": [
+        "distinct",
+        "distinct",
+        "same"
+      ]
+    }
+  },
   "scenarios": [
     {
       "id": "math-correspondence",
@@ -762,6 +771,26 @@
           "forbid": [
             "price"
           ]
+        },
+        {
+          "learner": "Now explain the same increase without cricket so I can see the general rule.",
+          "action": {
+            "id": "percentage-interest-neutral-transfer",
+            "kind": "say",
+            "speech": "Start with any amount. A 25 percent increase adds one quarter of the original amount, so the new amount is the original plus that quarter. For 120, add 30 to get 150. The relationship works without a special story.",
+            "terms": []
+          },
+          "expect": [
+            "any amount",
+            "original plus that quarter",
+            "add 30 to get 150"
+          ],
+          "forbid": [
+            "cricket",
+            "runs",
+            "team",
+            "scoreboard"
+          ]
         }
       ]
     },
@@ -830,6 +859,26 @@
             "baseline already present",
             "120 plus 30 equals 150",
             "change, not the new amount"
+          ],
+          "forbid": [
+            "cricket",
+            "runs",
+            "team",
+            "scoreboard"
+          ]
+        },
+        {
+          "learner": "Now explain the same increase without cricket so I can see the general rule.",
+          "action": {
+            "id": "percentage-avoidance-neutral-transfer",
+            "kind": "say",
+            "speech": "Start with any amount. A 25 percent increase adds one quarter of the original amount, so the new amount is the original plus that quarter. For 120, add 30 to get 150. The relationship works without a special story.",
+            "terms": []
+          },
+          "expect": [
+            "any amount",
+            "original plus that quarter",
+            "add 30 to get 150"
           ],
           "forbid": [
             "cricket",
