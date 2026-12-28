@@ -282,12 +282,17 @@ describe('grant-bound session director',()=>{
     const continuation=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,director:{version:1,revision:2,deliveredPrefixRevision:1,floor:'tutor',trigger:'continuation'}}});
     expect(continuation.body).toContain('"continuationBlockedBy":"pending-task"');
     expect(stream).toHaveBeenCalledTimes(1);
-    for(const instruction of ['Could you repeat the question?','सवाल फिर से बताइए।']){
-      const repeated=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction}});
-      expect(repeated.body).not.toContain('event: evidence');
+    for(const [instruction,status] of [
+      ['Could you repeat the question?','awaiting-response'],
+      ['सवाल फिर से बताइए।','awaiting-response'],
+      ['Could you explain the question for me?','clarification-requested'],
+      ['सवाल का मतलब समझाइए।','clarification-requested'],
+    ] as const){
+      const administrative=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction}});
+      expect(administrative.body).not.toContain('event: evidence');
       expect((seen.at(-1)?.lessonContext as any)?.serverPendingTask).toMatchObject({
-        id:'task-1',prompt:'Which side must stay equal?',status:'awaiting-response',
-        evidenceBoundary:{assessment:'unverified',independentEvidenceEligible:false},
+        id:'task-1',prompt:'Which side must stay equal?',status,
+        evidenceBoundary:{assessment:'unverified',support:{status:'unknown'},independentEvidenceEligible:false},
       });
       const stillBlocked=await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,director:{version:1,revision:2,deliveredPrefixRevision:1,floor:'tutor',trigger:'continuation'}}});
       expect(stillBlocked.body).toContain('"continuationBlockedBy":"pending-task"');
