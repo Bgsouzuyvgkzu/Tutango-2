@@ -27,8 +27,12 @@ import { Modal, SectionTitle } from "../components/ui";
 import Kiro from "../components/Kiro";
 export default function Exams({
   openRevision,
+  initialConcept,
+  launchKey,
 }: {
   openRevision: () => void;
+  initialConcept?: ConceptId;
+  launchKey?: number;
 }) {
   const { data, update, notify } = useWorkspace();
   const [concept, setConcept] = useState<ConceptId>("quadratic-roots");
@@ -40,6 +44,14 @@ export default function Exams({
   const [confirm, setConfirm] = useState(false);
   const [sessionId, setSessionId] = useState(id);
   const shownReview = useRef<PracticeQuestion[] | null>(null);
+  useEffect(() => {
+    if (initialConcept) {
+      setConcept(initialConcept);
+      setQuestions([]);
+      setAnswers({});
+      setSubmitted(false);
+    }
+  }, [initialConcept, launchKey]);
   useEffect(() => {
     if (!submitted) {
       shownReview.current = null;
