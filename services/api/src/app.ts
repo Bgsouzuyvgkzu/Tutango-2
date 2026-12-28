@@ -105,13 +105,19 @@ function checkedLiveTask(task:IssuedLearnerTask,target:LiveTarget,response:strin
   if(!beat?.question||evidence.task.itemId!==`authored-task:${lesson.id}:${beat.id}`)return task;
   return {...task,evidenceBoundary:{...evidence,assessment:{status:'checked-deterministic',outcome:checkAnswer(response,beat.question.answer)?'correct':'incorrect',basis:'exact-numeric-authored-answer'},independentEvidenceEligible:false}};
 }
-function repeatsPendingQuestion(text:string){
+function pendingTaskAdministration(text:string):'repeat'|'clarify'|undefined{
   const clean=text.normalize('NFC').trim();
-  return /^(?:please\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:repeat|say)\s+(?:the|that)\s+question(?:\s+again)?[.!?]*$/iu.test(clean)
+  const repeat=/^(?:please\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:repeat|say)\s+(?:the|that)\s+question(?:\s+again)?[.!?]*$/iu.test(clean)
     || /^what\s+was\s+the\s+question[.!?]*$/iu.test(clean)
     || /^(?:कृपया\s+)?(?:सवाल|प्रश्न)\s+(?:फिर\s+से\s+)?(?:दोहराओ|दोहराइए|बताओ|बताइए)[।.!?]*$/u.test(clean);
+  if(repeat)return 'repeat';
+  const clarify=/^(?:please\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:explain|clarify)\s+(?:the|that)\s+question(?:\s+(?:for\s+me|again))?[.!?]*$/iu.test(clean)
+    || /^(?:what\s+does\s+(?:the|that)\s+question\s+mean|i\s+do\s+not\s+understand\s+(?:the|that)\s+question)[.!?]*$/iu.test(clean)
+    || /^(?:कृपया\s+)?(?:सवाल|प्रश्न)(?:\s+का\s+मतलब)?\s+(?:समझाओ|समझाइए|स्पष्ट\s+करो|स्पष्ट\s+कीजिए)[।.!?]*$/u.test(clean)
+    || /^(?:सवाल|प्रश्न)\s+का\s+मतलब\s+क्या\s+है[।.!?]*$/u.test(clean);
+  return clarify?'clarify':undefined;
 }
-/** A repeat request is task administration, not an attempted answer. */
+/** Repeating or clarifying a task is administration, not an attempted answer. */
 interface Grant {
   pendingEvidence?:AttemptObservation;
   preparation?:{basis:string;plan:PrivateTeachingPlan;expires:number};
@@ -418,10 +424,10 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       const generate = deps.stream ?? streamLiveTurn;
       const preparation=grant.preparation;
       const pendingForTurn=parsed.data.director?.trigger==='continuation'?undefined:grant.pendingTask;
-      const repeatingQuestion=Boolean(pendingForTurn&&repeatsPendingQuestion(parsed.data.instruction));
-      const respondingTo=repeatingQuestion?undefined:pendingForTurn;
+      const taskAdministration=pendingForTurn?pendingTaskAdministration(parsed.data.instruction):undefined;
+      const respondingTo=taskAdministration?undefined:pendingForTurn;
       const checkedTask=respondingTo?checkedLiveTask(respondingTo,parsed.data.target,parsed.data.instruction):undefined;
-      const taskForContext=checkedTask??(repeatingQuestion?pendingForTurn:undefined);
+      const taskForContext=checkedTask??(taskAdministration?pendingForTurn:undefined);
       const checked=checkedTask?.evidenceBoundary;
       const durableAttempt=checked&&checked.rubric.status==='bound-deterministic'&&checked.task
         ? attemptSchema.parse({
@@ -441,7 +447,7 @@ export async function buildApp(config: Config, deps: Dependencies = {}) {
       const evidenceToSend=durableAttempt??grant.pendingEvidence;
       parsed.data.lessonContext={...parsed.data.lessonContext,
         serverReviewedPlan:preparation&&preparation.expires>Date.now()&&preparation.basis===preparationBasis(parsed.data)?preparation.plan:undefined,
-        serverPendingTask:taskForContext?{...taskForContext,status:repeatingQuestion?'awaiting-response':'awaiting-interpretation'}:undefined,
+        serverPendingTask:taskForContext?{...taskForContext,status:taskAdministration==='repeat'?'awaiting-response':taskAdministration==='clarify'?'clarification-requested':'awaiting-interpretation'}:undefined,
       };
       if(respondingTo)grant.pendingTask=undefined;
       if(parsed.data.director?.trigger!=='continuation')grant.issuedTask=undefined;
