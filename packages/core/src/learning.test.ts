@@ -137,7 +137,7 @@ describe("a manageable day and honest revision", () => {
     w.profile.dailyMinutes = 5;
     const plan = buildDailyPlan(w, "2026-12-28");
     expect(plan[0]).toMatchObject({
-      title: "Revisit a missed question in linear equations",
+      title: "Revisit a missed question in keeping equations balanced",
       kind: "review",
       conceptId: "linear-equations",
       minutes: 5,
