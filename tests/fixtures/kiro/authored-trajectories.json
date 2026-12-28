@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "note": "Hand-authored multi-turn protocol trajectories, including controlled paired learner contexts. These are synthetic software fixtures, not provider-quality, human-review, or learner-outcome evidence.",
   "comparisonExpectations": {
     "example-context-adaptation": {
@@ -879,6 +879,113 @@
             "any amount",
             "original plus that quarter",
             "add 30 to get 150"
+          ],
+          "forbid": [
+            "cricket",
+            "runs",
+            "team",
+            "scoreboard"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "percentage-interest-corrected-mid-session",
+      "subject": "Mathematics",
+      "topic": "Percentage increase",
+      "grade": 8,
+      "language": "en",
+      "profile": {
+        "label": "cricket interest explicitly corrected",
+        "observations": [
+          {
+            "version": 1,
+            "id": "percentage-changing-interest",
+            "conceptId": "global",
+            "sessionId": "example-context-correction",
+            "occurredAt": "2026-12-01T14:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "interest",
+            "value": "cricket"
+          }
+        ],
+        "expectExampleContext": {
+          "interests": [
+            "cricket"
+          ],
+          "avoidances": []
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain what a 25% increase means when starting from 120. Please don't quiz me.",
+          "action": {
+            "id": "percentage-correction-before",
+            "kind": "say",
+            "speech": "Picture a cricket team on 120 runs. A 25 percent increase adds one quarter of 120, which is 30 runs, so the total becomes 150. The starting score stays as the base and the increase is the extra part.",
+            "terms": []
+          },
+          "expect": [
+            "cricket team on 120 runs",
+            "30 runs",
+            "starting score stays as the base"
+          ],
+          "forbid": [
+            "price"
+          ]
+        },
+        {
+          "observations": [
+            {
+              "version": 1,
+              "id": "percentage-changing-interest-retraction",
+              "conceptId": "global",
+              "sessionId": "example-context-correction",
+              "occurredAt": "2026-12-01T14:05:00.000Z",
+              "provenance": {
+                "actor": "student",
+                "source": "student-setting"
+              },
+              "kind": "retraction",
+              "targetId": "percentage-changing-interest",
+              "reason": "I no longer want this example preference used."
+            },
+            {
+              "version": 1,
+              "id": "percentage-changing-avoidance",
+              "conceptId": "global",
+              "sessionId": "example-context-correction",
+              "occurredAt": "2026-12-01T14:06:00.000Z",
+              "provenance": {
+                "actor": "student",
+                "source": "student-setting"
+              },
+              "kind": "preference",
+              "setting": "avoidance",
+              "value": "cricket"
+            }
+          ],
+          "expectExampleContext": {
+            "interests": [],
+            "avoidances": [
+              "cricket"
+            ]
+          },
+          "learner": "Please don't use examples about cricket.",
+          "action": {
+            "id": "percentage-correction-after",
+            "kind": "say",
+            "speech": "Understood. I’ll keep the example neutral. A 25 percent increase adds one quarter of the original amount. One quarter of 120 is 30, so adding the increase gives 150 while 120 remains the base.",
+            "terms": []
+          },
+          "expect": [
+            "keep the example neutral",
+            "one quarter of the original amount",
+            "120 remains the base"
           ],
           "forbid": [
             "cricket",
