@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "note": "Hand-authored multi-turn protocol trajectories, including controlled paired learner contexts. These are synthetic software fixtures, not provider-quality, human-review, or learner-outcome evidence.",
   "scenarios": [
     {
@@ -692,6 +692,150 @@
           "forbid": [
             "तीन छोटे कदम",
             "रोशनी ही भोजन"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "percentage-cricket-interest",
+      "comparisonGroup": "example-context-adaptation",
+      "subject": "Mathematics",
+      "topic": "Percentage increase",
+      "grade": 8,
+      "language": "en",
+      "profile": {
+        "label": "cricket example welcome",
+        "observations": [
+          {
+            "version": 1,
+            "id": "percentage-cricket-interest",
+            "conceptId": "global",
+            "sessionId": "example-context-comparison",
+            "occurredAt": "2026-12-01T14:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "interest",
+            "value": "cricket"
+          }
+        ],
+        "expectExampleContext": {
+          "interests": [
+            "cricket"
+          ],
+          "avoidances": []
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain what a 25% increase means when starting from 120. Please don't quiz me.",
+          "action": {
+            "id": "percentage-interest-1",
+            "kind": "say",
+            "speech": "Think of a team on 120 runs. A 25% increase means add one quarter of the starting 120: 30 more runs, so the new total is 150. The 120 remains the base; the percentage names the extra amount.",
+            "terms": []
+          },
+          "expect": [
+            "team on 120 runs",
+            "30 more runs",
+            "120 remains the base"
+          ],
+          "forbid": [
+            "price replaces"
+          ]
+        },
+        {
+          "learner": "I still don't see why 25% of 120 is added rather than replacing 120. Explain that connection.",
+          "action": {
+            "id": "percentage-interest-2",
+            "kind": "say",
+            "speech": "The scoreboard already has 120 runs. The 30 is the extra quarter produced by the increase, so it joins the existing score: 120 + 30 = 150. Replacing 120 with 30 would describe only the increase and throw away the starting amount.",
+            "terms": []
+          },
+          "expect": [
+            "scoreboard already has 120 runs",
+            "120 plus 30 equals 150",
+            "only the increase"
+          ],
+          "forbid": [
+            "price"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "percentage-cricket-avoidance",
+      "comparisonGroup": "example-context-adaptation",
+      "subject": "Mathematics",
+      "topic": "Percentage increase",
+      "grade": 8,
+      "language": "en",
+      "profile": {
+        "label": "cricket examples avoided",
+        "observations": [
+          {
+            "version": 1,
+            "id": "percentage-cricket-avoidance",
+            "conceptId": "global",
+            "sessionId": "example-context-comparison",
+            "occurredAt": "2026-12-01T14:00:00.000Z",
+            "provenance": {
+              "actor": "student",
+              "source": "student-setting"
+            },
+            "kind": "preference",
+            "setting": "avoidance",
+            "value": "cricket"
+          }
+        ],
+        "expectExampleContext": {
+          "interests": [],
+          "avoidances": [
+            "cricket"
+          ]
+        }
+      },
+      "turns": [
+        {
+          "learner": "Explain what a 25% increase means when starting from 120. Please don't quiz me.",
+          "action": {
+            "id": "percentage-avoidance-1",
+            "kind": "say",
+            "speech": "Start with a quantity of 120. Twenty-five percent is one quarter, so the increase is 30. Add that increase to the original 120 to get 150; the percentage names the extra amount, not the whole new total.",
+            "terms": []
+          },
+          "expect": [
+            "quantity of 120",
+            "increase is 30",
+            "original 120"
+          ],
+          "forbid": [
+            "cricket",
+            "runs",
+            "team",
+            "scoreboard"
+          ]
+        },
+        {
+          "learner": "I still don't see why 25% of 120 is added rather than replacing 120. Explain that connection.",
+          "action": {
+            "id": "percentage-avoidance-2",
+            "kind": "say",
+            "speech": "The original 120 is the baseline already present. The 30 measures only the extra quarter. An increase combines baseline and extra: 120 + 30 = 150; using 30 alone would report the change, not the new amount.",
+            "terms": []
+          },
+          "expect": [
+            "baseline already present",
+            "120 plus 30 equals 150",
+            "change, not the new amount"
+          ],
+          "forbid": [
+            "cricket",
+            "runs",
+            "team",
+            "scoreboard"
           ]
         }
       ]
