@@ -25,7 +25,11 @@ import {
 import { useWorkspace } from "../lib/workspace";
 import { Modal, SectionTitle } from "../components/ui";
 import Kiro from "../components/Kiro";
-export default function Exams() {
+export default function Exams({
+  openRevision,
+}: {
+  openRevision: () => void;
+}) {
   const { data, update, notify } = useWorkspace();
   const [concept, setConcept] = useState<ConceptId>("quadratic-roots");
   const [count, setCount] = useState(5);
@@ -358,16 +362,24 @@ export default function Exams() {
           ))}
           <div className="exam-submit">
             {submitted ? (
-              <button
-                className="button primary"
-                onClick={() => {
-                  setQuestions([]);
-                  setSubmitted(false);
-                }}
-              >
-                Keep exploring
-                <ArrowRight size={16} />
-              </button>
+              <div className="button-row">
+                {score < max && (
+                  <button className="button secondary" onClick={openRevision}>
+                    Open Smart revision
+                    <ArrowRight size={16} />
+                  </button>
+                )}
+                <button
+                  className="button primary"
+                  onClick={() => {
+                    setQuestions([]);
+                    setSubmitted(false);
+                  }}
+                >
+                  Keep exploring
+                  <ArrowRight size={16} />
+                </button>
+              </div>
             ) : (
               <>
                 <span>
