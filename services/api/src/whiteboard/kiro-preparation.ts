@@ -9,7 +9,7 @@ const phrases=z.array(z.string().trim().min(1).max(400)).max(8);
 export const privatePlanSchema=z.object({goals:phrases.min(1),representations:phrases,misconceptions:phrases,nextTeachingMoves:phrases.min(1),assessmentOpportunities:phrases}).strict();
 export type PrivateTeachingPlan=z.infer<typeof privatePlanSchema>;
 const privateReviewSchema=z.object({status:z.enum(['pass','revise']),checks:z.array(z.object({claim:z.string().min(1).max(500),check:z.string().min(1).max(900)})).min(1).max(8)});
-export const preparationBasis=(input:LiveRequest)=>createHash('sha256').update(JSON.stringify({target:input.target,context:input.learnerContext,instruction:input.instruction,action:input.action,actuallyDelivered:input.lessonContext?.conversation,lessonPlan:input.lessonPlan})).digest('hex');
+export const preparationBasis=(input:LiveRequest)=>createHash('sha256').update(JSON.stringify({target:input.target,context:input.learnerContext,actuallyDelivered:input.lessonContext?.conversation,lessonPlan:input.lessonPlan})).digest('hex');
 /** Full reasoning and independent checking happen outside foreground delivery.
  * A strategy is not delivered teaching, a learner answer or a coverage update. */
 export async function prepareTeachingPlan(config:LiveGateway,input:LiveRequest,signal:AbortSignal):Promise<PrivateTeachingPlan>{

@@ -189,6 +189,46 @@ describe("scoped cloud access", () => {
     );
   });
 });
+describe('reviewed background preparation',()=>{
+  it('reaches the next learner request while changed preference context rejects the stale plan',async()=>{
+    const reviewedPlan={
+      goals:['Explain the requested percentage from the learner’s current starting point'],
+      representations:['Use a compact quantity comparison'],
+      misconceptions:[],
+      nextTeachingMoves:['Adapt the reviewed strategy to the learner’s actual request'],
+      assessmentOpportunities:[],
+    };
+    vi.stubGlobal('fetch',vi.fn(async(_url,options)=>{
+      const request=JSON.parse(String(options?.body));
+      const content=request.model==='background-reviewer'
+        ? {status:'pass',checks:[{claim:'The strategy stays within supplied context.',check:'No learner knowledge or answer is invented.'}]}
+        : reviewedPlan;
+      return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(content)}}]}),{headers:{'content-type':'application/json'}});
+    }));
+    const seen:Parameters<LiveGenerator>[1][]=[];
+    const stream=vi.fn(async function*(_config,input:Parameters<LiveGenerator>[1]){
+      seen.push(structuredClone(input));
+      yield{event:'yield' as const,data:{handoff:'continue' as const,segmentComplete:true}};
+    });
+    const {app}=await setup({planningModel:'background-planner',reviewModel:'background-reviewer'},{stream});
+    const target=topicTarget('Mathematics','Percentage increase',8),headers={authorization:'Bearer student-a'};
+    const grant=(await app.inject({method:'POST',url:'/api/tutor/board-grants',headers,payload:{target,consent:true}})).json();
+    const learnerContext=selectedLiveContext(createWorkspace(),target);
+    const base={grantId:grant.id,target,learnerContext,action:'explain' as const,board:{objects:[],snapshot:''}};
+    const prepared=await app.inject({method:'POST',url:'/api/tutor/prepare-plan',headers,payload:{...base,instruction:'Prepare the current lesson strategy privately; actual work and questions take priority.'}});
+    expect(prepared.statusCode).toBe(200);
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,instruction:'Show me why increasing 50 by 20 percent gives 60.'}});
+    expect(seen[0].lessonContext?.serverReviewedPlan).toEqual(reviewedPlan);
+
+    const changedContext=structuredClone(learnerContext);
+    changedContext.observations.push({
+      version:1,id:'new-example-interest',conceptId:'global',sessionId:'preparation-context',occurredAt:new Date().toISOString(),
+      provenance:{actor:'student',source:'student-setting'},kind:'preference',setting:'interest',value:'cricket',
+    });
+    await app.inject({method:'POST',url:'/api/tutor/stream',headers,payload:{...base,learnerContext:changedContext,instruction:'Explain it with my current preference.'}});
+    expect(seen[1].lessonContext?.serverReviewedPlan).toBeUndefined();
+  });
+});
 describe('grant-bound session director',()=>{
   it('accepts monotonic acknowledgments and blocks stale or task-crossing continuation before generation',async()=>{
     const seen:Parameters<LiveGenerator>[1][]=[];
