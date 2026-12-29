@@ -212,6 +212,45 @@ export function buildDailyPlan(
   }
   return result;
 }
+export function buildExamPreparationPlan(
+  workspace: Workspace,
+  exam: Workspace["exams"][number],
+  startDate = localDate(),
+): StudyTask[] {
+  const examDay = new Date(`${exam.date}T12:00:00`);
+  const cursor = new Date(`${startDate}T12:00:00`);
+  const generated: StudyTask[] = [];
+  const minutesPerTopic = 8;
+  for (const conceptId of exam.conceptIds) {
+    let placed = false;
+    for (let guard = 0; guard < 370 && cursor < examDay; guard++) {
+      const date = localDate(cursor);
+      const used = [...workspace.tasks, ...generated]
+        .filter((task) => task.date === date)
+        .reduce((sum, task) => sum + task.minutes, 0);
+      const title = `Prepare ${exam.title}: ${getLesson(conceptId).title.toLowerCase()}`;
+      const duplicate = [...workspace.tasks, ...generated].some(
+        (task) => task.date === date && task.conceptId === conceptId && task.kind === "practice",
+      );
+      if (!duplicate && used + minutesPerTopic <= workspace.profile.dailyMinutes) {
+        generated.push({
+          id: `exam-prep:${exam.id}:${conceptId}:${date}`,
+          title,
+          minutes: minutesPerTopic,
+          date,
+          done: false,
+          conceptId,
+          kind: "practice",
+        });
+        placed = true;
+        break;
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    if (!placed) continue;
+  }
+  return generated;
+}
 function rational(value: string): { n: bigint; d: bigint } | null {
   const s = value.trim().replace(/−/g, "-");
   if (!s || s.length > 1024) return null;
