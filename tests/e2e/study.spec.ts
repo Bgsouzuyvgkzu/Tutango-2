@@ -273,6 +273,19 @@ test("a personal planner task also renders safely on the home page", async ({
   ).toBeVisible();
 });
 
+test("upcoming exams label connected preparation tasks", async ({ page }) => {
+  await nav(page, "Study planner");
+  await page.getByRole("button", { name: "Add an upcoming exam" }).first().click();
+  await page.getByLabel("Exam or test name").fill("Term mathematics test");
+  await page.locator('input[type="date"]').last().fill("2027-01-01");
+  await page.getByLabel("Quadratic equations").check();
+  await page.getByRole("button", { name: "Add exam" }).click();
+  await page.getByRole("button", { name: "Build my daily plan" }).click();
+  await expect(
+    page.getByText("Prepare Term mathematics test: quadratic equations", { exact: true }),
+  ).toBeVisible();
+});
+
 test("text study materials become private notebook sources", async ({ page }) => {
   await nav(page, "My notebook");
   await page.locator('input[aria-label="Import study material"]').setInputFiles({
