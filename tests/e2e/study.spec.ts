@@ -273,6 +273,27 @@ test("a personal planner task also renders safely on the home page", async ({
   ).toBeVisible();
 });
 
+test("text study materials become private notebook sources", async ({ page }) => {
+  await nav(page, "My notebook");
+  await page.locator('input[aria-label="Import study material"]').setInputFiles({
+    name: "biology-notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Cells use membranes to regulate what enters and leaves."),
+  });
+  await expect(
+    page.getByRole("heading", { name: "Study material: biology-notes" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Cells use membranes to regulate what enters and leaves.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Important" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Study material: biology-notes" }),
+  ).toBeVisible();
+});
+
 test("concurrent tabs cannot silently overwrite the saved vault", async ({
   page,
   context,
