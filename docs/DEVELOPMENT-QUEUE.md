@@ -15,7 +15,7 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | 7 | Outcome evaluation and broader product phases | Human review and consented learning pilots; continue the remaining agreed phases with their existing exit criteria |
 
 ## Progress log
-- 2026-12-29: PR pending on `codex/task-exam-delete-confirmation`: exam deletion now requires explicit confirmation before removing the exam and its generated preparation tasks, protecting learner agency around destructive planning actions. Browser coverage verifies the confirmation dialog and cleanup. Audited integrated baseline: **65/100** (range **61–69**); projected contribution **+1 point** to **66/100** (range **62–70**) if merged. This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
+- 2026-12-29: PR #69 merged at `4e66498eec4d897818d96c1b9a45f042877e1137`; exact integrated push workflow [52493886481](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52493886481) passed all required jobs. Exam deletion now requires explicit confirmation before removing the exam and its generated preparation tasks, protecting learner agency around destructive planning actions. The audited weighted matrix is **66/100** (range **62–70**). This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
 
 - 2026-12-29: PR #68 merged at `dcdba88300507a500e325068bbe0a0f2ae1e27c2`; exact integrated push workflow [52483610397](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52483610397) passed all required jobs. Exam deletion now removes only its stable generated preparation tasks. This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
 
