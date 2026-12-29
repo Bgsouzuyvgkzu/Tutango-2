@@ -28,10 +28,12 @@ import Kiro from "../components/Kiro";
 export default function Exams({
   openRevision,
   initialConcept,
+  taskId,
   launchKey,
 }: {
   openRevision: () => void;
   initialConcept?: ConceptId;
+  taskId?: string;
   launchKey?: number;
 }) {
   const { data, update, notify } = useWorkspace();
@@ -137,6 +139,11 @@ export default function Exams({
         })),
       ],
       cards: upsertPracticeMistakeCards(w.cards, errors, new Date(now)),
+      tasks: taskId
+        ? w.tasks.map((task) =>
+            task.id === taskId ? { ...task, done: true } : task,
+          )
+        : w.tasks,
       notes: [
         ...errors.map((q) => ({
           id: id(),
