@@ -187,7 +187,7 @@ describe("a manageable day and honest revision", () => {
   });
   it("distributes selected exam topics into dated, budget-safe preparation tasks", () => {
     const w = createWorkspace();
-    w.profile.dailyMinutes = 10;
+    w.profile.dailyMinutes = 20;
     const exam = {
       id: "exam-1",
       title: "Term mathematics test",
