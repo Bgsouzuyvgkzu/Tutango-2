@@ -116,10 +116,27 @@ export default function Notebook({
         title="A notebook that grows with you."
         description="Little discoveries, helpful explanations, and the mistakes that taught you something."
         action={
-          <button className="button primary" onClick={() => editor()}>
-            <Plus size={17} />
-            New note
-          </button>
+          <div className="button-row">
+            <label className="button secondary">
+              <Upload size={16} />
+              Import study material
+              <input
+                aria-label="Import study material"
+                type="file"
+                accept=".txt,.md,text/plain,text/markdown"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void importMaterial(file);
+                  e.currentTarget.value = "";
+                }}
+                style={{ display: "none" }}
+              />
+            </label>
+            <button className="button primary" onClick={() => editor()}>
+              <Plus size={17} />
+              New note
+            </button>
+          </div>
         }
       />
       <div className="library-controls">
