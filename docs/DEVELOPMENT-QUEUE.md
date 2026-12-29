@@ -15,6 +15,8 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | 7 | Outcome evaluation and broader product phases | Human review and consented learning pilots; continue the remaining agreed phases with their existing exit criteria |
 
 ## Progress log
+- 2026-12-29: PR pending on `codex/task-planner-delete-confirmation`: planner task removal now requires explicit confirmation, so a learner can cancel an accidental deletion without losing their plan. Browser coverage verifies cancel preserves the task and confirmation removes it. Audited integrated baseline: **66/100** (range **62–70**); projected contribution **+1 point** to **67/100** (range **63–71**) if merged. This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
+
 - 2026-12-29: PR #69 merged at `4e66498eec4d897818d96c1b9a45f042877e1137`; exact integrated push workflow [52493886481](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52493886481) passed all required jobs. Exam deletion now requires explicit confirmation before removing the exam and its generated preparation tasks, protecting learner agency around destructive planning actions. The audited weighted matrix is **66/100** (range **62–70**). This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
 
 - 2026-12-29: PR #68 merged at `dcdba88300507a500e325068bbe0a0f2ae1e27c2`; exact integrated push workflow [52483610397](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52483610397) passed all required jobs. Exam deletion now removes only its stable generated preparation tasks. This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
@@ -40,14 +42,14 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 
 | Area | Weight | Verified working | Partial/open | Score |
 | --- | ---: | --- | --- | ---: |
-| Local study journeys (learn, practice, revision, notes, planner) | 25% | Browser-verified connected flows | Broader curriculum coverage | 18/25 |
+| Local study journeys (learn, practice, revision, notes, planner) | 25% | Browser-verified connected flows, safe planner deletion | Broader curriculum coverage | 19/25 |
 | Kiro voice/whiteboard and adaptive delivery | 20% | Browser/protocol safety and authored trajectories | Live provider, physical audio, full interruption matrix | 11/20 |
 | Learner memory, evidence and correction | 15% | Provenance, retractions, paired personalization fixtures | Longitudinal real learner validation | 10/15 |
 | Connected materials and exam planning | 15% | Notes, cards, mistake remediation, exams, planner links, text import, material-to-plan task, exam-labelled preparation, syllabus topic inference, material-to-Kiro context link, safe exam deletion | Upload/OCR/rubric/complete syllabus | 13/15 |
 | Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
 | Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
 | Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
-| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **66/100 (range 62–70)** |
+| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **67/100 (range 63–71)** |
 
 - 2026-12-29: PR #61 pending: text `.txt`/`.md` study materials can be imported into the encrypted notebook as pinned, source-tagged notes and searched/exported with existing notebook controls. Exact-head CI and independent review are required. Baseline private functional estimate: **65/100** (range **60–70**); projected contribution **+1 point** to **66/100** (range **61–71**) if merged. This is software evidence only, not OCR, rubric grading, live-provider quality or learner efficacy.
 
