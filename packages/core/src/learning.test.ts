@@ -12,6 +12,7 @@ import {
 } from "./learning";
 import { lessons } from "./content";
 import { parseWorkspace } from "./validation";
+import type { UpcomingExam } from "./types";
 
 describe("original maths fixtures", () => {
   it('does not turn a nearby number or overflowed denominator into zero',()=>{expect(checkAnswer('0.000000001','0')).toBe(false);expect(checkAnswer('1/'+ '9'.repeat(400),'0')).toBe(false);expect(parseNumber('1/'+ '9'.repeat(400))).toBe(null);expect(checkAnswer('.5','2/4')).toBe(true);});
@@ -194,7 +195,7 @@ describe("a manageable day and honest revision", () => {
       date: "2026-10-04",
       subjects: ["Mathematics"],
       conceptIds: ["quadratic-roots", "linear-equations"],
-    };
+    } as UpcomingExam;
     const tasks = buildExamPreparationPlan(w, exam, "2026-10-01");
     expect(tasks).toHaveLength(2);
     expect(tasks.map((task) => task.date)).toEqual(["2026-10-01", "2026-10-01"]);
