@@ -15,7 +15,9 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | 7 | Outcome evaluation and broader product phases | Human review and consented learning pilots; continue the remaining agreed phases with their existing exit criteria |
 
 ## Progress log
-- 2026-12-29: PR #64 pending on `codex/task-auto-exam-preparation-plan`: adding an exam now distributes one budget-safe practice task per selected topic into the dated planner immediately, with duplicate prevention; core and browser regressions cover the new vertical slice. Audited baseline private functional estimate: **64/100** (range **60–68**); projected contribution **+1 point** to **65/100** (range **61–69**) if merged. This is software/planning evidence only, not live-provider quality or learner efficacy.
+- 2026-12-29: PR #65 pending on `codex/task-syllabus-topic-detection`: pasted syllabus text now infers matching authored lesson topics when no checkboxes are selected, then uses the existing budget-safe exam preparation planner. A browser regression covers the syllabus-to-plan flow. Audited integrated baseline is **65/100** (range **61–69**); projected contribution **+1 point** to **66/100** (range **62–70**) if merged. This is deterministic software evidence only, not curriculum verification, live-provider quality or learner efficacy.
+
+- 2026-12-29: PR #64 merged at `d4faf3f7a7211a07016c2e3b734bb3141344599d`; exact integrated push workflow [52468977921](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52468977921) passed all required jobs. Adding an exam now distributes one budget-safe practice task per selected topic into the dated planner immediately, with duplicate prevention. The audited weighted matrix is **65/100** (range **61–69**). This remains software/planning evidence only, not live-provider quality or learner efficacy.
 
 - 2026-12-29: PR #63 merged at `003bf6781a17c734d7f434820f69dcda44c487f1`; exact integrated push workflow [52459009377](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52459009377) passed all required jobs. Exam-selected concepts now label generated practice tasks as `Prepare {exam}: {concept}` while preserving the existing practice destination. The audited weighted matrix is **64/100** (range **60–68**); the earlier 68 estimate was not aligned to its row subtotal and is retained only as historical context, not counted twice. This remains software/planning evidence only, not live-provider quality or learner efficacy.
 
@@ -37,7 +39,7 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
 | Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
 | Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
-| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **64/100 (range 60–68)** |
+| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **65/100 (range 61–69)** |
 
 - 2026-12-29: PR #61 pending: text `.txt`/`.md` study materials can be imported into the encrypted notebook as pinned, source-tagged notes and searched/exported with existing notebook controls. Exact-head CI and independent review are required. Baseline private functional estimate: **65/100** (range **60–70**); projected contribution **+1 point** to **66/100** (range **61–71**) if merged. This is software evidence only, not OCR, rubric grading, live-provider quality or learner efficacy.
 
