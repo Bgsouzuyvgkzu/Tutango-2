@@ -303,6 +303,20 @@ test("adding an exam immediately creates preparation tasks", async ({ page }) =>
     page.getByText("Prepare January mathematics exam: keeping equations balanced", { exact: true }),
   ).toBeVisible();
 });
+test("syllabus text infers authored preparation topics", async ({ page }) => {
+  await nav(page, "Study planner");
+  await page.getByRole("button", { name: "Add an upcoming exam" }).first().click();
+  await page.getByLabel("Exam or test name").fill("Syllabus-led mathematics exam");
+  await page.locator('input[type="date"]').last().fill("2027-01-06");
+  await page.getByLabel("Syllabus notes").fill("Quadratic equations and Keeping equations balanced");
+  await page.getByRole("button", { name: "Add exam" }).click();
+  await expect(
+    page.getByText("Prepare Syllabus-led mathematics exam: quadratic equations", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Prepare Syllabus-led mathematics exam: keeping equations balanced", { exact: true }),
+  ).toBeVisible();
+});
 test("text study materials become private notebook sources", async ({ page }) => {
   await nav(page, "My notebook");
   await page.locator('input[aria-label="Import study material"]').setInputFiles({
