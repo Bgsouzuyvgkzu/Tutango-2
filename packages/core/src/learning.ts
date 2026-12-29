@@ -230,7 +230,7 @@ export function buildExamPreparationPlan(
         .reduce((sum, task) => sum + task.minutes, 0);
       const title = `Prepare ${exam.title}: ${getLesson(conceptId).title.toLowerCase()}`;
       const duplicate = [...workspace.tasks, ...generated].some(
-        (task) => task.date === date && task.conceptId === conceptId && task.kind === "practice",
+        (task) => task.conceptId === conceptId && task.kind === "practice" && task.title === title,
       );
       if (!duplicate && used + minutesPerTopic <= workspace.profile.dailyMinutes) {
         generated.push({
