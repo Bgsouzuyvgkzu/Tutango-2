@@ -89,6 +89,27 @@ export function chooseTeaching(
       evidenceIds: [...base.evidenceIds, ...dossier.recentConfusionIds],
     };
   }
+  if (dossier.misconceptions.length) {
+    const hypothesis = dossier.misconceptions[0];
+    return {
+      ...base,
+      action: "explain-differently",
+      representation: explicit
+        ? representation
+        : context.currentRepresentation === "concrete-analogy"
+          ? "visual"
+          : "concrete-analogy",
+      pace: pacePreference ? pace : "gentle",
+      reasons: [
+        "Investigate the learner's tentative sticking point (" + hypothesis.code + ") without treating it as a fixed ability judgment.",
+      ],
+      evidenceIds: [
+        ...base.evidenceIds,
+        ...hypothesis.supportingIds,
+        ...hypothesis.counterEvidenceIds,
+      ],
+    };
+  }
   if (
     dossier.dimensions.procedure.state === "mixed" ||
     dossier.dimensions.procedure.state === "needs-revisit"
