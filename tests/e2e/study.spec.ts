@@ -151,7 +151,7 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
     fullPage: true,
   });
   await nav(page, "Study planner");
-  await page.getByRole("button", { name: "Build my daily plan" }).click();
+  await page.getByRole("button", { name: /Build my daily plan|Fill available time/ }).click();
   await page
     .getByRole("button", { name: "Start Practice keeping equations balanced" })
     .click();
