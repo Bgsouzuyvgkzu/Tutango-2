@@ -158,6 +158,7 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
   await expect(page.getByRole("heading", { name: "See what’s clicking." })).toBeVisible();
   await page.getByRole("button", { name: "Create my practice" }).click();
   await page.getByRole("button", { name: "Check my answers" }).click();
+  await page.getByRole("button", { name: "Submit attempt", exact: true }).click();
   await nav(page, "Study planner");
   await expect(
     page.getByRole("button", { name: "Unmark Practice quadratic equations" }),
