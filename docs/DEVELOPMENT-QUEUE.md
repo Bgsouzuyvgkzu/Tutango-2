@@ -15,7 +15,9 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | 7 | Outcome evaluation and broader product phases | Human review and consented learning pilots; continue the remaining agreed phases with their existing exit criteria |
 
 ## Progress log
-- 2026-12-29: PR #66 pending on `codex/task-material-to-kiro`: imported text/markdown materials now retain a generated live target, expose a `Learn … with Kiro` action, and pass the linked note into the existing Kiro context selection. Browser coverage verifies the material-to-Kiro navigation. Audited integrated baseline: **66/100** (range **62–70**); projected contribution **+1 point** to **67/100** (range **63–71**) if merged. This is deterministic software and synthetic browser evidence only, not live-provider quality or learner efficacy.
+- 2026-12-29: PR #67 pending on `codex/task-material-delete-cleanup`: deleting an imported material now removes its linked automatically-created planner review task, avoiding orphaned work after source deletion; browser coverage verifies the cleanup. Audited integrated baseline: **67/100** (range **63–71**); projected contribution **+1 point** to **68/100** (range **64–72**) if merged. This is deterministic software/reliability evidence only, not live-provider quality or learner efficacy.
+
+- 2026-12-29: PR #66 merged at `f0aeb39e5ab4709fcad9a01d140c278c436ba718`; exact integrated push workflow [52471748657](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52471748657) passed all required jobs. Imported text/markdown materials now retain a generated Kiro target and expose a `Learn … with Kiro` action; the linked note is included in selected Kiro context. The audited weighted matrix is **67/100** (range **63–71**). This remains deterministic software/synthetic evidence, not live-provider quality or learner efficacy.
 
 - 2026-12-29: PR #65 pending on `codex/task-syllabus-topic-detection`: pasted syllabus text now infers matching authored lesson topics when no checkboxes are selected, then uses the existing budget-safe exam preparation planner. A browser regression covers the syllabus-to-plan flow. Audited integrated baseline is **65/100** (range **61–69**); projected contribution **+1 point** to **66/100** (range **62–70**) if merged. This is deterministic software evidence only, not curriculum verification, live-provider quality or learner efficacy.
 
@@ -41,7 +43,7 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
 | Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
 | Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
-| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **66/100 (range 62–70)** |
+| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **67/100 (range 63–71)** |
 
 - 2026-12-29: PR #61 pending: text `.txt`/`.md` study materials can be imported into the encrypted notebook as pinned, source-tagged notes and searched/exported with existing notebook controls. Exact-head CI and independent review are required. Baseline private functional estimate: **65/100** (range **60–70**); projected contribution **+1 point** to **66/100** (range **61–71**) if merged. This is software evidence only, not OCR, rubric grading, live-provider quality or learner efficacy.
 
