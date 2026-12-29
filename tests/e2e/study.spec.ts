@@ -288,6 +288,14 @@ test("text study materials become private notebook sources", async ({ page }) =>
       exact: true,
     }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Plan Study material: biology-notes" })
+    .click();
+  await page.getByRole("button", { name: "Study planner" }).click();
+  await expect(
+    page.getByText("Review Study material: biology-notes", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "My notebook" }).click();
   await page.getByRole("button", { name: "Important" }).click();
   await expect(
     page.getByRole("heading", { name: "Study material: biology-notes" }),
