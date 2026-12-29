@@ -188,7 +188,9 @@ export function buildDailyPlan(
     const readyForPractice = workspace.completedLessons.includes(l.id) || hasAttempt;
     candidates.push({
       title: readyForPractice
-        ? `Practice ${l.title.toLowerCase()}`
+        ? upcoming?.conceptIds.includes(l.id)
+          ? `Prepare ${upcoming.title}: ${l.title.toLowerCase()}`
+          : `Practice ${l.title.toLowerCase()}`
         : `Explore ${l.title.toLowerCase()}`,
       minutes: readyForPractice ? 8 : l.minutes,
       conceptId: l.id,
