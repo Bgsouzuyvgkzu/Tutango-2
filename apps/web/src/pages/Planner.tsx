@@ -20,6 +20,13 @@ import {
 } from "@tutango/core";
 import { useWorkspace } from "../lib/workspace";
 import { EmptyState, Modal, SectionTitle } from "../components/ui";
+const topicsMentionedIn = (text: string): ConceptId[] => {
+  const normalized = text.toLowerCase();
+  return lessons
+    .filter((lesson) => normalized.includes(lesson.title.toLowerCase()))
+    .map((lesson) => lesson.id);
+};
+
 export default function Planner({
   startLesson,
   startRevision,
@@ -89,7 +96,7 @@ export default function Planner({
         title: title.trim(),
         date: examDate,
         subjects: ["Mathematics"],
-        conceptIds: concepts,
+        conceptIds: concepts.length ? concepts : topicsMentionedIn(syllabus),
       };
       update((w) => {
         const preparation = buildExamPreparationPlan({ ...w, exams: [...w.exams, exam] }, exam);
