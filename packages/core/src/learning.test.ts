@@ -164,6 +164,26 @@ describe("a manageable day and honest revision", () => {
       done: false,
     }));
   });
+  it("labels practice for an upcoming exam explicitly", () => {
+    const w = createWorkspace();
+    w.completedLessons = ["quadratic-roots"];
+    w.exams = [{
+      id: "exam",
+      title: "Term mathematics test",
+      date: "2026-10-02",
+      subjects: ["Mathematics"],
+      conceptIds: ["quadratic-roots"],
+    }];
+    w.profile.dailyMinutes = 8;
+    const plan = buildDailyPlan(w, "2026-10-01");
+    expect(plan).toContainEqual(expect.objectContaining({
+      title: "Prepare Term mathematics test: quadratic equations",
+      kind: "practice",
+      conceptId: "quadratic-roots",
+      minutes: 8,
+      done: false,
+    }));
+  });
   it("labels a due practice mistake as remediation in the daily plan", () => {
     const w = createWorkspace();
     const question = generateQuestions("linear-equations", 1, 3)[0];
