@@ -45,6 +45,7 @@ export default function Planner({
   const [concepts, setConcepts] = useState<ConceptId[]>([]);
   const [syllabus, setSyllabus] = useState("");
   const [removeExam, setRemoveExam] = useState<{ id: string; title: string } | null>(null);
+  const [removeTask, setRemoveTask] = useState<{ id: string; title: string } | null>(null);
   const tasks = data.tasks.filter((t) => t.date === date);
   const total = tasks.reduce((s, t) => s + t.minutes, 0);
   const completed = tasks
@@ -252,12 +253,7 @@ export default function Planner({
                   <button
                     className="icon-button"
                     aria-label={`Remove ${t.title}`}
-                    onClick={() =>
-                      update((w) => ({
-                        ...w,
-                        tasks: w.tasks.filter((x) => x.id !== t.id),
-                      }))
-                    }
+                    onClick={() => setRemoveTask({ id: t.id, title: t.title })}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -347,6 +343,37 @@ export default function Planner({
           </div>
         </aside>
       </div>
+      {removeTask && (
+        <Modal
+          title="Remove this study task?"
+          onClose={() => setRemoveTask(null)}
+        >
+          <p className="modal-copy">
+            “{removeTask.title}” will be removed from this day’s plan.
+          </p>
+          <div className="modal-actions">
+            <button
+              className="button secondary"
+              onClick={() => setRemoveTask(null)}
+            >
+              Keep task
+            </button>
+            <button
+              className="button danger"
+              onClick={() => {
+                update((w) => ({
+                  ...w,
+                  tasks: w.tasks.filter((x) => x.id !== removeTask.id),
+                }));
+                setRemoveTask(null);
+                notify("Study task removed from your plan.");
+              }}
+            >
+              Delete task
+            </button>
+          </div>
+        </Modal>
+      )}
       {removeExam && (
         <Modal
           title="Remove this exam?"
