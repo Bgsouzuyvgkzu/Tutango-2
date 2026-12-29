@@ -14,7 +14,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { getLesson, id, type ConceptId, type Note, type LiveTarget } from "@tutango/core";
+import { getLesson, id, localDate, type ConceptId, type Note, type LiveTarget } from "@tutango/core";
 import { useWorkspace } from "../lib/workspace";
 import { downloadFile } from "../lib/storage";
 import { EmptyState, Modal, SectionTitle } from "../components/ui";
@@ -46,6 +46,17 @@ export default function Notebook({
         Number(b.pinned) - Number(a.pinned) ||
         b.updatedAt.localeCompare(a.updatedAt),
     );
+  const planMaterial = (note: Note) => {
+    const date = localDate();
+    update((w) => {
+      if (w.tasks.some((task) => task.date === date && task.title === `Review ${note.title}`)) return w;
+      return {
+        ...w,
+        tasks: [...w.tasks, { id: id(), title: `Review ${note.title}`, minutes: 15, date, done: false, kind: "personal" }],
+      };
+    });
+    notify("A focused study task was added to today’s plan.");
+  };
   const editor = (note?: Note) => {
     setEditing(note ?? null);
     setTitle(note?.title ?? "");
@@ -244,6 +255,15 @@ export default function Notebook({
                       onClick={() => n.liveTarget ? startTopic(n.liveTarget) : startLesson(n.conceptId!)}
                     >
                       <BookOpen size={15} />
+                    </button>
+                  )}
+                  {n.sourceIds.some((source) => source.startsWith("material:")) && (
+                    <button
+                      aria-label={`Plan ${n.title}`}
+                      className="icon-button"
+                      onClick={() => planMaterial(n)}
+                    >
+                      <Clock3 size={14} />
                     </button>
                   )}
                   <button
