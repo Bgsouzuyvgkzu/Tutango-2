@@ -320,6 +320,9 @@ export default function Planner({
                         update((w) => ({
                           ...w,
                           exams: w.exams.filter((x) => x.id !== e.id),
+                          tasks: w.tasks.filter(
+                            (task) => !task.id.startsWith(`exam-prep:${e.id}:`),
+                          ),
                         }))
                       }
                     >
