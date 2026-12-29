@@ -58,17 +58,19 @@ export default function Revision({
   };
   const rate = (rating: ReviewRating) => {
     if (!current) return;
-    // The planner item is a bounded revisit action; one intentional rating completes that task.
-    // Any remaining due cards stay available in Smart revision and do not imply mastery.
-    // Complete the open planner review for this concept; other cards remain independent.
+    // Complete only the originating planner review; a concept fallback covers direct entry.
+    const linkedTaskId =
+      taskId ??
+      data.tasks.find(
+        (task) =>
+          task.kind === "review" &&
+          task.conceptId === current.conceptId &&
+          !task.done,
+      )?.id;
     update((w) => ({
       ...w,
       tasks: w.tasks.map((task) =>
-        task.kind === "review" &&
-        task.conceptId === current.conceptId &&
-        !task.done
-          ? { ...task, done: true }
-          : task,
+        task.id === linkedTaskId ? { ...task, done: true } : task,
       ),
       cards: w.cards.map((c) =>
         c.id === current.id ? reviewCard(c, rating) : c,
