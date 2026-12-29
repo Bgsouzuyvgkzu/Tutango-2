@@ -12,6 +12,7 @@ import {
   Search,
   StickyNote,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { getLesson, id, type ConceptId, type Note, type LiveTarget } from "@tutango/core";
 import { useWorkspace } from "../lib/workspace";
@@ -77,6 +78,36 @@ export default function Notebook({
     }));
     setOpen(false);
     notify("An idea worth keeping. Note saved.");
+  };
+  const importMaterial = async (file: File) => {
+    if (file.size > 12000) {
+      notify("Use a study material smaller than 12 KB.");
+      return;
+    }
+    const text = (await file.text()).trim();
+    if (!text) {
+      notify("That material is empty. Choose a text file with useful content.");
+      return;
+    }
+    const now = new Date().toISOString();
+    const name = file.name.replace(/\.[^.]+$/, "") || "Study material";
+    update((w) => ({
+      ...w,
+      notes: [
+        {
+          id: id(),
+          title: `Study material: ${name}`,
+          body: text,
+          createdAt: now,
+          updatedAt: now,
+          pinned: true,
+          kind: "note",
+          sourceIds: [`material:${file.name}`],
+        },
+        ...w.notes,
+      ],
+    }));
+    notify("Study material saved in your notebook.");
   };
   return (
     <div className="page-enter">
