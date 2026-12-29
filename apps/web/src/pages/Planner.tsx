@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   buildDailyPlan,
+  buildExamPreparationPlan,
   id,
   lessons,
   localDate,
@@ -83,35 +84,37 @@ export default function Planner({
       notify("A little intention, added.");
     } else {
       const now = new Date().toISOString();
-      update((w) => ({
-        ...w,
-        exams: [
-          ...w.exams,
-          {
-            id: id(),
-            title: title.trim(),
-            date: examDate,
-            subjects: ["Mathematics"],
-            conceptIds: concepts,
-          },
-        ],
-        notes: syllabus.trim()
-          ? [
-              {
-                id: id(),
-                title: `Syllabus: ${title.trim()}`,
-                body: syllabus.trim(),
-                kind: "note",
-                pinned: true,
-                createdAt: now,
-                updatedAt: now,
-                sourceIds: [],
-              },
-              ...w.notes,
-            ]
-          : w.notes,
-      }));
-      notify("Exam added. Build today’s plan to include preparation.");
+      const exam = {
+        id: id(),
+        title: title.trim(),
+        date: examDate,
+        subjects: ["Mathematics"],
+        conceptIds: concepts,
+      } as const;
+      update((w) => {
+        const preparation = buildExamPreparationPlan({ ...w, exams: [...w.exams, exam] }, exam);
+        return {
+          ...w,
+          exams: [...w.exams, exam],
+          tasks: [...w.tasks, ...preparation],
+          notes: syllabus.trim()
+            ? [
+                {
+                  id: id(),
+                  title: `Syllabus: ${title.trim()}`,
+                  body: syllabus.trim(),
+                  kind: "note",
+                  pinned: true,
+                  createdAt: now,
+                  updatedAt: now,
+                  sourceIds: [],
+                },
+                ...w.notes,
+              ]
+            : w.notes,
+        };
+      });
+      notify("Exam added. Preparation has been placed in your study plan.");
     }
     setModal(null);
   };
