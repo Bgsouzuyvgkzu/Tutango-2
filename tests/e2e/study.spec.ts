@@ -360,6 +360,24 @@ test("imported material can open Kiro with its linked source context", async ({ 
     .click();
   await expect(page.frameLocator('iframe[title^="Kiro teaching "]').locator("#board")).toBeVisible();
 });
+test("deleting imported material removes its linked planner task", async ({ page }) => {
+  await nav(page, "My notebook");
+  await page.locator('input[aria-label="Import study material"]').setInputFiles({
+    name: "biology-notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Cells use membranes to regulate what enters and leaves."),
+  });
+  await expect(
+    page.getByRole("heading", { name: "Study material: biology-notes" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Plan Study material: biology-notes" }).click();
+  await page.getByRole("button", { name: "Delete note" }).first().click();
+  await page.getByRole("button", { name: "Delete note", exact: true }).last().click();
+  await nav(page, "Study planner");
+  await expect(
+    page.getByText("Review Study material: biology-notes", { exact: true }),
+  ).toHaveCount(0);
+});
 test("concurrent tabs cannot silently overwrite the saved vault", async ({
   page,
   context,
