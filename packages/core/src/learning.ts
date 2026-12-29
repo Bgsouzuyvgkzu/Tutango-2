@@ -185,7 +185,10 @@ export function buildDailyPlan(
     const hasAttempt = workspace.attempts.some((attempt) =>
       attempt.questions.some((question) => question.conceptId === l.id),
     );
-    const readyForPractice =\n      workspace.completedLessons.includes(l.id) ||\n      hasAttempt ||\n      Boolean(upcoming?.conceptIds.includes(l.id));
+    const readyForPractice =
+      workspace.completedLessons.includes(l.id) ||
+      hasAttempt ||
+      Boolean(upcoming?.conceptIds.includes(l.id));
     candidates.push({
       title: readyForPractice
         ? upcoming?.conceptIds.includes(l.id)
