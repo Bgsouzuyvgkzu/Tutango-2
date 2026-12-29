@@ -185,10 +185,15 @@ export function buildDailyPlan(
     const hasAttempt = workspace.attempts.some((attempt) =>
       attempt.questions.some((question) => question.conceptId === l.id),
     );
-    const readyForPractice = workspace.completedLessons.includes(l.id) || hasAttempt;
+    const readyForPractice =
+      workspace.completedLessons.includes(l.id) ||
+      hasAttempt ||
+      Boolean(upcoming?.conceptIds.includes(l.id));
     candidates.push({
       title: readyForPractice
-        ? `Practice ${l.title.toLowerCase()}`
+        ? upcoming?.conceptIds.includes(l.id)
+          ? `Prepare ${upcoming.title}: ${l.title.toLowerCase()}`
+          : `Practice ${l.title.toLowerCase()}`
         : `Explore ${l.title.toLowerCase()}`,
       minutes: readyForPractice ? 8 : l.minutes,
       conceptId: l.id,
