@@ -455,3 +455,22 @@ test("mobile navigation, dark appearance, and reduced motion remain usable", asy
     fullPage: true,
   });
 });
+
+test("deleting an exam removes only its generated preparation tasks", async ({ page }) => {
+  await nav(page, "Study planner");
+  await page.getByRole("button", { name: "Add an upcoming exam" }).first().click();
+  await page.getByRole("textbox", { name: "Exam or test name" }).fill("Delete me mathematics exam");
+  await page.locator('input[type="date"]').last().fill("2027-01-07");
+  await page.getByLabel("Quadratic equations").check();
+  await page.getByRole("button", { name: "Add exam" }).click();
+  await expect(
+    page.getByText("Prepare Delete me mathematics exam: quadratic equations", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Remove exam Delete me mathematics exam" }).click();
+  await expect(
+    page.getByText("Prepare Delete me mathematics exam: quadratic equations", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("Delete me mathematics exam", { exact: true }),
+  ).toHaveCount(0);
+});
