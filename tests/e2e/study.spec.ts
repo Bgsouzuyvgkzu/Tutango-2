@@ -476,3 +476,17 @@ test("deleting an exam removes only its generated preparation tasks", async ({ p
     page.getByText("Delete me mathematics exam", { exact: true }),
   ).toHaveCount(0);
 });
+
+test("planner task deletion asks for confirmation", async ({ page }) => {
+  await nav(page, "Study planner");
+  await page.getByRole("button", { name: "Add a task", exact: true }).click();
+  await page.getByLabel("What would you like to do?").fill("Keep this study intention");
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await page.getByRole("button", { name: "Remove Keep this study intention" }).click();
+  await expect(page.getByRole("heading", { name: "Remove this study task?" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep task", exact: true }).click();
+  await expect(page.getByText("Keep this study intention", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Remove Keep this study intention" }).click();
+  await page.getByRole("button", { name: "Delete task", exact: true }).click();
+  await expect(page.getByText("Keep this study intention", { exact: true })).toHaveCount(0);
+});
