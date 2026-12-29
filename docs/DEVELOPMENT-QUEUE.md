@@ -27,13 +27,17 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | Local study journeys (learn, practice, revision, notes, planner) | 25% | Browser-verified connected flows | Broader curriculum coverage | 18/25 |
 | Kiro voice/whiteboard and adaptive delivery | 20% | Browser/protocol safety and authored trajectories | Live provider, physical audio, full interruption matrix | 11/20 |
 | Learner memory, evidence and correction | 15% | Provenance, retractions, paired personalization fixtures | Longitudinal real learner validation | 10/15 |
-| Connected materials and exam planning | 15% | Notes, cards, mistake remediation, exams, planner links | Upload/OCR/rubric/complete syllabus | 8/15 |
+| Connected materials and exam planning | 15% | Notes, cards, mistake remediation, exams, planner links, text material import | Upload/OCR/rubric/complete syllabus | 9/15 |
 | Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
 | Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
 | Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
 | **Cumulative private functional estimate** | **100%** | **Working private founder build** | **See open column** | **65/100 (range 60–70)** |
 
-- 2026-12-29: PR #60 is functionally verified on commit `c1e5534d0fe9485a0a6a4232bd3bc73985daaf10`; workflow [52427424132](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52427424132) passed all required checks. Planner review tasks now launch Smart revision with their originating ID and are marked complete after an intentional rating. Projected cumulative private functional estimate: **65/100**, uncertainty range **60–70**; pending integration until post-merge CI passes.\n\nThis is a roadmap estimate, not a measured learning outcome or public-release certification. Each PR must state its percentage-point effect and preserve this matrix.
+- 2026-12-29: PR #61 pending: text `.txt`/`.md` study materials can be imported into the encrypted notebook as pinned, source-tagged notes and searched/exported with existing notebook controls. Exact-head CI and independent review are required. Baseline private functional estimate: **65/100** (range **60–70**); projected contribution **+1 point** to **66/100** (range **61–71**) if merged. This is software evidence only, not OCR, rubric grading, live-provider quality or learner efficacy.
+
+- 2026-12-29: PR #60 is functionally verified on commit `c1e5534d0fe9485a0a6a4232bd3bc73985daaf10`; workflow [52427424132](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52427424132) passed all required checks. Planner review tasks now launch Smart revision with their originating ID and are marked complete after an intentional rating. Projected cumulative private functional estimate: **65/100**, uncertainty range **60–70**; pending integration until post-merge CI passes.
+
+This is a roadmap estimate, not a measured learning outcome or public-release certification. Each PR must state its percentage-point effect and preserve this matrix.
 
 ## Progress log
 
