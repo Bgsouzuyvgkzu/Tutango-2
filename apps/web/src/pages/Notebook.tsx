@@ -13,8 +13,9 @@ import {
   StickyNote,
   Trash2,
   Upload,
+  Sparkles,
 } from "lucide-react";
-import { getLesson, id, localDate, type ConceptId, type Note, type LiveTarget } from "@tutango/core";
+import { getLesson, id, localDate, topicTarget, type ConceptId, type Note, type LiveTarget } from "@tutango/core";
 import { useWorkspace } from "../lib/workspace";
 import { downloadFile } from "../lib/storage";
 import { EmptyState, Modal, SectionTitle } from "../components/ui";
@@ -114,6 +115,7 @@ export default function Notebook({
           pinned: true,
           kind: "note",
           sourceIds: [`material:${file.name}`],
+          liveTarget: topicTarget("Study material", name, w.profile.grade),
         },
         ...w.notes,
       ],
@@ -258,13 +260,27 @@ export default function Notebook({
                     </button>
                   )}
                   {n.sourceIds.some((source) => source.startsWith("material:")) && (
-                    <button
-                      aria-label={`Plan ${n.title}`}
-                      className="icon-button"
-                      onClick={() => planMaterial(n)}
-                    >
-                      <Clock3 size={14} />
-                    </button>
+                    <>
+                      <button
+                        aria-label={`Learn ${n.title} with Kiro`}
+                        className="icon-button"
+                        onClick={() =>
+                          startTopic(
+                            n.liveTarget ??
+                              topicTarget("Study material", n.title, data.profile.grade),
+                          )
+                        }
+                      >
+                        <Sparkles size={14} />
+                      </button>
+                      <button
+                        aria-label={`Plan ${n.title}`}
+                        className="icon-button"
+                        onClick={() => planMaterial(n)}
+                      >
+                        <Clock3 size={14} />
+                      </button>
+                    </>
                   )}
                   <button
                     aria-label="Edit note"

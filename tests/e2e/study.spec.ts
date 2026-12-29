@@ -346,6 +346,20 @@ test("text study materials become private notebook sources", async ({ page }) =>
   ).toBeVisible();
 });
 
+test("imported material can open Kiro with its linked source context", async ({ page }) => {
+  await nav(page, "My notebook");
+  await page.locator('input[aria-label="Import study material"]').setInputFiles({
+    name: "biology-notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Cells use membranes to regulate what enters and leaves."),
+  });
+  const material = page.getByRole("heading", { name: "Study material: biology-notes" });
+  await expect(material).toBeVisible();
+  await page
+    .getByRole("button", { name: "Learn Study material: biology-notes with Kiro" })
+    .click();
+  await expect(page.frameLocator('iframe[title^="Kiro teaching "]').locator("#board")).toBeVisible();
+});
 test("concurrent tabs cannot silently overwrite the saved vault", async ({
   page,
   context,
