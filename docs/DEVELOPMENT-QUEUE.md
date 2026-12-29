@@ -15,7 +15,9 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | 7 | Outcome evaluation and broader product phases | Human review and consented learning pilots; continue the remaining agreed phases with their existing exit criteria |
 
 ## Progress log
-- 2026-12-29: PR pending on `codex/task-exam-delete-cleanup`: deleting an exam now removes only its generated `exam-prep:<examId>:` planner tasks, preventing orphaned preparation work while preserving unrelated tasks. Browser coverage verifies exam creation, generated preparation, and deletion cleanup. Audited integrated baseline: **65/100** (range **61–69**); projected contribution **+1 point** to **66/100** (range **62–70**) if merged. Exact PR-head and post-merge CI are still required. This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
+- 2026-12-29: PR pending on `codex/task-exam-delete-confirmation`: exam deletion now requires explicit confirmation before removing the exam and its generated preparation tasks, protecting learner agency around destructive planning actions. Browser coverage verifies the confirmation dialog and cleanup. Audited integrated baseline: **65/100** (range **61–69**); projected contribution **+1 point** to **66/100** (range **62–70**) if merged. This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
+
+- 2026-12-29: PR #68 merged at `dcdba88300507a500e325068bbe0a0f2ae1e27c2`; exact integrated push workflow [52483610397](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52483610397) passed all required jobs. Exam deletion now removes only its stable generated preparation tasks. This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
 
 - 2026-12-29: PR #67 merged at `c13038aadc7ff42b651253bee2a8b83015333e18`; exact integrated push workflow [52476271206](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52476271206) passed all required jobs. Deleting an imported material now removes only its stable generated planner review task, preserving unrelated personal work. This is deterministic software/reliability evidence only, not live-provider quality or learner efficacy.
 
@@ -41,11 +43,11 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | Local study journeys (learn, practice, revision, notes, planner) | 25% | Browser-verified connected flows | Broader curriculum coverage | 18/25 |
 | Kiro voice/whiteboard and adaptive delivery | 20% | Browser/protocol safety and authored trajectories | Live provider, physical audio, full interruption matrix | 11/20 |
 | Learner memory, evidence and correction | 15% | Provenance, retractions, paired personalization fixtures | Longitudinal real learner validation | 10/15 |
-| Connected materials and exam planning | 15% | Notes, cards, mistake remediation, exams, planner links, text import, material-to-plan task, exam-labelled preparation, syllabus topic inference, material-to-Kiro context link | Upload/OCR/rubric/complete syllabus | 12/15 |
+| Connected materials and exam planning | 15% | Notes, cards, mistake remediation, exams, planner links, text import, material-to-plan task, exam-labelled preparation, syllabus topic inference, material-to-Kiro context link, safe exam deletion | Upload/OCR/rubric/complete syllabus | 13/15 |
 | Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
 | Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
 | Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
-| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **65/100 (range 61–69)** |
+| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **66/100 (range 62–70)** |
 
 - 2026-12-29: PR #61 pending: text `.txt`/`.md` study materials can be imported into the encrypted notebook as pinned, source-tagged notes and searched/exported with existing notebook controls. Exact-head CI and independent review are required. Baseline private functional estimate: **65/100** (range **60–70**); projected contribution **+1 point** to **66/100** (range **61–71**) if merged. This is software evidence only, not OCR, rubric grading, live-provider quality or learner efficacy.
 

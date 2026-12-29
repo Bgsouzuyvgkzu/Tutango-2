@@ -44,6 +44,7 @@ export default function Planner({
   const [examDate, setExamDate] = useState("");
   const [concepts, setConcepts] = useState<ConceptId[]>([]);
   const [syllabus, setSyllabus] = useState("");
+  const [removeExam, setRemoveExam] = useState<{ id: string; title: string } | null>(null);
   const tasks = data.tasks.filter((t) => t.date === date);
   const total = tasks.reduce((s, t) => s + t.minutes, 0);
   const completed = tasks
@@ -316,15 +317,7 @@ export default function Planner({
                     <button
                       className="icon-button"
                       aria-label={`Remove exam ${e.title}`}
-                      onClick={() =>
-                        update((w) => ({
-                          ...w,
-                          exams: w.exams.filter((x) => x.id !== e.id),
-                          tasks: w.tasks.filter(
-                            (task) => !task.id.startsWith(`exam-prep:${e.id}:`),
-                          ),
-                        }))
-                      }
+                      onClick={() => setRemoveExam({ id: e.id, title: e.title })}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -354,6 +347,40 @@ export default function Planner({
           </div>
         </aside>
       </div>
+      {removeExam && (
+        <Modal
+          title="Remove this exam?"
+          onClose={() => setRemoveExam(null)}
+        >
+          <p className="modal-copy">
+            “{removeExam.title}” and its generated preparation tasks will be removed from your plan.
+          </p>
+          <div className="modal-actions">
+            <button
+              className="button secondary"
+              onClick={() => setRemoveExam(null)}
+            >
+              Keep exam
+            </button>
+            <button
+              className="button danger"
+              onClick={() => {
+                update((w) => ({
+                  ...w,
+                  exams: w.exams.filter((x) => x.id !== removeExam.id),
+                  tasks: w.tasks.filter(
+                    (task) => !task.id.startsWith(`exam-prep:${removeExam.id}:`),
+                  ),
+                }));
+                setRemoveExam(null);
+                notify("Exam and its generated preparation tasks removed.");
+              }}
+            >
+              Delete exam
+            </button>
+          </div>
+        </Modal>
+      )}
       {modal && (
         <Modal
           title={
