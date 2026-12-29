@@ -130,6 +130,27 @@ describe("a manageable day and honest revision", () => {
       lastReviewedAt: reviewed.lastReviewedAt,
     });
   });
+  it("keeps a completed practice attempt connected to an actionable practice task", () => {
+    const w = createWorkspace();
+    w.attempts = [{
+      id: "attempt",
+      title: "Keeping equations balanced practice",
+      questions: generateQuestions("linear-equations", 1, 11),
+      answers: {},
+      score: 0,
+      maxScore: 1,
+      completedAt: "2026-12-28T12:00:00Z",
+    }];
+    w.profile.dailyMinutes = 8;
+    const plan = buildDailyPlan(w, "2026-12-28");
+    expect(plan).toContainEqual(expect.objectContaining({
+      title: "Practice keeping equations balanced",
+      kind: "practice",
+      conceptId: "linear-equations",
+      minutes: 8,
+      done: false,
+    }));
+  });
   it("keeps completed lessons connected to an actionable practice task", () => {
     const w = createWorkspace();
     w.completedLessons = ["quadratic-roots"];
