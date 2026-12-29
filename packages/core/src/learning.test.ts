@@ -194,7 +194,7 @@ describe("a manageable day and honest revision", () => {
       date: "2026-10-04",
       subjects: ["Mathematics"],
       conceptIds: ["quadratic-roots", "linear-equations"],
-    } as const;
+    };
     const tasks = buildExamPreparationPlan(w, exam, "2026-10-01");
     expect(tasks).toHaveLength(2);
     expect(tasks.map((task) => task.date)).toEqual(["2026-10-01", "2026-10-01"]);
