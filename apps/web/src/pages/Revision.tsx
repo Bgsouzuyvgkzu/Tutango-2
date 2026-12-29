@@ -22,8 +22,10 @@ import { EmptyState, SectionTitle } from "../components/ui";
 import Kiro from "../components/Kiro";
 export default function Revision({
   startLesson,
+  taskId,
 }: {
   startLesson: (id: ConceptId) => void;
+  taskId?: string;
 }) {
   const { data, update, notify } = useWorkspace();
   const [revealed, setRevealed] = useState(false);
@@ -56,8 +58,14 @@ export default function Revision({
   };
   const rate = (rating: ReviewRating) => {
     if (!current) return;
+    const completesTask = Boolean(taskId && reviewed + 1 >= due.length);
     update((w) => ({
       ...w,
+      tasks: completesTask
+        ? w.tasks.map((task) =>
+            task.id === taskId ? { ...task, done: true } : task,
+          )
+        : w.tasks,
       cards: w.cards.map((c) =>
         c.id === current.id ? reviewCard(c, rating) : c,
       ),
