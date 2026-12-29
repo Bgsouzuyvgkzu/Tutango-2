@@ -15,6 +15,8 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | 7 | Outcome evaluation and broader product phases | Human review and consented learning pilots; continue the remaining agreed phases with their existing exit criteria |
 
 ## Progress log
+- 2026-12-29: PR #74 merged at `7182b6f876bee1b64f018eeb645f1a1609b17760`; exact PR-head workflow [52544863760](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52544863760) and exact integrated push workflow [52545531137](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52545531137) passed all required jobs. Reviewed misconception evidence now guides a gentle alternative explanation with traceable evidence IDs, without treating an error as fixed ability. The audited weighted matrix is **68/100** (range **64–72**). This is deterministic software evidence only, not live-provider quality or learner efficacy.
+
 - 2026-12-29: PR #72 merged at `169a5c4c8b31178a5a1434f4f7550400c858e2fd`; exact integrated push workflow [52523911278](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52523911278) passed all required jobs. This queue audit records the prior planner-confirmation slice without changing functionality. The audited weighted matrix remains **67/100** (range **63–71**). This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
 
 - 2026-12-29: PR #71 merged at `d3dd3c83054d62612227751d79bc3faba71427b2`; exact integrated push workflow [52513226051](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52513226051) passed all required jobs. Planner task removal now requires explicit confirmation, so a learner can cancel an accidental deletion without losing their plan. The audited weighted matrix is **67/100** (range **63–71**). This is deterministic software/planning evidence only, not live-provider quality or learner efficacy.
@@ -45,13 +47,13 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | Area | Weight | Verified working | Partial/open | Score |
 | --- | ---: | --- | --- | ---: |
 | Local study journeys (learn, practice, revision, notes, planner) | 25% | Browser-verified connected flows, safe planner deletion | Broader curriculum coverage | 19/25 |
-| Kiro voice/whiteboard and adaptive delivery | 20% | Browser/protocol safety and authored trajectories | Live provider, physical audio, full interruption matrix | 11/20 |
+| Kiro voice/whiteboard and adaptive delivery | 20% | Browser/protocol safety, authored trajectories, misconception-guided alternative explanations | Live provider, physical audio, full interruption matrix | 12/20 |
 | Learner memory, evidence and correction | 15% | Provenance, retractions, paired personalization fixtures | Longitudinal real learner validation | 10/15 |
 | Connected materials and exam planning | 15% | Notes, cards, mistake remediation, exams, planner links, text import, material-to-plan task, exam-labelled preparation, syllabus topic inference, material-to-Kiro context link, safe exam deletion | Upload/OCR/rubric/complete syllabus | 13/15 |
 | Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
 | Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
 | Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
-| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **67/100 (range 63–71)** |
+| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **Strict row subtotal; uncertainty reflects unverified breadth** | **68/100 (range 64–72)** |
 
 - 2026-12-29: PR #61 pending: text `.txt`/`.md` study materials can be imported into the encrypted notebook as pinned, source-tagged notes and searched/exported with existing notebook controls. Exact-head CI and independent review are required. Baseline private functional estimate: **65/100** (range **60–70**); projected contribution **+1 point** to **66/100** (range **61–71**) if merged. This is software evidence only, not OCR, rubric grading, live-provider quality or learner efficacy.
 
