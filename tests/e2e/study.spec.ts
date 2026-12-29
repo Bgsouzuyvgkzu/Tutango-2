@@ -113,6 +113,13 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
     .getByRole("button", { name: /Another look/ })
     .click();
   await expect(page.locator(".revision-stats strong").nth(1)).toHaveText("1");
+  // The planner task represents this whole bounded refresh; finish any remaining due cards before leaving.
+  for (let i = 0; i < 5; i += 1) {
+    const nextCard = page.getByRole("button", { name: "Reveal flashcard answer" });
+    if ((await nextCard.count()) === 0) break;
+    await nextCard.click();
+    await page.getByRole("button", { name: /Another look/ }).click();
+  }
   await nav(page, "Study planner");
   await expect(
     page.getByRole("button", { name: "Unmark Revisit a missed question in quadratic equations" }),
