@@ -418,9 +418,16 @@ export default function Notebook({
                 update((w) => ({
                   ...w,
                   notes: w.notes.filter((n) => n.id !== remove.id),
+                  tasks: w.tasks.filter(
+                    (task) => task.title !== `Review ${remove.title}`,
+                  ),
                 }));
                 setRemove(null);
-                notify("Note removed.");
+                notify(
+                  remove.sourceIds.some((source) => source.startsWith("material:"))
+                    ? "Material and its linked study task removed."
+                    : "Note removed.",
+                );
               }}
             >
               Delete note
