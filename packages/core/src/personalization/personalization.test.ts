@@ -219,6 +219,22 @@ describe("an evidence picture, not a disguised quiz score", () => {
     a.response.steps = ["2x + 3 = 11; 2x = 14"];
     expect(dossier(a).misconceptions[0].status).toBe("tentative");
   });
+  it("uses a reviewed misconception to guide a gentle alternative explanation", () => {
+    const a = attempt("wrong", {
+      interpretation: {
+        outcome: "incorrect",
+        basis: "teacher-rubric",
+        reason: "The inverse operation was applied in the wrong direction.",
+        errorCode: "inverse-operation",
+      },
+      response: { text: "x = 14", steps: ["2x + 3 = 11; 2x = 14"] },
+    });
+    const decision = chooseTeaching(dossier(a), journal(a), context);
+    expect(decision.action).toBe("explain-differently");
+    expect(decision.pace).toBe("gentle");
+    expect(decision.reasons[0]).toContain("inverse-operation");
+    expect(decision.evidenceIds).toContain("wrong");
+  });
   it("records counter evidence to a reviewed misconception", () => {
     const a = attempt("wrong", {
       interpretation: {
