@@ -60,12 +60,20 @@ export default function Revision({
     if (!current) return;
     // The planner item is a bounded revisit action; one intentional rating completes that task.
     // Any remaining due cards stay available in Smart revision and do not imply mastery.
-    const completesTask = Boolean(taskId);
+    const linkedTaskId =
+      taskId ??
+      data.tasks.find(
+        (task) =>
+          task.kind === "review" &&
+          task.conceptId === current.conceptId &&
+          !task.done,
+      )?.id;
+    const completesTask = Boolean(linkedTaskId);
     update((w) => ({
       ...w,
       tasks: completesTask
         ? w.tasks.map((task) =>
-            task.id === taskId ? { ...task, done: true } : task,
+            task.id === linkedTaskId ? { ...task, done: true } : task,
           )
         : w.tasks,
       cards: w.cards.map((c) =>
