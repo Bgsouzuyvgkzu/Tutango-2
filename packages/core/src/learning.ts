@@ -181,15 +181,20 @@ export function buildDailyPlan(
       Math.abs(a.grade - workspace.profile.grade) -
         Math.abs(b.grade - workspace.profile.grade),
   );
-  for (const l of ranked)
+  for (const l of ranked) {
+    const hasAttempt = workspace.attempts.some((attempt) =>
+      attempt.questions.some((question) => question.conceptId === l.id),
+    );
+    const readyForPractice = workspace.completedLessons.includes(l.id) || hasAttempt;
     candidates.push({
-      title: workspace.completedLessons.includes(l.id)
+      title: readyForPractice
         ? `Practice ${l.title.toLowerCase()}`
         : `Explore ${l.title.toLowerCase()}`,
-      minutes: workspace.completedLessons.includes(l.id) ? 8 : l.minutes,
+      minutes: readyForPractice ? 8 : l.minutes,
       conceptId: l.id,
-      kind: workspace.completedLessons.includes(l.id) ? "practice" : "learn",
+      kind: readyForPractice ? "practice" : "learn",
     });
+  }
   const result = [...existing];
   for (const c of candidates) {
     if (
