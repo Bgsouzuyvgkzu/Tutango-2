@@ -16,6 +16,23 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 
 ## Progress log
 
+### Functional completion matrix (estimate, updated 2026-12-29)
+
+| Area | Weight | Verified working | Partial/open | Score |
+| --- | ---: | --- | --- | ---: |
+| Local study journeys (learn, practice, revision, notes, planner) | 25% | Browser-verified connected flows | Broader curriculum coverage | 18/25 |
+| Kiro voice/whiteboard and adaptive delivery | 20% | Browser/protocol safety and authored trajectories | Live provider, physical audio, full interruption matrix | 11/20 |
+| Learner memory, evidence and correction | 15% | Provenance, retractions, paired personalization fixtures | Longitudinal real learner validation | 10/15 |
+| Connected materials and exam planning | 15% | Notes, cards, mistake remediation, exams, planner links | Upload/OCR/rubric/complete syllabus | 8/15 |
+| Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
+| Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
+| Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
+| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **See open column** | **61/100 (range 56–66)** |
+
+This is a roadmap estimate, not a measured learning outcome or public-release certification. Each PR must state its percentage-point effect and preserve this matrix.
+
+## Progress log
+
 - 2026-12-29: Started `codex/task-planner-practice-launch` from green integration head `9cc5ab73a26148affed1ad6d24b7968db36a43f0`. Daily-plan tasks of kind `practice` now open the Practice & exams screen with the planned concept preselected, while learn and revision tasks keep their existing destinations. A focused core regression protects the generated practice-task contract; full GitHub CI and an independent review must verify the real planner → practice journey. This is navigation/software evidence, not live-provider quality, real-learner validation, a learning result or educational-effectiveness evidence.
 
 - 2026-12-29: PR #56 was independently reviewed and merged at `c774ec1e072c29158f9b8521665917051067b338`; post-merge workflow [52380000638](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52380000638) passed 394 tests, both builds, 26 browser journeys, 2 cloud journeys, 9 explanation probes, 32 trajectory turns and 5 comparisons. Began `codex/task-launch-planner-revision-items`: planner tasks created from due revision cards now route to Smart revision, while learn/practice tasks continue to start their lesson. The browser journey will verify that the planner’s remediation action opens the revision screen. Full exact-head GitHub CI and later independent review are required. This is software/navigation evidence, not live-provider quality, real-learner validation, a learning result or educational-effectiveness evidence.

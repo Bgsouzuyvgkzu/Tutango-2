@@ -114,7 +114,7 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
     .click();
   await expect(page.locator(".revision-stats strong").nth(1)).toHaveText("1");
   await nav(page, "Study planner");
-  await page.getByRole("button", { name: "Build my daily plan" }).click();
+  await page.getByRole("button", { name: /Build my daily plan|Fill available time/ }).click();
   await expect(
     page.getByText("Revisit a missed question in quadratic equations", { exact: true }),
   ).toBeVisible();
@@ -150,6 +150,19 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
     path: ".local/qa/journey.png",
     fullPage: true,
   });
+  await nav(page, "Study planner");
+  await page.getByRole("button", { name: /Build my daily plan|Fill available time/ }).click();
+  await page
+    .getByRole("button", { name: "Start Practice quadratic equations" })
+    .click();
+  await expect(page.getByRole("heading", { name: "See what’s clicking." })).toBeVisible();
+  await page.getByRole("button", { name: "Create my practice" }).click();
+  await page.getByRole("button", { name: "Check my answers" }).click();
+  await page.getByRole("button", { name: "Submit attempt", exact: true }).click();
+  await nav(page, "Study planner");
+  await expect(
+    page.getByRole("button", { name: "Unmark Practice quadratic equations" }),
+  ).toBeVisible();
 });
 
 test("encrypted save survives reload, wrong passwords fail, and recovery works on a fresh device", async ({

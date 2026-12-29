@@ -75,7 +75,7 @@ function AppShell() {
   const { data, update, notify } = store;
   const [page, setPage] = useState<Page>(() => readLessonRoute(location.hash) ? 'studio' : location.hash === '#/learn' ? 'learn' : 'today');
   const [lesson, setLesson] = useState<ConceptId>("quadratic-roots");
-  const [practiceLaunch, setPracticeLaunch] = useState<{ conceptId: ConceptId; key: number } | null>(null);
+  const [practiceLaunch, setPracticeLaunch] = useState<{ conceptId: ConceptId; taskId?: string; key: number } | null>(null);
   const [liveTarget, setLiveTarget] = useState<LiveTarget | null>(() => readLessonRoute(location.hash));
   const [vault, setVault] = useState(false);
   const [search, setSearch] = useState(false);
@@ -106,7 +106,7 @@ function AppShell() {
     startTopic(lessonTarget(id, data.profile.grade));
   };
   const startTopic = (target: LiveTarget) => { setLiveTarget(target); setPage('studio'); setMobile(false); history.pushState(null,'',lessonHash(target)); window.scrollTo({top:0,behavior:'instant'}); };
-  const startPractice = (conceptId: ConceptId) => { setPracticeLaunch({ conceptId, key: Date.now() }); navigate('exams'); };
+  const startPractice = (conceptId: ConceptId, taskId?: string) => { setPracticeLaunch({ conceptId, taskId, key: Date.now() }); navigate('exams'); };
   useEffect(() => {
     const restore = () => { const target = readLessonRoute(location.hash,data.profile.grade); setLiveTarget(target); setPage(target ? 'studio' : location.hash === '#/learn' ? 'learn' : 'today'); };
     window.addEventListener('popstate',restore);window.addEventListener('hashchange',restore);
@@ -383,7 +383,7 @@ function AppShell() {
               {page === "notebook" && <Notebook startLesson={startLesson} startTopic={startTopic} />}
               {page === "progress" && <Progress startLesson={startLesson} />}
               {page === "planner" && <Planner startLesson={startLesson} startRevision={() => navigate("revision")} startPractice={startPractice} />}
-              {page === "exams" && <Exams initialConcept={practiceLaunch?.conceptId} launchKey={practiceLaunch?.key} openRevision={() => navigate("revision")} />}
+              {page === "exams" && <Exams initialConcept={practiceLaunch?.conceptId} taskId={practiceLaunch?.taskId} launchKey={practiceLaunch?.key} openRevision={() => navigate("revision")} />}
               {page === "groups" && <Groups />}
               {page === "settings" && (
                 <SettingsPage

@@ -26,7 +26,7 @@ export default function Planner({
 }: {
   startLesson: (id: ConceptId) => void;
   startRevision: () => void;
-  startPractice: (id: ConceptId) => void;
+  startPractice: (id: ConceptId, taskId?: string) => void;
 }) {
   const { data, update, notify } = useWorkspace();
   const [date, setDate] = useState(localDate());
@@ -231,7 +231,7 @@ export default function Planner({
                         t.kind === "review"
                           ? startRevision()
                           : t.kind === "practice"
-                            ? startPractice(t.conceptId!)
+                            ? startPractice(t.conceptId!, t.id)
                             : startLesson(t.conceptId!)
                       }
                     >
