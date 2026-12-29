@@ -467,6 +467,8 @@ test("deleting an exam removes only its generated preparation tasks", async ({ p
     page.getByText("Prepare Delete me mathematics exam: quadratic equations", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Remove exam Delete me mathematics exam" }).click();
+  await expect(page.getByRole("heading", { name: "Remove this exam?" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete exam", exact: true }).click();
   await expect(
     page.getByText("Prepare Delete me mathematics exam: quadratic equations", { exact: true }),
   ).toHaveCount(0);
