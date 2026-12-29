@@ -58,7 +58,9 @@ export default function Revision({
   };
   const rate = (rating: ReviewRating) => {
     if (!current) return;
-    // The planner item is a bounded revisit action; one intentional rating completes that task.\n    // Any remaining due cards stay available in Smart revision and do not imply mastery.\n    const completesTask = Boolean(taskId);
+    // The planner item is a bounded revisit action; one intentional rating completes that task.
+    // Any remaining due cards stay available in Smart revision and do not imply mastery.
+    const completesTask = Boolean(taskId);
     update((w) => ({
       ...w,
       tasks: completesTask
