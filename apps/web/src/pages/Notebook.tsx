@@ -50,10 +50,10 @@ export default function Notebook({
   const planMaterial = (note: Note) => {
     const date = localDate();
     update((w) => {
-      if (w.tasks.some((task) => task.date === date && task.title === `Review ${note.title}`)) return w;
+      if (w.tasks.some((task) => task.id === `material-review:${note.id}`)) return w;
       return {
         ...w,
-        tasks: [...w.tasks, { id: id(), title: `Review ${note.title}`, minutes: 15, date, done: false, kind: "personal" }],
+        tasks: [...w.tasks, { id: `material-review:${note.id}`, title: `Review ${note.title}`, minutes: 15, date, done: false, kind: "personal" }],
       };
     });
     notify("A focused study task was added to today’s plan.");
@@ -419,7 +419,7 @@ export default function Notebook({
                   ...w,
                   notes: w.notes.filter((n) => n.id !== remove.id),
                   tasks: w.tasks.filter(
-                    (task) => task.title !== `Review ${remove.title}`,
+                    (task) => task.id !== `material-review:${remove.id}`,
                   ),
                 }));
                 setRemove(null);
