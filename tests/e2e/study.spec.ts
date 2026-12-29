@@ -94,13 +94,18 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
   await expect(
     page.getByText("Every attempt tells us something useful."),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Open Smart revision" }).click();
+  await nav(page, "Study planner");
+  await page.getByRole("button", { name: /Build my daily plan|Fill available time/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Complete Revisit a missed question in quadratic equations" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Start Revisit a missed question in quadratic equations" })
+    .click();
   await expect(
     page.getByRole("button", { name: "Begin a little refresh" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Begin a little refresh" })
-    .click();
+  await page.getByRole("button", { name: "Begin a little refresh" }).click();
   const flashcard = page.getByRole("button", {
     name: "Reveal flashcard answer",
   });
@@ -109,22 +114,14 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
   await expect(
     page.getByRole("button", { name: "Answer revealed" }),
   ).toContainText("THE CONNECTION");
-  await page
-    .getByRole("button", { name: /Another look/ })
-    .click();
+  await page.getByRole("button", { name: /Another look/ }).click();
   await expect(page.locator(".revision-stats strong").nth(1)).toHaveText("1");
   await nav(page, "Study planner");
-  await page.getByRole("button", { name: /Build my daily plan|Fill available time/ }).click();
   await expect(
-    page.getByText("Revisit a missed question in quadratic equations", { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Start Revisit a missed question in quadratic equations" })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "A little remembering goes a long way." }),
+    page.getByRole("button", { name: "Unmark Revisit a missed question in quadratic equations" }),
   ).toBeVisible();
   await nav(page, "My learning journey");
+
   await expect(
     page.getByText("Worth another look", { exact: true }),
   ).toBeVisible();

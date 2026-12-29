@@ -16,6 +16,10 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 
 ## Progress log
 
+- 2026-12-29: PR #59 merged at `ed3efa1af6365c6df733d8ec5722b8da7b189936`; post-merge workflow [52420671236](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52420671236) passed all required checks. Planner-generated practice tasks now feed the selected concept into Practice & exams and are marked complete only after submission. The weighted matrix is now the source for the cumulative private functional estimate: **63/100**, uncertainty range **58–68**. This remains a software/private-build estimate, not live-provider quality, real-learner validation, efficacy or public-release readiness.
+
+## Progress log
+
 ### Functional completion matrix (estimate, updated 2026-12-29)
 
 | Area | Weight | Verified working | Partial/open | Score |
@@ -27,9 +31,9 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
 | Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
 | Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
-| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **See open column** | **61/100 (range 56–66)** |
+| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **See open column** | **65/100 (range 60–70)** |
 
-This is a roadmap estimate, not a measured learning outcome or public-release certification. Each PR must state its percentage-point effect and preserve this matrix.
+- 2026-12-29: PR #60 is functionally verified on commit `c1e5534d0fe9485a0a6a4232bd3bc73985daaf10`; workflow [52427424132](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52427424132) passed all required checks. Planner review tasks now launch Smart revision with their originating ID and are marked complete after an intentional rating. Projected cumulative private functional estimate: **65/100**, uncertainty range **60–70**; pending integration until post-merge CI passes.\n\nThis is a roadmap estimate, not a measured learning outcome or public-release certification. Each PR must state its percentage-point effect and preserve this matrix.
 
 ## Progress log
 

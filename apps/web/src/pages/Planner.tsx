@@ -25,7 +25,7 @@ export default function Planner({
   startPractice,
 }: {
   startLesson: (id: ConceptId) => void;
-  startRevision: () => void;
+  startRevision: (taskId?: string) => void;
   startPractice: (id: ConceptId, taskId?: string) => void;
 }) {
   const { data, update, notify } = useWorkspace();
@@ -229,7 +229,7 @@ export default function Planner({
                       aria-label={`Start ${t.title}`}
                       onClick={() =>
                         t.kind === "review"
-                          ? startRevision()
+                          ? startRevision(t.id)
                           : t.kind === "practice"
                             ? startPractice(t.conceptId!, t.id)
                             : startLesson(t.conceptId!)

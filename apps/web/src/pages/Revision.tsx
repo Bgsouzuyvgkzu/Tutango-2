@@ -22,8 +22,10 @@ import { EmptyState, SectionTitle } from "../components/ui";
 import Kiro from "../components/Kiro";
 export default function Revision({
   startLesson,
+  taskId,
 }: {
   startLesson: (id: ConceptId) => void;
+  taskId?: string;
 }) {
   const { data, update, notify } = useWorkspace();
   const [revealed, setRevealed] = useState(false);
@@ -56,8 +58,20 @@ export default function Revision({
   };
   const rate = (rating: ReviewRating) => {
     if (!current) return;
+    // Complete only the originating planner review; a concept fallback covers direct entry.
+    const linkedTaskId =
+      taskId ??
+      data.tasks.find(
+        (task) =>
+          task.kind === "review" &&
+          task.conceptId === current.conceptId &&
+          !task.done,
+      )?.id;
     update((w) => ({
       ...w,
+      tasks: w.tasks.map((task) =>
+        task.id === linkedTaskId ? { ...task, done: true } : task,
+      ),
       cards: w.cards.map((c) =>
         c.id === current.id ? reviewCard(c, rating) : c,
       ),
