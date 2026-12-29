@@ -294,7 +294,7 @@ test("adding an exam immediately creates preparation tasks", async ({ page }) =>
   await page.getByLabel("Keeping equations balanced").check();
   await page.getByRole("button", { name: "Add exam" }).click();
   await expect(
-    page.getByText("Preparation has been placed in your study plan.", { exact: true }),
+    page.getByText("Exam added. Preparation has been placed in your study plan.", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Prepare January mathematics exam: quadratic equations", { exact: true }),
