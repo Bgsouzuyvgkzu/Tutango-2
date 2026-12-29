@@ -114,7 +114,7 @@ test("practice preserves ambiguity and lets the student correct the evidence", a
     .click();
   await expect(page.locator(".revision-stats strong").nth(1)).toHaveText("1");
   await nav(page, "Study planner");
-  await page.getByRole("button", { name: "Build my daily plan" }).click();
+  await page.getByRole("button", { name: /Build my daily plan|Fill available time/ }).click();
   await expect(
     page.getByText("Revisit a missed question in quadratic equations", { exact: true }),
   ).toBeVisible();
