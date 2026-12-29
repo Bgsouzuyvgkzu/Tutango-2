@@ -31,9 +31,9 @@ The teaching-quality program in `TUTOR-EXCELLENCE-PLAN-20261130.md` is the activ
 | Encrypted persistence and cloud continuity | 10% | Local vault, recovery, conflict protection | Hosted account/device lifecycle | 6/10 |
 | Accessibility, responsiveness and recovery | 10% | Browser checks for keyboard/mobile/dark/reduced motion and recovery paths | Full device/screen-reader matrix | 7/10 |
 | Release operations and validation | 5% | CI gates and private integration branch | Security/education pilots/public release | 1/5 |
-| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **See open column** | **63/100 (range 58–68)** |
+| **Cumulative private functional estimate** | **100%** | **Working private founder build** | **See open column** | **65/100 (range 60–70)** |
 
-This is a roadmap estimate, not a measured learning outcome or public-release certification. Each PR must state its percentage-point effect and preserve this matrix.
+- 2026-12-29: PR #60 is functionally verified on commit `c1e5534d0fe9485a0a6a4232bd3bc73985daaf10`; workflow [52427424132](https://github.com/Bgsouzuyvgkzu/Tutango-2/actions/runs/52427424132) passed all required checks. Planner review tasks now launch Smart revision with their originating ID and are marked complete after an intentional rating. Projected cumulative private functional estimate: **65/100**, uncertainty range **60–70**; pending integration until post-merge CI passes.\n\nThis is a roadmap estimate, not a measured learning outcome or public-release certification. Each PR must state its percentage-point effect and preserve this matrix.
 
 ## Progress log
 
