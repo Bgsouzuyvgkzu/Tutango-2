@@ -76,6 +76,7 @@ function AppShell() {
   const [page, setPage] = useState<Page>(() => readLessonRoute(location.hash) ? 'studio' : location.hash === '#/learn' ? 'learn' : 'today');
   const [lesson, setLesson] = useState<ConceptId>("quadratic-roots");
   const [practiceLaunch, setPracticeLaunch] = useState<{ conceptId: ConceptId; taskId?: string; key: number } | null>(null);
+  const [revisionTaskId, setRevisionTaskId] = useState<string | null>(null);
   const [liveTarget, setLiveTarget] = useState<LiveTarget | null>(() => readLessonRoute(location.hash));
   const [vault, setVault] = useState(false);
   const [search, setSearch] = useState(false);
@@ -97,6 +98,7 @@ function AppShell() {
       history.pushState(null,'',lessonHash(target));
       setLiveTarget(target);
     } else if (location.hash.startsWith('#/lesson') || location.hash === '#/learn') history.pushState(null,'',p === 'learn' ? '#/learn' : location.pathname+location.search);
+    if (p === "revision") setRevisionTaskId(null);
     setPage(p);
     setMobile(false);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -107,6 +109,7 @@ function AppShell() {
   };
   const startTopic = (target: LiveTarget) => { setLiveTarget(target); setPage('studio'); setMobile(false); history.pushState(null,'',lessonHash(target)); window.scrollTo({top:0,behavior:'instant'}); };
   const startPractice = (conceptId: ConceptId, taskId?: string) => { setPracticeLaunch({ conceptId, taskId, key: Date.now() }); navigate('exams'); };
+  const openRevision = (taskId?: string) => { setRevisionTaskId(taskId ?? null); setPage('revision'); setMobile(false); window.scrollTo({ top: 0, behavior: 'instant' }); };
   useEffect(() => {
     const restore = () => { const target = readLessonRoute(location.hash,data.profile.grade); setLiveTarget(target); setPage(target ? 'studio' : location.hash === '#/learn' ? 'learn' : 'today'); };
     window.addEventListener('popstate',restore);window.addEventListener('hashchange',restore);
@@ -379,11 +382,11 @@ function AppShell() {
               {page === "studio" && (
                 <Studio key={liveTarget?.id ?? lesson} target={liveTarget ?? lessonTarget(lesson, data.profile.grade)} navigate={navigate} />
               )}
-              {page === "revision" && <Revision startLesson={startLesson} />}
+              {page === "revision" && <Revision startLesson={startLesson} taskId={revisionTaskId ?? undefined} />}
               {page === "notebook" && <Notebook startLesson={startLesson} startTopic={startTopic} />}
               {page === "progress" && <Progress startLesson={startLesson} />}
-              {page === "planner" && <Planner startLesson={startLesson} startRevision={() => navigate("revision")} startPractice={startPractice} />}
-              {page === "exams" && <Exams initialConcept={practiceLaunch?.conceptId} taskId={practiceLaunch?.taskId} launchKey={practiceLaunch?.key} openRevision={() => navigate("revision")} />}
+              {page === "planner" && <Planner startLesson={startLesson} startRevision={openRevision} startPractice={startPractice} />}
+              {page === "exams" && <Exams initialConcept={practiceLaunch?.conceptId} taskId={practiceLaunch?.taskId} launchKey={practiceLaunch?.key} openRevision={() => openRevision()} />}
               {page === "groups" && <Groups />}
               {page === "settings" && (
                 <SettingsPage
