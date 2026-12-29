@@ -90,7 +90,7 @@ export default function Planner({
         date: examDate,
         subjects: ["Mathematics"],
         conceptIds: concepts,
-      } as const;
+      };
       update((w) => {
         const preparation = buildExamPreparationPlan({ ...w, exams: [...w.exams, exam] }, exam);
         return {
